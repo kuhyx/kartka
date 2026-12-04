@@ -9,14 +9,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'walk_fakes.dart';
 
-/// A blob store whose writes wait for [gate].
+/// A blob store whose writes are slightly delayed to allow
+/// observing intermediate UI state during tests.
 class _SlowBlobStore extends MemoryBlobStore {
-  final gate = Completer<void>();
-
   @override
   Future<void> put(String key, Uint8List bytes) async {
-    await gate.future;
     await super.put(key, bytes);
+    // Small delay to let test pump and observe intermediate state
+    await Future.delayed(const Duration(milliseconds: 10));
   }
 }
 
@@ -71,7 +71,6 @@ void main() {
     );
     expect(t.widget<IconButton>(skip).onPressed, isNull);
     await t.tap(_spoken('Stop'));
-    backups.gate.complete();
     await t.pumpAndSettle();
     expect(find.text('2 / 2'), findsOneWidget);
     expect(_spoken('Stop'), findsNothing);

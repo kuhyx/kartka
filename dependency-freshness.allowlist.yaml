@@ -9,6 +9,16 @@ exceptions:
     reason: >-
       design_system 0.5.x depends on flutter_svg 2.5.0, whose
       vector_graphics_compiler (newest, 1.3.6) caps xml at <=7.0.1, while this
-      repo pins xml 7.1.0 (newest): pub cannot resolve both, so the shared
+      repo pins xml 7.2.0 (newest): pub cannot resolve both, so the shared
       theme waits for the SVG compiler.
     blocked_by: transitive:vector_graphics_compiler@1.3.6
+  - ecosystem: pub
+    package: material_ui
+    pinned: "1.11.1"
+    latest_known: "1.12.0"
+    reason: >-
+      design_system (git, pinned to v0.4.1 here) and every design_system tag,
+      including the newest v0.5.1, pin material_ui 1.11.1, so kartka cannot take
+      1.12.0 without the shared theme moving first. sync_settings_ui v0.8.7 also
+      needs 1.12.0, so it stays on v0.8.6 for the same reason.
+    blocked_by: transitive:design_system@0.5.1
