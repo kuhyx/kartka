@@ -22,3 +22,10 @@ exceptions:
       1.12.0 without the shared theme moving first. sync_settings_ui v0.8.7 also
       needs 1.12.0, so it stays on v0.8.6 for the same reason.
     blocked_by: transitive:design_system@0.5.1
+  - ecosystem: gittag
+    package: sync_settings_ui
+    pinned: "0.8.6"
+    reason: >-
+      sync_settings_ui v0.8.7 requires material_ui 1.12.0; material_ui is held
+      at 1.11.1 by design_system (blocked by vector_graphics_compiler -> xml cap).
+    blocked_by: transitive:material_ui@1.11.1

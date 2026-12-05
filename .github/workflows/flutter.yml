@@ -18,7 +18,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.50.1
+          flutter-version: 3.50.2
           channel: stable
           cache: true
 
@@ -39,7 +39,7 @@ jobs:
         run: dart format --set-exit-if-changed lib test desktop
 
       - name: Test with coverage
-        run: flutter test --reporter=compact
+        run: flutter test --reporter=compact -j 4
 
   desktop:
     name: desktop wrapper (analyze, test, coverage)
@@ -52,7 +52,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.50.1
+          flutter-version: 3.50.2
           channel: stable
           cache: true
 
@@ -70,5 +70,5 @@ jobs:
           google-chrome --version
 
       - name: Test with coverage
-        run: dart test --reporter=compact
+        run: dart test --reporter=compact -j 4
 
