@@ -63,12 +63,12 @@ dependencies:
   # test/platform/import_boundaries_test.dart); sources go through KartkaHttp.
   http: 1.6.0
   # IndexedDB on web (KeyValueStore); the in-memory backend keeps tests fast.
-  idb_shim: 2.11.3
+  idb_shim: 2.11.4
   # Shared kuhy credit logo: tap opens a "Created by kuhy" panel.
   kuhy_credit:
     git:
       url: https://github.com/kuhyx/utils
-      ref: kuhy-credit-v0.3.3
+      ref: kuhy-credit-v0.3.4
       path: kuhy_credit/flutter
   # Flutter 3.50 moved the Material widgets out of the framework.
   material_ui: 1.11.1

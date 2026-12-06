@@ -16,11 +16,14 @@ List<Map<String, Object?>> fixtureMaps() => [
     (r! as Map).cast<String, Object?>(),
 ];
 
-/// Parsed records from `records.json`.
-List<SourceHealthRecord> fixtureRecords() => [
+/// Cached parsed records from `records.json`.
+final _cachedRecords = [
   for (final m in fixtureMaps()) SourceHealthRecord.fromJson(m)!,
 ];
 
+/// Parsed records from `records.json`.
+List<SourceHealthRecord> fixtureRecords() => _cachedRecords;
+
 /// The fixture record with [id].
 SourceHealthRecord fixtureRecord(String id) =>
-    fixtureRecords().firstWhere((r) => r.id == id);
+    _cachedRecords.firstWhere((r) => r.id == id);

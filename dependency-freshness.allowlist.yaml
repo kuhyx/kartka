@@ -29,3 +29,18 @@ exceptions:
       sync_settings_ui v0.8.7 requires material_ui 1.12.0; material_ui is held
       at 1.11.1 by design_system (blocked by vector_graphics_compiler -> xml cap).
     blocked_by: transitive:material_ui@1.11.1
+  - ecosystem: pub
+    package: file_picker
+    pinned: "13.4.1"
+    latest_known: "13.5.0"
+    reason: >-
+      sync_settings_ui v0.8.6 pins file_picker 13.4.1; v0.8.7 needs material_ui 1.12.0
+      which is held at 1.11.1 by design_system (blocked by vector_graphics_compiler -> xml cap).
+    blocked_by: transitive:sync_settings_ui@0.8.6
+  - ecosystem: pub
+    package: file_picker_platform_interface
+    pinned: "4.3.0"
+    latest_known: "4.4.0"
+    reason: >-
+      sync_settings_ui v0.8.6 pins file_picker_platform_interface 4.3.0; same blocker chain as file_picker.
+    blocked_by: transitive:sync_settings_ui@0.8.6

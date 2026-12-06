@@ -113,8 +113,10 @@ class LibraryDeduper implements LibraryStartTask {
   Future<int> _runOnce() async {
     try {
       final lookup = facts();
-      final ranks = await health();
-      final ids = await installed();
+      final ranksFuture = health();
+      final idsFuture = installed();
+      final ranks = await ranksFuture;
+      final ids = await idsFuture;
       if (lookup == null || ranks == null || ranks.isEmpty || ids.isEmpty) {
         return 0;
       }

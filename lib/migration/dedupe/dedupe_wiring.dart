@@ -28,7 +28,7 @@ LibraryDeduper libraryDeduper(KartkaEnv env, MigrationDeps Function() deps) =>
 /// after [timeout].
 Future<Map<String, SourceHealthSummary>?> healthRanks(
   SourceHealthLookup? lookup, {
-  Duration timeout = const Duration(seconds: 15),
+  Duration timeout = const Duration(seconds: 2),
 }) async {
   if (lookup == null) return null;
   try {
@@ -43,13 +43,11 @@ Future<Map<String, SourceHealthSummary>?> healthRanks(
 /// still going after [timeout] is not waited for.
 Future<Set<String>> installedSourceIds(
   KartkaRegistry registry, {
-  Duration timeout = const Duration(seconds: 20),
+  Duration timeout = const Duration(seconds: 2),
 }) async {
   final sources = SourceRegistry.fromRegistry(registry);
   try {
     await sources.refresh().timeout(timeout, onTimeout: () => const []);
-    // Re-listed sources reach the registry a turn of the event loop later.
-    await Future<void>.delayed(Duration.zero);
     return {for (final s in sources.current) s.ref.id};
   } finally {
     unawaited(sources.dispose());
