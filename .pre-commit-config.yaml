@@ -10,6 +10,11 @@ default_install_hook_types: [pre-commit, pre-push, post-commit, post-merge, post
 repos:
   - repo: local
     hooks:
+      - id: plain-docs
+        name: plain docs (short words, short lines, active voice, S-V-O)
+        entry: scripts/check_plain_docs.sh
+        language: system
+        files: \.(md|markdown|mdx|rst)$
 
       # README / CLAUDE* / DOCS* / TODO* (+ the TODO marker rule).
       - id: md-naming

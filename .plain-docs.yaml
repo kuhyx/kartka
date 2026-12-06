@@ -1,0 +1,17 @@
+lang: en
+terms:
+  manga:
+    forms: [manga]
+    means: A manga tells a tale in drawn frames, page by page.
+  wrapper:
+    forms: [wrapper]
+    means: The wrapper serves the web build of the app on the desktop.
+  icon:
+    forms: [icon]
+    means: The icon shows a small mark for the app on the desktop.
+names:
+  Kartka: Kartka reads manga on Android and on the desktop.
+  Polish: The Polish word kartka means a page.
+  OAuth: OAuth lets the app sign in to your cloud files.
+  APK: An APK file holds an app for Android.
+  WM: The WM tool draws and moves each window on the desktop.
