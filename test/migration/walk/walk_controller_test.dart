@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/browse/source_health_lookup.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/migration/same_manga.dart';
 import 'package:kartka/migration/walk/walk_controller.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 
@@ -37,6 +38,29 @@ void main() {
     expect(c.index, 0);
     c.back();
     expect(c.index, 0);
+  });
+
+  test('a search uses the stored facts and the looked-up names', () async {
+    final w = WalkWorld();
+    final e = await w.world.add('Uso Senpai', sourceId: 'gone');
+    w.best.offer('Fake Senpai', 'Fake Senpai', '/best/fake');
+    w.known['Uso Senpai'] = const MangaFacts(
+      title: 'Uso Senpai',
+      altTitles: ['Fake Senpai'],
+      authors: ['Oda'],
+    );
+    w.stored[e.key] = (
+      details: null,
+      chapters: chaptersOf('/Uso Senpai', [1, 2, 3]),
+      readUrls: const {},
+    );
+    final c = w.controller();
+    await c.load();
+    await _settle(c);
+    final found = c.current!.found!;
+    expect(found.best.single.manga.url, '/best/fake');
+    expect(found.wanted.authors, ['Oda']);
+    expect(found.wanted.chapters, 3);
   });
 
   test(

@@ -5,7 +5,10 @@ import 'package:kartka/app/feature.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/source_provider.dart';
+import 'package:kartka/core/source/title_lookup.dart';
+import 'package:kartka/migration/auto/auto_lookup.dart';
 import 'package:kartka/migration/better/better_route.dart';
+import 'package:kartka/migration/dedupe/dupe_facts.dart';
 import 'package:kartka/migration/first_value.dart';
 import 'package:kartka/migration/migration_deps.dart';
 import 'package:kartka/migration/walk/page_previews.dart';
@@ -22,6 +25,8 @@ import 'package:material_ui/material_ui.dart';
 /// [scope] of the library, or only [onlyKeys]. The source-health part
 /// supplies the scored feed and the auto-install's flags as services;
 /// without them no source is a keep target, and nothing counts as cut.
+/// Browse's stored facts and the title lookup feed each search, as in
+/// the automatic run, so the walk shows what that run saw.
 MigrationWalkScreen migrationWalk(
   KartkaRegistry registry,
   MigrationDeps deps, {
@@ -36,6 +41,8 @@ MigrationWalkScreen migrationWalk(
       sources: () => installedSources(registry),
       meta: () => healthMeta(registry.maybe<SourceHealthFeed>()),
       flagOf: (id) => registry.maybe<KeepReconciler>()?.flagOf(id),
+      stored: (key) async => await registry.maybe<DupeFactsLookup>()?.of(key),
+      known: (title) => lookupFacts(registry.maybe<TitleLookup>(), title),
     ),
     scope: scope,
     onlyKeys: onlyKeys,

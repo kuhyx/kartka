@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:kartka/browse/source_health_lookup.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/migration/dedupe/dupe_facts.dart';
+import 'package:kartka/migration/same_manga.dart';
 import 'package:kartka/migration/walk/walk_controller.dart';
 import 'package:kartka/platform/blob_store.dart';
 import 'package:kartka/source_health/model/source_health_meta.dart';
@@ -60,6 +62,12 @@ class WalkWorld {
   /// Sources rejected for good (the run meta's `rejectedIds`).
   Set<String> rejected = const {};
 
+  /// What this device stored, by entry key.
+  final stored = <MangaKey, DupeFacts>{};
+
+  /// What the metadata service knows, by title.
+  final known = <String, MangaFacts>{};
+
   /// When set, the installed-source list waits for it.
   Completer<void>? sourcesGate;
 
@@ -108,6 +116,8 @@ class WalkWorld {
       },
       meta: () async => SourceHealthMeta(rejectedIds: rejected),
       flagOf: (id) => flags[id],
+      stored: (key) async => stored[key],
+      known: (title) async => known[title],
     ),
     scope: scope,
     onlyKeys: onlyKeys,

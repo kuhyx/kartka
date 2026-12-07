@@ -150,7 +150,12 @@ class MigrationWalkController extends ChangeNotifier {
     item.found = null;
     late final Future<void> run;
     run = item.pending = () async {
-      final progress = await firstValue(_deps.progress.watch(item.entry.key));
+      final e = item.entry;
+      final (progress, stored, known) = await (
+        firstValue(_deps.progress.watch(e.key)),
+        _inputs.stored?.call(e.key) ?? Future.value(),
+        _inputs.known?.call(e.title) ?? Future.value(),
+      ).wait;
       void show(EntryCandidates found) {
         if (!identical(item.pending, run)) return;
         item.found = found;
@@ -159,11 +164,14 @@ class MigrationWalkController extends ChangeNotifier {
 
       show(
         await finder.find(
-          item.entry,
+          e,
           own: item.own,
           readChapter: progress?.chapterNumber,
           query: query,
           onUpdate: show,
+          storedDetails: stored?.details,
+          storedChapters: stored?.chapters,
+          known: known,
         ),
       );
     }();

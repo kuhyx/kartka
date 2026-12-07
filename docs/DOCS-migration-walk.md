@@ -93,6 +93,8 @@ The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
 - With no such entry, the `More` tab shows no `tile`.
 - The `tile` starts the walk on just those entries (`/more/migrate-review`).
 - There, the cards show each score, `chapter` count and page.
+- Each walk asks `MangaDex` for the other names, as the run does.
+- Each walk reads the stored facts of a dead `source` too.
 - A tap on a card moves the entry, as in each walk.
 - An entry that moved gets a new key, so it leaves the list.
 

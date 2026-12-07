@@ -1,10 +1,14 @@
+import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/migration/dedupe/dupe_facts.dart';
+import 'package:kartka/migration/same_manga.dart';
 import 'package:kartka/source_health/model/source_health_meta.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 
 /// What the migration walk reads besides the library: the scored
 /// source-health records, the installed sources and the Keep
-/// auto-install's flags.
+/// auto-install's flags; and, as the automatic run has them, what this
+/// device stored of an entry and what a metadata service knows of it.
 class MigrationInputs {
   /// Creates the inputs; without [flagOf] no source counts as failing.
   const new({
@@ -12,6 +16,8 @@ class MigrationInputs {
     required this.sources,
     this.meta,
     this.flagOf,
+    this.stored,
+    this.known,
   });
 
   /// The source-health records under the active profile.
@@ -25,4 +31,12 @@ class MigrationInputs {
 
   /// The auto-install flag of a source id, if any.
   final String? Function(String id)? flagOf;
+
+  /// What this device stored of an entry (stands in for a dead source).
+  final Future<DupeFacts?> Function(MangaKey key)? stored;
+
+  /// What a metadata service knows of the series of a title (its other
+  /// names, authors, description): a dead source's romaji title is an
+  /// English one elsewhere.
+  final Future<MangaFacts?> Function(String title)? known;
 }
