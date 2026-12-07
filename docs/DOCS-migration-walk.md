@@ -65,6 +65,9 @@ The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
 - It keeps the hits at `strongMatch` (`0.8`) or more with `chapters`.
 - For an entry with no `authors` and no `description`, it takes `titleOnlyMatch`.
 - That bar (`0.775`) needs the same name and a close `chapter` count.
+- With no hit at `strongMatch`, it takes the hits at `titleOnlyMatch`.
+- It gives `0.9` to two names with the same big words.
+- So `My Dead Husband` meets `Dead Husband`, but `Title 2` does not meet `Title`.
 - Of those, it picks the one with the most `chapters`.
 - On a tie, it picks the last `chapter` `upload`.
 - It skips the run with no `health records`.

@@ -72,11 +72,11 @@ void main() {
     test('a weak match never moves, however many chapters', () {
       final pick = pickTarget(
         _found([
-          _c('a', score: strongMatch - 0.01, chapters: 500),
+          _c('a', score: titleOnlyMatch - 0.01, chapters: 500),
         ], wanted: const MangaFacts(title: 'T', authors: ['X'])),
       );
       expect((pick as AutoMiss).cause, 'only weak matches');
-      expect(pick.detail, contains('A "T a" 0.790 ch=500'));
+      expect(pick.detail, contains('A "T a" 0.765 ch=500'));
       expect(pick.detail, contains('known: authors'));
     });
 
@@ -91,6 +91,23 @@ void main() {
         ], wanted: const MangaFacts(title: 'T', authors: ['X'])),
       );
       expect((pick as AutoMove).to.source.ref.id, 'a');
+    });
+
+    test('a strong match beats a fallback one with more chapters', () {
+      const known = MangaFacts(title: 'T', authors: ['X']);
+      final strong = pickTarget(
+        _found([
+          _c('a', score: titleOnlyMatch, chapters: 90),
+          _c('b'),
+        ], wanted: known),
+      );
+      expect((strong as AutoMove).to.source.ref.id, 'b');
+      // With none strong, an exact title, a fair count and nothing
+      // against it (the hit lists no authors) still moves.
+      final fallback = pickTarget(
+        _found([_c('a', score: titleOnlyMatch, chapters: 9)], wanted: known),
+      );
+      expect((fallback as AutoMove).to.source.ref.id, 'a');
     });
 
     test('a title-only entry moves on an exact title and count', () {

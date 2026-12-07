@@ -55,20 +55,28 @@ double autoBar(MangaFacts wanted) =>
     (wanted.authors.isEmpty && wanted.description == null
         ? titleOnlyMatch
         : strongMatch) -
-    1e-9;
+    _hair;
+
+/// The bar when no alternative reaches [autoBar]: an exact title with a
+/// plausible count and nothing against it, as when the alternative lists
+/// no authors and the entry has no synopsis, so nothing else can agree.
+const double fallbackBar = titleOnlyMatch - _hair;
+
+const double _hair = 1e-9;
 
 /// The alternative of [found] to move to: among the ones at [autoBar] that
-/// list chapters, the one with the most chapters, then the newest chapter
-/// upload, then the matcher's order. An [AutoMiss] when there is none.
+/// list chapters (else at [fallbackBar]), the one with the most chapters,
+/// then the newest chapter upload, then the matcher's order. An [AutoMiss]
+/// when there is none.
 AutoPick pickTarget(EntryCandidates found) {
-  final bar = autoBar(found.wanted);
-  final strong = [
-    for (final c in found.best)
-      if (c.score >= bar && (c.chapters ?? 0) > 0) c,
-  ];
-  if (strong.isNotEmpty) {
+  for (final bar in {autoBar(found.wanted), fallbackBar}) {
+    final passing = [
+      for (final c in found.best)
+        if (c.score >= bar && (c.chapters ?? 0) > 0) c,
+    ];
+    if (passing.isEmpty) continue;
     final epoch = DateTime.utc(0);
-    final ordered = strong.indexed.toList()
+    final ordered = passing.indexed.toList()
       ..sort((a, b) {
         final byCount = b.$2.chapters!.compareTo(a.$2.chapters!);
         if (byCount != 0) return byCount;
@@ -77,7 +85,7 @@ AutoPick pickTarget(EntryCandidates found) {
       });
     return AutoMove(ordered.first.$2);
   }
-  return AutoMiss(_causeOf(found, bar), describe(found));
+  return AutoMiss(_causeOf(found, fallbackBar), describe(found));
 }
 
 /// Every cause an [AutoMiss] (or a failed lookup, `error`) can have, with

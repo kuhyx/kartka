@@ -56,6 +56,34 @@ void main() {
       expect(titleSimilarity('Kanojo x Kanojo', 'Kano x Kano'), lessThan(0.7));
       expect(titleSimilarity('騎士', 'ペンギン'), 0);
     });
+
+    test('a title one word short of the other is close, not the same', () {
+      final short = titleSimilarity(
+        "My Dead Husband Won't Stop Bugging Me",
+        "Dead Husband Won't Stop Bugging Me",
+      );
+      expect(short, 0.9);
+      expect(
+        titleSimilarity(
+          'The Wife Whom I Loved Dearly',
+          'The Wife I Loved Dearly',
+        ),
+        allOf(greaterThan(0.7), lessThan(0.95)),
+      );
+      // A sequel or a side story shares too few words.
+      expect(titleSimilarity('Knight and Penguin', 'Knight and Penguin 2'), 0);
+      expect(
+        titleSimilarity('Knight and Penguin', 'Knight and Penguin Gaiden'),
+        0,
+      );
+      expect(
+        titleSimilarity(
+          'Sasha and Her Otaku Classmate',
+          'Sasha-chan and Her Classmate Otaku-kun',
+        ),
+        lessThan(0.5),
+      );
+    });
   });
 
   test('authors match in either name order, else disagree', () {

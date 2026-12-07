@@ -69,8 +69,32 @@ double titleSimilarity(String a, String b) {
   final fuzzy = math.min(there, back);
   if (fuzzy >= 1) return fuzzy;
   final key = romajiKey(a);
-  return key.isNotEmpty && key == romajiKey(b) ? 1 : fuzzy;
+  if (key.isNotEmpty && key == romajiKey(b)) return 1;
+  return math.max(fuzzy, _sameWords(a, b));
 }
+
+/// [_sameWordsScore] for titles that differ in small words only (`My
+/// Dead Husband…` and `Dead Husband…`, `The Wife Whom I…` and `The Wife
+/// I…`): the same content words ([_contentWords], numbers kept, so a
+/// sequel's `2` counts). It stays under the 0.95 bars of duplicates and
+/// lookups, and only authors and a synopsis that agree make such a hit
+/// strong.
+double _sameWords(String a, String b) {
+  final x = _titleWords(a);
+  return x.isNotEmpty &&
+          x.length == _titleWords(b).length &&
+          x.containsAll(_titleWords(b))
+      ? _sameWordsScore
+      : 0;
+}
+
+Set<String> _titleWords(String title) => {
+  for (final w in _romaji(title).split(_nonWord))
+    if ((w.length >= 3 || _digits.hasMatch(w)) && !_stop.contains(w)) w,
+};
+
+final _digits = RegExp(r'^[0-9]+$');
+const double _sameWordsScore = 0.9;
 
 /// [text] folded so two romaji spellings of one name meet: lower case,
 /// accents and apostrophes gone, long vowels short (`ou`, `oo`, `uu`), the
