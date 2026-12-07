@@ -134,6 +134,66 @@ def test_suwayomi_installs_missing_extension() -> None:
     assert len(calls) == 4
 
 
+def test_suwayomi_refreshes_the_store_once_and_updates_a_stale_extension() -> None:
+    calls: list[str] = []
+    t = FakeTransport()
+    stale = {"pkgName": DOT.pkg, "hasUpdate": True}
+
+    def handle(req: Request) -> Response:
+        body = json.loads(req.body or b"{}")
+        query = str(body["query"])
+        calls.append(
+            query.split("(", maxsplit=1)[0]
+            + ("update" if "update:true" in query else "")
+        )
+        if "source(id" in query:
+            return resp(200, {"data": {"source": {"id": "1", "extension": stale}}})
+        return resp(200, {"data": {"ok": True}})
+
+    t.add(SUWA, handle)
+    sw = SuwayomiBackend(client(t), SuwayomiConfig(SUWA))
+    sw.prepare(DOT)
+    sw.prepare(DOT)
+    assert calls == [
+        "mutation{fetchExtensions",
+        "query",
+        "mutationupdate",
+        "query",
+        "mutationupdate",
+    ]
+
+
+def test_suwayomi_keeps_the_old_build_when_the_update_fails() -> None:
+    t = FakeTransport()
+
+    def handle(req: Request) -> Response:
+        query = str(json.loads(req.body or b"{}")["query"])
+        if "update:true" in query:
+            return resp(200, {"errors": [{"message": "update information missing"}]})
+        ext = {"pkgName": DOT.pkg, "hasUpdate": True}
+        return resp(200, {"data": {"source": {"id": "1", "extension": ext}}})
+
+    t.add(SUWA, handle)
+    SuwayomiBackend(client(t), SuwayomiConfig(SUWA)).prepare(DOT)
+
+
+def test_suwayomi_runs_installed_builds_when_the_store_is_down() -> None:
+    calls: list[str] = []
+    t = FakeTransport()
+
+    def handle(req: Request) -> Response:
+        query = str(json.loads(req.body or b"{}")["query"])
+        calls.append(query.split("(", maxsplit=1)[0])
+        if "fetchExtensions" in query:
+            return resp(200, {"errors": [{"message": "store unreachable"}]})
+        ext = {"pkgName": DOT.pkg, "hasUpdate": False}
+        return resp(200, {"data": {"source": {"id": "1", "extension": ext}}})
+
+    t.add(SUWA, handle)
+    SuwayomiBackend(client(t), SuwayomiConfig(SUWA)).prepare(DOT)
+    assert calls == ["mutation{fetchExtensions", "query"]
+
+
 def test_suwayomi_errors_are_classified() -> None:
     seen: list[Observation] = []
     t = gql_router({"fetchChapterPages": fixture_json("suwa_pages_cef_error.json")})

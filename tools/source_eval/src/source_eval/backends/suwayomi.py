@@ -9,6 +9,7 @@ blocking instead of being helped past it.
 from __future__ import annotations
 
 import base64
+import contextlib
 from dataclasses import dataclass
 import json
 from typing import TYPE_CHECKING, cast
@@ -22,11 +23,15 @@ if TYPE_CHECKING:
     from source_eval.polite import PoliteClient
 
 _OK = 200
-_SOURCE = "query($id:LongString!){source(id:$id){id}}"
+_SOURCE = "query($id:LongString!){source(id:$id){id extension{pkgName hasUpdate}}}"
 _REFRESH = "mutation{fetchExtensions(input:{}){extensions{pkgName}}}"
 _INSTALL = (
     "mutation($pkg:String!){updateExtension(input:{id:$pkg,patch:{install:true}})"
     "{extension{pkgName isInstalled}}}"
+)
+_UPDATE = (
+    "mutation($pkg:String!){updateExtension(input:{id:$pkg,patch:{update:true}})"
+    "{extension{pkgName versionName}}}"
 )
 _LIST = (
     "mutation($s:LongString!,$t:FetchSourceMangaType!,$q:String){fetchSourceManga(input:"
@@ -81,6 +86,13 @@ def judge_graphql(response: Response) -> tuple[bool, str | None]:
     return error is None, classify_message(error) if error else None
 
 
+def _has_update(data: dict[str, object]) -> bool:
+    """Whether the source lookup ``data`` names an extension with an update."""
+    source = cast("dict[str, object] | None", data.get("source")) or {}
+    extension = cast("dict[str, object] | None", source.get("extension")) or {}
+    return extension.get("hasUpdate") is True
+
+
 class SuwayomiBackend:
     """One Suwayomi server; requests are paced by the *source's* host."""
 
@@ -88,6 +100,7 @@ class SuwayomiBackend:
         """Use ``client`` against the server described by ``config``."""
         self._client = client
         self._config = config
+        self._refreshed = False
 
     def _gql(  # noqa: PLR0913 -- keyword knobs of one call
         self,
@@ -119,24 +132,51 @@ class SuwayomiBackend:
         return cand.id.removeprefix("suwayomi:")
 
     def prepare(self, cand: Candidate) -> None:
-        """Install the candidate's extension unless the server has it.
+        """Install the candidate's extension, or update a stale build.
 
         The lookup is local to the eval server (its own database), so it is
-        not paced; the store refresh and the install download from the
+        not paced; the store refresh, install and update download from the
         extension store and are paced as ``suwayomi-admin``.
         """
+        self._refresh()
         variables: dict[str, object] = {"id": self._source_id(cand)}
         try:
-            self._admin(_SOURCE, variables, paced=False)
+            data = self._admin(_SOURCE, variables, paced=False)
         except SourceError:
-            self._admin(_REFRESH, {})
             self._admin(_INSTALL, {"pkg": cand.pkg})
             self._admin(_SOURCE, variables, paced=False)
+            return
+        if _has_update(data):
+            self._update(cand)
+
+    def _refresh(self) -> None:
+        """Fetch the store list once per backend, so ``hasUpdate`` is current.
+
+        Suwayomi computes ``hasUpdate`` only when it fetches the store list,
+        and the eval server does that on no schedule of its own. Best effort:
+        with the store down, installed builds still run as they are (a
+        missing extension then fails at its install).
+        """
+        if self._refreshed:
+            return
+        self._refreshed = True
+        with contextlib.suppress(SourceError):
+            self._admin(_REFRESH, {})
+
+    def _update(self, cand: Candidate) -> None:
+        """Update an installed extension to the newer build in the store.
+
+        An old build can fail every search (2026-12-07: Atsumaru 1.6.25 got
+        HTTP 400, 1.6.29 searched fine), and the run would score the stale
+        build, not the source. Best effort: a failed update keeps the old build.
+        """
+        with contextlib.suppress(SourceError):
+            self._admin(_UPDATE, {"pkg": cand.pkg})
 
     def _admin(
         self, query: str, variables: dict[str, object], *, paced: bool = True
-    ) -> None:
-        self._gql(
+    ) -> dict[str, object]:
+        return self._gql(
             query,
             variables,
             host="suwayomi-admin",
