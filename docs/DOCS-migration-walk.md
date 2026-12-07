@@ -57,6 +57,8 @@ The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
 - A dead `source` gives no facts, so the stored facts stand in.
 - Without them a dead entry gets `0.775` at best, below `strongMatch`.
 - It keeps the hits at `strongMatch` (`0.8`) or more with `chapters`.
+- For an entry with no `authors` and no `description`, it takes `titleOnlyMatch`.
+- That bar (`0.775`) needs the same name and a close `chapter` count.
 - Of those, it picks the one with the most `chapters`.
 - On a tie, it picks the last `chapter` `upload`.
 - It skips the run with no `health records`.
