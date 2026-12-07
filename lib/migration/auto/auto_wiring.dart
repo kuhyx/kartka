@@ -34,17 +34,28 @@ AutoMigrator autoMigrator(KartkaEnv env, MigrationDeps Function() deps) {
   );
 }
 
-/// Every source of [sources] once each provider re-listed; null when one
-/// has not listed within [timeout] (a missing id could then be just late,
-/// and its entries would move for nothing). Disposes [sources].
+/// Every source of [sources] once each provider listed (the refreshable
+/// ones re-listed); null when one has not listed within [timeout] (a
+/// missing id could then be just late, and its entries would move for
+/// nothing). Disposes [sources].
 Future<List<MangaSource>?> settledSources(
   SourceRegistry sources, {
   Duration timeout = const Duration(seconds: 60),
 }) async {
+  // A provider that is not refreshable (the plugins' JS engines) lists on
+  // its own time: wait for every first list, not only the re-lists.
+  final all = Completer<void>();
+  final sub = sources.watch().listen((_) {
+    if (sources.settled && !all.isCompleted) all.complete();
+  });
   try {
     await sources.refresh().timeout(timeout, onTimeout: () => const []);
+    if (!sources.settled) {
+      await all.future.timeout(timeout, onTimeout: () {});
+    }
     return sources.settled ? sources.current : null;
   } finally {
+    await sub.cancel();
     unawaited(sources.dispose());
   }
 }
