@@ -176,6 +176,20 @@ void main() {
     expect(again.best.single.manga.url, '/p');
   });
 
+  test('a manual query searches the own source too, never the entry '
+      'itself; the automatic search leaves it out', () async {
+    final own = _own()
+      ..offer('Knight', _title, '/kp')
+      ..offer('Knight', _title, '/kp-new');
+    final other = ScriptedSource('s');
+    final found = await CandidateFinder([other])
+        .find(_entry(), own: own, query: 'Knight');
+    expect([for (final l in found.lanes) l.source], [other, own]);
+    expect([for (final c in found.best) c.manga.url], ['/kp-new']);
+    await CandidateFinder([other]).find(_entry(), own: own);
+    expect(own.searched, ['Knight']);
+  });
+
   test('migrationTargets: keep sources by rank, Atsumaru within the first '
       '5 when installed', () {
     final keep = [for (var i = 0; i < 6; i++) ScriptedSource('k$i')];

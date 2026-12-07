@@ -77,7 +77,9 @@ class CandidateFinder {
 
   /// The alternatives of [entry], whose own source is [own] (null when not
   /// installed) and whose progress is at [readChapter]. A [query] (manual
-  /// search) replaces the title and alt titles as the only search.
+  /// search) replaces the title and alt titles as the only search, and
+  /// searches [own] too (after the targets): a series can be re-listed on
+  /// the same site under a new address. The entry itself is never a hit.
   /// [onUpdate] hears a partial result each time a source's search ends
   /// (title-only scores, no chapter counts yet), before the final one.
   /// [storedDetails] and [storedChapters] (what this device stored of the
@@ -113,10 +115,10 @@ class CandidateFinder {
     if (known != null) wanted = wanted.withKnown(known);
     if (query != null) wanted = wanted.withName(query);
     var match = SameManga(wanted);
-    final picked = targets
-        .where((s) => s.ref.id != entry.sourceId)
-        .take(maxTargets)
-        .toList();
+    final picked = [
+      ...targets.where((s) => s.ref.id != entry.sourceId).take(maxTargets),
+      if (query != null && own != null) own,
+    ];
     final states = List.filled(picked.length, LaneState.searching);
     final hits = <_Hit>[];
     List<Lane> lanes() => [
@@ -126,6 +128,9 @@ class CandidateFinder {
     bool collect(int i, List<MangaSummary> found) {
       var good = false;
       for (final m in found) {
+        if (picked[i].ref.id == entry.sourceId && m.url == entry.mangaUrl) {
+          continue;
+        }
         final t = match.titleScore(MangaFacts(title: m.title));
         if (t < minTitleScore) continue;
         if (hits.any((h) => h.rank == i && h.manga.url == m.url)) continue;
