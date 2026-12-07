@@ -4,8 +4,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/migration/auto/auto_lookup.dart';
 import 'package:kartka/migration/auto/auto_migrator.dart';
+import 'package:kartka/migration/auto/auto_misses.dart';
 import 'package:kartka/migration/auto/auto_pick.dart';
 import 'package:kartka/migration/auto/auto_plan.dart';
+import 'package:kartka/migration/auto/auto_review.dart';
 import 'package:kartka/migration/auto/auto_wiring.dart';
 import 'package:kartka/migration/better/better_match.dart';
 import 'package:kartka/migration/better/better_route.dart';

@@ -9,6 +9,7 @@ import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/library/data/lww.dart';
 import 'package:kartka/library/ports.dart';
 import 'package:kartka/migration/auto/auto_lookup.dart';
+import 'package:kartka/migration/auto/auto_misses.dart';
 import 'package:kartka/migration/auto/auto_pick.dart';
 import 'package:kartka/migration/auto/auto_plan.dart';
 import 'package:kartka/migration/candidates/candidate_finder.dart';
@@ -20,6 +21,7 @@ import 'package:kartka/migration/migrator.dart';
 import 'package:kartka/migration/walk/walk_inputs.dart';
 import 'package:kartka/platform/key_value_store.dart';
 
+export 'package:kartka/migration/auto/auto_misses.dart';
 export 'package:kartka/migration/auto/auto_pick.dart';
 export 'package:kartka/migration/auto/auto_plan.dart';
 
@@ -56,7 +58,8 @@ typedef AutoRun = ({int moved, int missed, String? skipped});
 /// ([pickTarget]). An entry it cannot move is logged with why; a run with
 /// such entries files one report ([autoMigrateFailKind]) counting them by
 /// cause, which always reads the same masked, so it stays one ticket.
-/// One backup precedes the first move.
+/// The run's misses are kept on the device ([autoMigrateMissesKey]) for
+/// the review walk. One backup precedes the first move.
 class AutoMigrator implements LibraryStartTask {
   /// Every input is read lazily (the registry completes after the
   /// factories ran). [sources] answers null while a provider is unlisted.
@@ -185,9 +188,16 @@ class AutoMigrator implements LibraryStartTask {
     );
     var moved = 0;
     final missed = <String, int>{};
+    final misses = <MangaKey, String>{};
     String? backup;
-    Future<void> miss(String what, String cause, String detail) async {
+    Future<void> miss(
+      MangaKey key,
+      String what,
+      String cause,
+      String detail,
+    ) async {
       missed[cause] = (missed[cause] ?? 0) + 1;
+      misses[key] = cause;
       await _line(redactUrlQueries('$what: $cause | $detail'));
     }
 
@@ -209,7 +219,7 @@ class AutoMigrator implements LibraryStartTask {
         );
         switch (pickTarget(found)) {
           case AutoMiss(:final cause, :final detail):
-            await miss(what, cause, detail);
+            await miss(e.key, what, cause, detail);
           case AutoMove(:final to):
             try {
               backup ??= await exportBackup(d);
@@ -226,13 +236,14 @@ class AutoMigrator implements LibraryStartTask {
             );
         }
       } on Object catch (err) {
-        await miss(what, 'error', '$err');
+        await miss(e.key, what, 'error', '$err');
       }
     }
     final missedCount = missed.values.fold(0, (a, b) => a + b);
     if (missedCount > 0) {
       await _report(autoMissSummary(missed, moving.length));
     }
+    await saveAutoMisses(local, misses);
     await local.set(autoMigrateLastRunKey, writeDate(clock()));
     if (moving.isNotEmpty) {
       await _line(

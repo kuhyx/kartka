@@ -82,3 +82,16 @@ The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
 - So the key stays the same, and the `board` keeps one `ticket`.
 - Each `migration.autofail` has one fixed `stack` frame.
 - So the text makes the key, not the screen.
+
+## The `AutoMigrator` lists the weak hits for you
+
+- Each run writes the entries it left to the key `migration.auto.misses`.
+- It writes the key of each entry with its cause.
+- You need to look at the cause `only weak matches`.
+- You need to look at the cause `strong matches list no chapters` too.
+- The `More` tab shows a `tile` with the count of those entries.
+- With no such entry, the `More` tab shows no `tile`.
+- The `tile` starts the walk on just those entries (`/more/migrate-review`).
+- There, the cards show each score, `chapter` count and page.
+- A tap on a card moves the entry, as in each walk.
+- An entry that moved gets a new key, so it leaves the list.

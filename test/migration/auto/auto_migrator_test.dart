@@ -192,6 +192,25 @@ void main() {
       isFalse,
     );
     expect(await a.w.world.backups.list(''), isEmpty);
+    final keys = (await a.w.world.entries()).values.map((e) => e.key);
+    expect(
+      (await readAutoMisses(a.local)).values,
+      unorderedEquals(['only weak matches', 'no title match on any source']),
+    );
+    expect(await reviewKeys(a.local, keys), hasLength(1));
+  });
+
+  test('a stored miss list that is not JSON reads as none', () async {
+    expect(await readAutoMisses(a.local), isEmpty);
+    await a.local.set(autoMigrateMissesKey, '{');
+    expect(await readAutoMisses(a.local), isEmpty);
+    await a.local.set(autoMigrateMissesKey, '[1]');
+    expect(await readAutoMisses(a.local), isEmpty);
+    await a.local.set(
+      autoMigrateMissesKey,
+      '{"k": 1, "j": "only weak matches"}',
+    );
+    expect(await readAutoMisses(a.local), {'j': 'only weak matches'});
   });
 
   test('a lookup gives a dead entry its English name', () async {
