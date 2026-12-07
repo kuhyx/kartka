@@ -187,36 +187,7 @@ under the line cap; same rules. Implementation notes:
   configured server), `plugin` through `PluginRepoInstaller` (adds the repo,
   then installs `id`). Ports: `lib/source_health/install/install_ports.dart`.
   Failures: snackbar + diagnostics `sources.install`, URLs stripped.
-- **Keep auto-install** (2026-10-29, kuhy's request): from the app's first
-  screen on, and on every newly published run, `KeepReconciler`
-  (`lib/source_health/install/`) installs every `keep` source (under the
-  active profile), and every source a library entry uses whatever its
-  verdict (2026-10-29), that is not installed, with no prompt: `pkg` on the
-  Suwayomi server (one install per package), else `plugin` through the
-  plugin manager; at most 2 at a time. "Installed" comes from the
-  `InstalledExtensionLister` / `InstalledPluginLister` ports, never the
-  live source list (empty while a server is slow). It never uninstalls,
-  and skips a package the user uninstalled (2026-11-21, `UninstallMarks`,
-  synced `sourceHealth.userUninstalled`: the desktops share one Suwayomi
-  server) even when the library uses it; installing it by hand clears the mark. The extensions screen has a
-  per-row uninstall and a one-off "uninstall all but ticked" sheet
-  (MangaFire and Atsumaru pre-ticked, nothing stored); the confirm badges
-  the number of library titles left without their source.
-  Each new source is then tested: listed within 60 s and `popular(1)`
-  lists a title within 30 s. A failure stays installed, shows "Installed —
-  test failed: <reason>" (or "Auto-install failed: <reason>") under the
-  card's action, is logged as `sources.autoinstall` (URLs stripped) and is
-  re-tested on the next run. The run id (else the newest `probedAt`) and
-  the library's source ids are stored per device in kv
-  `sourceHealth.autoInstall`, with the flags; a new run id, or a library
-  source not seen last time, reconciles again. A side that cannot be read
-  leaves them unset, so the next start retries. A library source with no
-  record carrying `pkg` / `plugin` (an SY built-in, a removed extension)
-  cannot be installed; "Migrate to better sources" lists its entries. The
-  Sources tab shows one status line ("Installed 5 sources, 1 failed its
-  test") and "Migrate to better sources". Not done in the
-  evaluator: it refuses the live server (4567) by design, and the first
-  device to reconcile installs on the shared server for all of them.
+- `DOCS-contracts-source-install.md` tells what the `KeepReconciler` does.
 - **Extension auto-update** (2026-11-21): nothing else updated extensions,
   and a stale one broke (Atsumaru 1.6.25: search HTTP 400, popular fine).
   From the first screen, once per app start and at most once per 24 h

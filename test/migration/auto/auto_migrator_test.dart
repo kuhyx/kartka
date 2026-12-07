@@ -200,6 +200,32 @@ void main() {
     expect(await reviewKeys(a.local, keys), hasLength(1));
   });
 
+  test('an entry only its installed own source has is no reported miss, '
+      'and its source is a sole home', () async {
+    await a.w.world.add('Alone');
+    a.ownFacts('Alone');
+    await a.w.world.add('Gone too', sourceId: 'gone');
+    final run = await a.make().run();
+    expect((run.moved, run.missed), (0, 1));
+    final logged = await a.logged();
+    expect(
+      logged.singleWhere((e) => e.kind == autoMigrateFailKind).error,
+      startsWith('AutoMigrate could not move 1 of 1 entries (no title 1,'),
+    );
+    expect(
+      [
+        for (final e in logged)
+          if (e.kind == autoMigrateKind) e.error,
+      ],
+      contains('run: 2 to move, moved 0, missed 1, only on their own source 1'),
+    );
+    expect(
+      (await readAutoMisses(a.local)).values,
+      unorderedEquals([ownOnlyCause, noTitleCause]),
+    );
+    expect(await soleHomeSources(a.local), {'old', 'gone'});
+  });
+
   test('a stored miss list that is not JSON reads as none', () async {
     expect(await readAutoMisses(a.local), isEmpty);
     await a.local.set(autoMigrateMissesKey, '{');

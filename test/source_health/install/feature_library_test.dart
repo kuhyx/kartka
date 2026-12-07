@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/feature.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/library/library_repositories.dart';
+import 'package:kartka/migration/auto/auto_misses.dart';
 import 'package:kartka/platform/memory/memory_platform.dart';
+import 'package:kartka/source_health/install/keep_plan.dart';
 import 'package:kartka/source_health/source_health_feature.dart';
 
 void main() {
@@ -32,6 +34,17 @@ void main() {
     expect(await librarySourceIds(registry).first, {
       'suwayomi:491',
       'mangadex',
+    });
+    final kv = MemoryKeyValueStore();
+    await saveAutoMisses(kv, {
+      mangaKeyOf('mangadex', '/b'): noTitleCause,
+      mangaKeyOf('gone', '/c'): noTitleCause,
+      mangaKeyOf('suwayomi:491', '/a'): 'only weak matches',
+    });
+    expect(await librarySourceIds(registry, kv).first, {
+      'suwayomi:491',
+      'mangadex',
+      '${soleHomeMark}mangadex',
     });
   });
 }

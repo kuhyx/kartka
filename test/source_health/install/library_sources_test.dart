@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/browse/source_health_lookup.dart';
 import 'package:kartka/source_health/install/auto_install_state.dart';
+import 'package:kartka/source_health/install/keep_plan.dart';
+import 'package:kartka/source_health/install/uninstall_marks.dart';
 import 'package:kartka/source_health/model/source_health_meta.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 
@@ -67,6 +69,24 @@ void main() {
     expect(again.reconciler.needsRun('W44', grown), isTrue);
     await again.reconciler.reconcile(_records, 'W44', library: grown);
     expect(again.suwayomi.calls.last, 'install:pkg.unused');
+  });
+
+  test('a package the user uninstalled stays out, unless its source is '
+      'the sole home of library entries', () async {
+    final rig = ReconcileRig();
+    final marks = UninstallMarks(rig.kv);
+    await marks.mark('pkg.explosm');
+    await marks.mark('pkg.gwtb');
+    await rig.reconciler.reconcile(
+      _records,
+      'W44',
+      library: {..._library, '$soleHomeMark$_explosm'},
+    );
+    expect(
+      rig.suwayomi.calls,
+      unorderedEquals(['list', 'install:pkg.keep', 'install:pkg.explosm']),
+    );
+    expect(soleHomeOf({'a', '${soleHomeMark}b'}), {'b'});
   });
 
   test('state stored before library sources reads as none', () {

@@ -219,7 +219,9 @@ class AutoMigrator implements LibraryStartTask {
         );
         switch (pickTarget(found)) {
           case AutoMiss(:final cause, :final detail):
-            await miss(e.key, what, cause, detail);
+            final ownOnly =
+                cause == noTitleCause && installed[e.sourceId] != null;
+            await miss(e.key, what, ownOnly ? ownOnlyCause : cause, detail);
           case AutoMove(:final to):
             try {
               backup ??= await exportBackup(d);
@@ -239,15 +241,17 @@ class AutoMigrator implements LibraryStartTask {
         await miss(e.key, what, 'error', '$err');
       }
     }
+    final ownOnly = missed.remove(ownOnlyCause) ?? 0;
     final missedCount = missed.values.fold(0, (a, b) => a + b);
     if (missedCount > 0) {
-      await _report(autoMissSummary(missed, moving.length));
+      await _report(autoMissSummary(missed, moving.length - ownOnly));
     }
     await saveAutoMisses(local, misses);
     await local.set(autoMigrateLastRunKey, writeDate(clock()));
     if (moving.isNotEmpty) {
       await _line(
-        'run: ${moving.length} to move, moved $moved, missed $missedCount',
+        'run: ${moving.length} to move, moved $moved, missed $missedCount, '
+        'only on their own source $ownOnly',
       );
     }
     return (moved: moved, missed: missedCount, skipped: null);

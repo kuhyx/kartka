@@ -8,13 +8,16 @@ import 'package:kartka/browse/browse_routes.dart';
 import 'package:kartka/browse/source_registry.dart';
 import 'package:kartka/core/diagnostics/diagnostics_log.dart';
 import 'package:kartka/library/library_repositories.dart';
+import 'package:kartka/migration/auto/auto_misses.dart';
 import 'package:kartka/migration/better/better_route.dart';
 import 'package:kartka/platform/agent_probe.dart';
+import 'package:kartka/platform/key_value_store.dart';
 import 'package:kartka/source_health/feed/reporting_feed.dart';
 import 'package:kartka/source_health/feed/rtdb_feed.dart';
 import 'package:kartka/source_health/feed/source_health_feed.dart';
 import 'package:kartka/source_health/install/extension_autoupdate.dart';
 import 'package:kartka/source_health/install/install_ports.dart';
+import 'package:kartka/source_health/install/keep_plan.dart';
 import 'package:kartka/source_health/install/keep_reconciler.dart';
 import 'package:kartka/source_health/install/source_installs.dart';
 import 'package:kartka/source_health/install/source_probe.dart';
@@ -52,7 +55,7 @@ KartkaFeature sourceHealthFeature(KartkaEnv env) {
     suwayomi: suwayomi,
     plugins: plugins,
     diagnostics: diagnostics,
-    librarySources: () => librarySourceIds(env.registry),
+    librarySources: () => librarySourceIds(env.registry, env.platform.kv),
   );
   final autoUpdate = ExtensionAutoUpdater(
     kv: env.platform.kv,
@@ -100,11 +103,26 @@ KartkaFeature sourceHealthFeature(KartkaEnv env) {
 }
 
 /// The source ids of the library's entries, re-emitted when they change;
-/// none without a library part (a bare registry).
-Stream<Set<String>> librarySourceIds(KartkaRegistry registry) {
+/// none without a library part (a bare registry). Each one the last
+/// automatic migration found to be the only home of an entry
+/// ([soleHomeSources] of [local]) is added again as [soleHomeMark]`<id>`.
+Stream<Set<String>> librarySourceIds(
+  KartkaRegistry registry, [
+  KeyValueStore? local,
+]) {
   final library = registry.maybe<LibraryRepositories>()?.library;
   if (library == null) return Stream.value(const {});
-  return library.watch().map((all) => {for (final e in all) e.sourceId});
+  return library.watch().asyncMap((all) async {
+    final ids = {for (final e in all) e.sourceId};
+    final homes = local == null
+        ? const <String>{}
+        : await soleHomeSources(local);
+    return {
+      ...ids,
+      for (final h in homes)
+        if (ids.contains(h)) '$soleHomeMark$h',
+    };
+  });
 }
 
 /// Runs its callback on the first screen report only.

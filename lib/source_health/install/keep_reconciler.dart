@@ -172,6 +172,7 @@ class KeepReconciler extends ChangeNotifier {
       packages: packages,
       plugins: pluginIds,
       skipped: await UninstallMarks(kv).load(),
+      soleHome: soleHomeOf(library),
     );
     final installed = <String>[];
     final failures = <String, AutoInstallFailure>{};

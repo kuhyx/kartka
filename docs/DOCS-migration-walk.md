@@ -83,24 +83,13 @@ The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
 - Each `migration.autofail` has one fixed `stack` frame.
 - So the text makes the key, not the screen.
 
-## The `AutoMigrator` lists the weak hits for you
+## The run leaves an entry on its own `source`
 
-- Each run writes the entries it left to the key `migration.auto.misses`.
-- It writes the key of each entry with its cause.
-- You need to look at the cause `only weak matches`.
-- You need to look at the cause `strong matches list no chapters` too.
-- The `More` tab shows a `tile` with the count of those entries.
-- With no such entry, the `More` tab shows no `tile`.
-- The `tile` starts the walk on just those entries (`/more/migrate-review`).
-- There, the cards show each score, `chapter` count and page.
-- Each walk asks `MangaDex` for the other names, as the run does.
-- Each walk reads the stored facts of a dead `source` too.
-- A tap on a card moves the entry, as in each walk.
-- An entry that moved gets a new key, so it leaves the list.
-
-## Your search reads the own `source` too
-
-- The walk leaves out the own `source` of each entry.
-- Your search adds a lane for that `source`, at the end.
-- It drops the entry from its hits.
-- So you can move a `manga` to a new page on the same site.
+- Some entries have no match on any other `source`.
+- With its own `source` installed, it gets the cause `only on its own source`.
+- You can still read that entry, so the run counts no miss.
+- The `migration.autofail` text leaves it out.
+- The run line in the log counts it on its own (`only on their own source`).
+- The `KeepReconciler` keeps that `source` installed (`soleHomeSources`).
+- It keeps that `source` after you `uninstall` it by hand, too.
+- It does the same for a dead `source` with `no title match on any source`.

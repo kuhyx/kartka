@@ -11,6 +11,21 @@ const autoMigrateMissesKey = 'migration.auto.misses';
 /// no chapters) to move on their own: the ones to review by hand.
 const reviewCauses = {'only weak matches', 'strong matches list no chapters'};
 
+/// The cause of an entry no better source has, though its own source is
+/// installed: it stays readable there, so it is no failure to report.
+const ownOnlyCause = 'only on its own source';
+
+/// The cause of an entry no source has a title match for.
+const noTitleCause = 'no title match on any source';
+
+/// The sources of the last run's entries that no better source has
+/// ([noTitleCause], [ownOnlyCause]): their only home, kept installed.
+Future<Set<String>> soleHomeSources(KeyValueStore local) async => {
+  for (final MapEntry(:key, :value) in (await readAutoMisses(local)).entries)
+    if ((value == noTitleCause || value == ownOnlyCause) && key.contains('|'))
+      splitMangaKey(key).$1,
+};
+
 /// Stores [misses] (entry key to cause) as the last run's.
 Future<void> saveAutoMisses(
   KeyValueStore local,

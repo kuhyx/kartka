@@ -18,6 +18,16 @@ String? publishIdOf(List<SourceHealthRecord> records, SourceHealthMeta? meta) {
   return lastEvaluated(records)?.toUtc().toIso8601String();
 }
 
+/// Prefix of a `soleHome` id among the library source ids the reconciler
+/// sees (so a new sole home reruns it, as a new library source does).
+const String soleHomeMark = 'home:';
+
+/// The source ids marked [soleHomeMark] in [library].
+Set<String> soleHomeOf(Set<String> library) => {
+  for (final id in library)
+    if (id.startsWith(soleHomeMark)) id.substring(soleHomeMark.length),
+};
+
 /// What the auto-install keeps installed: every `keep` record, and every
 /// record of a source the library uses (any verdict: its entries need it),
 /// each once.
@@ -34,19 +44,22 @@ List<SourceHealthRecord> installTargets(
 /// `all` extension serves many sources), else records with `plugin` whose
 /// plugin is not in [plugins]. A null set is a side that could not be read:
 /// nothing is planned there. `pkg` wins over `plugin`, as on the button.
-/// Packages in [skipped] (uninstalled by the user) are never planned.
+/// Packages in [skipped] (uninstalled by the user) are never planned,
+/// unless a record of theirs is in [soleHome]: a source that holds library
+/// entries no better source has (they would be unreadable without it).
 List<List<SourceHealthRecord>> planKeepInstalls(
   List<SourceHealthRecord> keep, {
   required Set<String>? packages,
   required Set<String>? plugins,
   Set<String> skipped = const {},
+  Set<String> soleHome = const {},
 }) {
   final jobs = <String, List<SourceHealthRecord>>{};
   for (final r in keep) {
     if (r.pkg case final pkg?) {
       if (packages != null &&
           !packages.contains(pkg) &&
-          !skipped.contains(pkg)) {
+          (!skipped.contains(pkg) || soleHome.contains(r.id))) {
         (jobs['pkg:$pkg'] ??= []).add(r);
       }
     } else if (r.plugin case final ref?) {
