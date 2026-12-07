@@ -34,6 +34,21 @@ void main() {
     expect(got.authors, ['Kashiwai']);
   });
 
+  test('of answers with the same name, the series beats its version', () async {
+    final got = await lookupFacts(
+      _Lookup([
+        _info('Tonight, We Are Having a Sleepover (Pre-Serialization)', [
+          "Kon'ya Bokura wa Otomari o Suru",
+        ]),
+        _info('Tonight, We Are Having a Sleepover', [
+          "Kon'ya Bokura wa Otomari o Suru",
+        ]),
+      ]),
+      'Konya Bokura wa Otomari wo Suru',
+    );
+    expect(got!.title, 'Tonight, We Are Having a Sleepover');
+  });
+
   test('null without a lookup, on a failure or with no name match', () async {
     expect(await lookupFacts(null, 'A'), isNull);
     expect(await lookupFacts(_Lookup([_info('A')], fail: true), 'A'), isNull);
