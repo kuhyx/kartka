@@ -1,4 +1,5 @@
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/sources/mangadex/mangadex_parse.dart';
 import 'package:kartka/sources/mangadex/mangadex_settings.dart';
 import 'package:kartka/sources/mangadex/mangadex_urls.dart';
@@ -58,6 +59,24 @@ class MangadexMapper {
       genres: tagNames(attrs),
       status: _status[attrs['status']] ?? MangaStatus.unknown,
       trackerIds: trackerIds(attrs),
+    );
+  }
+
+  /// A manga entity as a [TitleLookup] answer: every main and alt title.
+  TitleInfo titleInfo(Json item) {
+    final attrs = _attrs(item);
+    final title = pickTitle(attrs, settings.languages);
+    return (
+      title: title,
+      altTitles: {
+        ...mainTitlesOf(attrs),
+        ...altTitlesOf(attrs),
+      }.where((t) => t != title).toList(),
+      authors: {
+        ...relNames(item, 'author'),
+        ...relNames(item, 'artist'),
+      }.toList(),
+      description: pickDescription(attrs, settings.languages),
     );
   }
 

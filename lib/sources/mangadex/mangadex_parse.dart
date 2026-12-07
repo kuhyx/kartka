@@ -107,3 +107,21 @@ String apiError(Json body) {
   final first = _list(body['errors']).firstOrNull ?? const {};
   return _text(first['detail']) ?? _text(first['title']) ?? 'MangaDex error';
 }
+
+/// Every alt title of [attrs], Latin-script languages (`en`, `*-ro`) first.
+List<String> altTitlesOf(Json attrs) {
+  final latin = <String>[];
+  final other = <String>[];
+  for (final alt in _list(attrs['altTitles'])) {
+    for (final MapEntry(:key, :value) in alt.entries) {
+      final t = _text(value);
+      if (t == null) continue;
+      (key == 'en' || key.endsWith('-ro') ? latin : other).add(t);
+    }
+  }
+  return {...latin, ...other}.toList();
+}
+
+/// Every main title of [attrs].
+List<String> mainTitlesOf(Json attrs) =>
+    _obj(attrs['title']).values.map(_text).nonNulls.toList();

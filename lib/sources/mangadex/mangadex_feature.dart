@@ -18,6 +18,7 @@ KartkaFeature mangadexFeature(KartkaEnv env) {
     settingsTiles: [(_) => MangadexSettingsTile(store: store)],
     services: [
       StaticSourceProvider([source]),
+      source, // TitleLookup: other names of an entry known by title only.
       const MangadexImageHeaders(),
       store,
     ],

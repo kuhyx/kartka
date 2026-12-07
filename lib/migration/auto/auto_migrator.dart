@@ -5,8 +5,10 @@ import 'package:kartka/core/models/json_fields.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/redact.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/library/data/lww.dart';
 import 'package:kartka/library/ports.dart';
+import 'package:kartka/migration/auto/auto_lookup.dart';
 import 'package:kartka/migration/auto/auto_pick.dart';
 import 'package:kartka/migration/auto/auto_plan.dart';
 import 'package:kartka/migration/candidates/candidate_finder.dart';
@@ -64,6 +66,7 @@ class AutoMigrator implements LibraryStartTask {
     required this.sources,
     required this.local,
     this.stored,
+    this.lookup,
     this.updater,
     this.log,
     this.ticks,
@@ -85,6 +88,10 @@ class AutoMigrator implements LibraryStartTask {
 
   /// What this device stored of an entry (stands in for a dead source).
   final Future<DupeFacts?> Function(MangaKey key)? stored;
+
+  /// The metadata service that gives an entry its other names and authors
+  /// (MangaDex): a dead source's romaji title is an English one elsewhere.
+  final TitleLookup? Function()? lookup;
 
   /// The shared "update all" run; a finished one checks the gate.
   final LibraryUpdater? Function()? updater;
@@ -191,12 +198,14 @@ class AutoMigrator implements LibraryStartTask {
       try {
         final progress = await firstValue(d.progress.watch(e.key));
         final facts = await stored?.call(e.key);
+        final known = await lookupFacts(lookup?.call(), e.title);
         final found = await finder.find(
           e,
           own: installed[e.sourceId],
           readChapter: progress?.chapterNumber,
           storedDetails: facts?.details,
           storedChapters: facts?.chapters,
+          known: known,
         );
         switch (pickTarget(found)) {
           case AutoMiss(:final cause, :final detail):

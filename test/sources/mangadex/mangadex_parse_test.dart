@@ -122,4 +122,22 @@ void main() {
     expect(apiError(err), contains('not found'));
     expect(apiError(const {}), 'MangaDex error');
   });
+
+  test('alt titles: Latin-script languages first, deduplicated', () {
+    const attrs = {
+      'title': {'ja-ro': 'Uso-Bitch Senpai'},
+      'altTitles': [
+        {'ja': 'ウソビッチ先輩'},
+        {'en': 'Fake-Bitch Senpai'},
+        {'ja-ro': 'Uso Bitch Senpai'},
+        {'en': 'Fake-Bitch Senpai'},
+      ],
+    };
+    expect(altTitlesOf(attrs), [
+      'Fake-Bitch Senpai',
+      'Uso Bitch Senpai',
+      'ウソビッチ先輩',
+    ]);
+    expect(mainTitlesOf(attrs), ['Uso-Bitch Senpai']);
+  });
 }

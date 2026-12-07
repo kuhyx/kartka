@@ -121,6 +121,7 @@ String describe(EntryCandidates found) {
   ].join(' ');
   final best = [for (final c in found.best.take(3)) _hit(c)].join('; ');
   final known = [
+    if (w.altTitles.isNotEmpty) 'names=${w.altTitles.length}',
     if (w.authors.isNotEmpty) 'authors',
     if (w.description != null) 'description',
     if (w.chapters != null) 'chapters=${w.chapters}',

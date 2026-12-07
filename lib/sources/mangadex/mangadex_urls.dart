@@ -82,6 +82,15 @@ class MangadexUrls {
         ...extra,
       });
 
+  /// A title lookup: any rating, chapters or not, authors resolved.
+  Uri lookup(String title) => Uri.https(apiHost, '/manga', {
+    'limit': '5',
+    'title': title,
+    'order[relevance]': 'desc',
+    'includes[]': ['author', 'artist'],
+    'contentRating[]': [for (final r in ContentRating.values) r.name],
+  });
+
   /// One manga with cover, authors and artists resolved.
   Uri details(String id) => Uri.https(apiHost, '/manga/$id', {
     'includes[]': ['cover_art', 'author', 'artist'],

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/content_type.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/platform/http_client.dart';
 import 'package:kartka/sources/mangadex/mangadex_mapper.dart';
 import 'package:kartka/sources/mangadex/mangadex_parse.dart';
@@ -24,7 +25,8 @@ class MangadexApiException extends KartkaHttpException {
 
 /// Native source over MangaDex's official API (`api.mangadex.org`). Content
 /// types narrow by `originalLanguage[]`, so they always apply.
-class MangaDexSource implements MangaSource, ContentTypeFilterable {
+class MangaDexSource
+    implements MangaSource, ContentTypeFilterable, TitleLookup {
   /// Creates the source; [limiter] defaults to MangaDex's documented limits.
   new({
     required this._http,
@@ -123,6 +125,14 @@ class MangaDexSource implements MangaSource, ContentTypeFilterable {
       final total = (body['total'] as num?)?.toInt() ?? 0;
       if (data.isEmpty || offset >= total) return List.unmodifiable(out);
     }
+  }
+
+  @override
+  Future<List<TitleInfo>> lookup(String title) async {
+    final (urls, map) = await _ctx();
+    final body = await _get(urls.lookup(title));
+    final data = (body['data'] as List<Object?>? ?? const []).cast<Json>();
+    return [for (final item in data) map.titleInfo(item)];
   }
 
   /// Fetched fresh every time: an at-home `baseUrl` expires in minutes.

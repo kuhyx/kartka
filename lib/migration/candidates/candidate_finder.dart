@@ -81,7 +81,8 @@ class CandidateFinder {
   /// [onUpdate] hears a partial result each time a source's search ends
   /// (title-only scores, no chapter counts yet), before the final one.
   /// [storedDetails] and [storedChapters] (what this device stored of the
-  /// entry) stand in for what the own source does not answer.
+  /// entry) stand in for what the own source does not answer. [known] is
+  /// what a metadata service knows of it (other names, authors).
   Future<EntryCandidates> find(
     LibraryEntry entry, {
     MangaSource? own,
@@ -90,6 +91,7 @@ class CandidateFinder {
     void Function(EntryCandidates partial)? onUpdate,
     MangaDetails? storedDetails,
     List<ChapterInfo>? storedChapters,
+    MangaFacts? known,
   }) async {
     // In the background: the own source is often the slow or broken one,
     // and only alt-title searches and the final scores need it.
@@ -108,6 +110,7 @@ class CandidateFinder {
                   (r.$1 ?? storedDetails, r.$2 ?? storedChapters),
             );
     var wanted = MangaFacts(title: entry.title, readChapter: readChapter);
+    if (known != null) wanted = wanted.withKnown(known);
     if (query != null) wanted = wanted.withName(query);
     var match = SameManga(wanted);
     final picked = targets

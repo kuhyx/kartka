@@ -57,7 +57,20 @@ class MangaFacts {
     readChapter: readChapter,
   );
 
-  /// These facts with the details of [details] and [chapters] filled in.
+  /// These facts with what [other] (the same series, as another service
+  /// knows it) adds: its names, and its authors and synopsis where these
+  /// have none.
+  MangaFacts withKnown(MangaFacts other) => MangaFacts(
+    title: title,
+    altTitles: {...altTitles, ...other.names.where((n) => n != title)}.toList(),
+    authors: authors.isEmpty ? other.authors : authors,
+    description: description ?? other.description,
+    chapters: chapters,
+    readChapter: readChapter,
+  );
+
+  /// These facts with the details of [details] and [chapters] filled in
+  /// (an empty author list keeps the known authors).
   MangaFacts withDetails(MangaDetails? details, {int? chapters}) => MangaFacts(
     title: title,
     altTitles: {
@@ -65,7 +78,9 @@ class MangaFacts {
       if (details != null && details.title != title) details.title,
       ...altTitlesIn(details?.description),
     }.toList(),
-    authors: details?.authors ?? authors,
+    authors: details == null || details.authors.isEmpty
+        ? authors
+        : details.authors,
     description: details?.description ?? description,
     chapters: chapters ?? this.chapters,
     readChapter: readChapter,

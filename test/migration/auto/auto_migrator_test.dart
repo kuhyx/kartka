@@ -6,6 +6,7 @@ import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/diagnostics/upload_rule.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/library/ports.dart';
 import 'package:kartka/migration/auto/auto_migrator.dart';
 import 'package:kartka/migration/dedupe/dupe_facts.dart';
@@ -33,6 +34,16 @@ class _Updater extends ChangeNotifier implements LibraryUpdater {
   }
 }
 
+class _Lookup implements TitleLookup {
+  new(this.answers);
+
+  final Map<String, List<TitleInfo>> answers;
+
+  @override
+  Future<List<TitleInfo>> lookup(String title) async =>
+      answers[title] ?? const [];
+}
+
 class _Auto {
   final w = WalkWorld();
   final local = MemoryKeyValueStore();
@@ -40,6 +51,7 @@ class _Auto {
   final stored = <MangaKey, DupeFacts>{};
   final ticks = StreamController<void>();
   List<MangaSource>? listed;
+  TitleLookup? lookup;
   DateTime now = DateTime.utc(2026, 12, 7, 10);
 
   AutoMigrator make({LibraryUpdater? updater}) => AutoMigrator(
@@ -52,6 +64,7 @@ class _Auto {
     ),
     sources: () async => listed ?? w.installed,
     stored: (key) async => stored[key],
+    lookup: () => lookup,
     local: local,
     updater: () => updater,
     log: DiagnosticsLog(diag),
@@ -179,6 +192,31 @@ void main() {
       isFalse,
     );
     expect(await a.w.world.backups.list(''), isEmpty);
+  });
+
+  test('a lookup gives a dead entry its English name', () async {
+    await a.w.world.add('Uso Senpai', sourceId: 'gone');
+    a.w.best.offerFull(
+      'Uso Senpai',
+      'Fake Senpai',
+      '/best/fake',
+      authors: const ['Oda'],
+      description: _about,
+      chapterCount: 3,
+    );
+    expect((await a.make().run()).moved, 0);
+    a.lookup = _Lookup({
+      'Uso Senpai': [
+        (
+          title: 'Uso Senpai',
+          altTitles: const ['Fake Senpai'],
+          authors: const ['Oda'],
+          description: _about,
+        ),
+      ],
+    });
+    expect((await a.make().run()).moved, 1);
+    expect((await a.w.world.entries()).values.single.mangaUrl, '/best/fake');
   });
 
   test('skips without records, unlisted sources or most missing', () async {
