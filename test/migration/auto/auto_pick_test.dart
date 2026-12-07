@@ -80,6 +80,19 @@ void main() {
       expect(pick.detail, contains('known: authors'));
     });
 
+    test('a score at the bar moves, though its sum rounds below', () {
+      // Title, synopsis and count agree, the authors do not: 0.45 + 0 +
+      // 0.25 + 0.1, which sums to 0.7999999999999999.
+      const score = titleWeight * 1 + 0.2 * 0 + 0.25 * 1 + 0.1 * 1;
+      expect(score, lessThan(strongMatch));
+      final pick = pickTarget(
+        _found([
+          _c('a', score: score),
+        ], wanted: const MangaFacts(title: 'T', authors: ['X'])),
+      );
+      expect((pick as AutoMove).to.source.ref.id, 'a');
+    });
+
     test('a title-only entry moves on an exact title and count', () {
       const wanted = MangaFacts(title: 'Room 999', chapters: 9);
       final score = const SameManga(wanted)

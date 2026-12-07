@@ -38,6 +38,24 @@ void main() {
       );
       expect(match.titleScore(const MangaFacts(title: 'Penguin Highway')), 0);
     });
+
+    test('two romaji spellings of one title are the same', () {
+      for (final (a, b) in [
+        ('Shimatsuya Souji', 'Shimatsuya Soji'),
+        ('Fujiyamasan wa Shishunki', 'Fujiyama-san wa Shishunki'),
+        ('Konya Bokura wa Otomari wo Suru', "Kon'ya Bokura wa Otomari o Suru"),
+        ('Secchan', 'Setchan'),
+        (
+          'Aeon Mall de Gacha Gacha Shiteru Ko',
+          'Aeon Mall de Gachagachashiteru Ko',
+        ),
+      ]) {
+        expect(titleSimilarity(a, b), 1, reason: '$a / $b');
+      }
+      expect(titleSimilarity('Lunch Zake', 'Lunch Sake'), lessThan(1));
+      expect(titleSimilarity('Kanojo x Kanojo', 'Kano x Kano'), lessThan(0.7));
+      expect(titleSimilarity('騎士', 'ペンギン'), 0);
+    });
   });
 
   test('authors match in either name order, else disagree', () {
@@ -50,6 +68,17 @@ void main() {
       0,
     );
     expect(match.authorScore(const MangaFacts(title: 'x')), isNull);
+  });
+
+  test('authors match across romaji spellings and bracketed notes', () {
+    double? score(String a, String b) =>
+        SameManga(MangaFacts(title: 'x', authors: [a]))
+            .authorScore(MangaFacts(title: 'x', authors: [b]));
+    expect(score('Sato Shouki', 'Satou Shouki'), 1);
+    expect(score('Izumi Kirihara', 'Kirihara Idumi'), 1);
+    expect(score('OOSAWA Amane', 'Osawa Amane'), 1);
+    expect(score('Amu (II)', 'Amu (あむ) (Manga Artist)'), 1);
+    expect(score('Amu (II)', 'Mori Aya'), 0);
   });
 
   test('descriptions: shared words count, unrelated ones do not', () {
@@ -80,6 +109,8 @@ void main() {
       read.chapterScore(const MangaFacts(title: 'x', chapters: 12)),
       lessThan(0.1),
     );
+    const extra = SameManga(MangaFacts(title: 'x', readChapter: 3.1));
+    expect(extra.chapterScore(const MangaFacts(title: 'x', chapters: 3)), 1);
     expect(
       const SameManga(MangaFacts(title: 'x'))
           .chapterScore(const MangaFacts(title: 'x', chapters: 3)),

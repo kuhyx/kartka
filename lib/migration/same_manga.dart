@@ -58,15 +58,40 @@ String _words(String title) =>
 
 /// How alike titles [a] and [b] are: the Sources search's fuzzy score of
 /// each as a query against the other, the lower one (so a title only
-/// contained in a longer one does not count); 0 when either misses.
+/// contained in a longer one does not count); 0 when either misses. 1
+/// when they are the same romaji spelled two ways ([romajiKey]).
 double titleSimilarity(String a, String b) {
   final x = _words(a);
   final y = _words(b);
   if (x.isEmpty || y.isEmpty) return 0;
   final there = FuzzyQuery(x).score([y], const []) ?? 0;
   final back = FuzzyQuery(y).score([x], const []) ?? 0;
-  return math.min(there, back);
+  final fuzzy = math.min(there, back);
+  if (fuzzy >= 1) return fuzzy;
+  final key = romajiKey(a);
+  return key.isNotEmpty && key == romajiKey(b) ? 1 : fuzzy;
 }
+
+/// [text] folded so two romaji spellings of one name meet: lower case,
+/// accents and apostrophes gone, long vowels short (`ou`, `oo`, `uu`), the
+/// particle `wo` as `o`, `du` as `zu` and `cch` as `tch`. Then spaces and
+/// punctuation go, so `Fujiyamasan` meets `Fujiyama-san` and
+/// `Shimatsuya Souji` meets `Shimatsuya Soji`.
+String romajiKey(String text) => _romaji(text).replaceAll(_nonWord, '');
+
+final _apostrophe = RegExp("['\u2019`]");
+final _particleWo = RegExp(r'\bwo\b');
+final _nonWord = RegExp('[^a-z0-9]+');
+
+String _romaji(String text) =>
+    foldForSearch(text)
+        .replaceAll(_apostrophe, '')
+        .replaceAll(_particleWo, 'o')
+        .replaceAll('ou', 'o')
+        .replaceAll('oo', 'o')
+        .replaceAll('uu', 'u')
+        .replaceAll('du', 'zu')
+        .replaceAll('cch', 'tch');
 
 /// Scores hits against [wanted].
 class SameManga {
@@ -118,8 +143,9 @@ class SameManga {
     if (wanted.chapters case final n? when n > 0) {
       return (math.min(n, count) / math.max(n, count) / 0.5).clamp(0, 1);
     }
+    // An extra (3.1) read counts as its whole chapter (3).
     if (wanted.readChapter case final read? when read > 0) {
-      return (count / read).clamp(0, 1).toDouble();
+      return (count / math.max(1, read.floor())).clamp(0, 1).toDouble();
     }
     return null;
   }
@@ -134,11 +160,15 @@ class SameManga {
 
 const _minWords = 6;
 
+/// The words of a person's [name], romaji folded, notes in brackets
+/// dropped: `Amu (II)` and `Amu (Manga Artist)` are both `amu`.
 Set<String> _nameWords(String name) =>
-    foldForSearch(name)
-        .split(RegExp('[^a-z0-9]+'))
+    _romaji(name.replaceAll(_bracketed, ' '))
+        .split(_nonWord)
         .where((w) => w.isNotEmpty)
         .toSet();
+
+final _bracketed = RegExp(r'\([^)]*\)|\[[^\]]*\]');
 
 const _stop = {
   'the', 'and', 'for', 'with', 'who', 'whom', 'his', 'her', 'their', 'they', //

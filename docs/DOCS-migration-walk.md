@@ -55,6 +55,12 @@ The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
 - It takes the entries with no installed `source` first.
 - It tries the 5 best `sources` that have no `moveReason`.
 - A dead `source` gives no facts, so the stored facts stand in.
+- It asks `MangaDex` (a `TitleLookup`) for the other names of each entry.
+- A dead `source` may have a `romaji` name, and the others an `English` one.
+- `MangaDex` gives each name, the `authors` and the `description`.
+- It takes a hit only when one of its names is the entry name.
+- It reads two `romaji` forms of one name as the same name.
+- So `Souji` meets `Soji`, and `Satou` meets `Sato`.
 - Without them a dead entry gets `0.775` at best, below `strongMatch`.
 - It keeps the hits at `strongMatch` (`0.8`) or more with `chapters`.
 - For an entry with no `authors` and no `description`, it takes `titleOnlyMatch`.

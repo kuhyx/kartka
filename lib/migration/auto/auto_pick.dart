@@ -48,11 +48,14 @@ final class AutoMiss extends AutoPick {
 /// The score an alternative of [wanted] needs to move: [strongMatch], or
 /// [titleOnlyMatch] when it is known by title and count only (its
 /// source is gone and this device never stored its details), as then an
-/// exact title with a plausible count is all that can agree.
+/// exact title with a plausible count is all that can agree. A hair
+/// under, as the weighted sum of a score at the bar (0.45 + 0.25 + 0.1)
+/// can land a rounding step below it.
 double autoBar(MangaFacts wanted) =>
-    wanted.authors.isEmpty && wanted.description == null
-    ? titleOnlyMatch - 1e-9
-    : strongMatch;
+    (wanted.authors.isEmpty && wanted.description == null
+        ? titleOnlyMatch
+        : strongMatch) -
+    1e-9;
 
 /// The alternative of [found] to move to: among the ones at [autoBar] that
 /// list chapters, the one with the most chapters, then the newest chapter
