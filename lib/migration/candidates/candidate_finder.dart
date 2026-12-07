@@ -15,7 +15,7 @@ const int maxTargets = 5;
 const int maxCandidates = 5;
 
 /// Hits per entry whose details (authors, description) are fetched.
-const int detailedHits = 3;
+const int defaultDetailedHits = 3;
 
 /// Alt titles searched per source when the title finds nothing good.
 const int maxAltQueries = 3;
@@ -50,14 +50,23 @@ class _Hit {
 /// One finder is one session: searches, details and chapter lists are
 /// cached per source and query (or url), failures included.
 class CandidateFinder {
-  /// Creates the finder; [timeout] bounds each request.
-  new(this.targets, {this.timeout = const Duration(seconds: 15)});
+  /// Creates the finder; [timeout] bounds each request and the best
+  /// [detailedHits] hits of an entry get their details fetched.
+  new(
+    this.targets, {
+    this.timeout = const Duration(seconds: 15),
+    this.detailedHits = defaultDetailedHits,
+  });
 
   /// Target sources, best first ([migrationTargets]).
   final List<MangaSource> targets;
 
   /// Longest wait for one search, details or chapter list.
   final Duration timeout;
+
+  /// Hits per entry whose details are fetched (a hit without them cannot
+  /// reach [strongMatch] once the entry's own are known).
+  final int detailedHits;
 
   /// Sources searched at once.
   static const concurrency = 2;
@@ -71,21 +80,33 @@ class CandidateFinder {
   /// search) replaces the title and alt titles as the only search.
   /// [onUpdate] hears a partial result each time a source's search ends
   /// (title-only scores, no chapter counts yet), before the final one.
+  /// [storedDetails] and [storedChapters] (what this device stored of the
+  /// entry) stand in for what the own source does not answer.
   Future<EntryCandidates> find(
     LibraryEntry entry, {
     MangaSource? own,
     double? readChapter,
     String? query,
     void Function(EntryCandidates partial)? onUpdate,
+    MangaDetails? storedDetails,
+    List<ChapterInfo>? storedChapters,
   }) async {
     // In the background: the own source is often the slow or broken one,
     // and only alt-title searches and the final scores need it.
-    final ownFacts = own == null
-        ? Future.value((null, null))
-        : (
-            _detailsOf(own, entry.mangaUrl),
-            _chaptersOf(own, entry.mangaUrl),
-          ).wait;
+    final ownFacts =
+        (own == null
+                ? Future<(MangaDetails?, List<ChapterInfo>?)>.syncValue((
+                    null,
+                    null,
+                  ))
+                : (
+                    _detailsOf(own, entry.mangaUrl),
+                    _chaptersOf(own, entry.mangaUrl),
+                  ).wait)
+            .then(
+              ((MangaDetails?, List<ChapterInfo>?) r) =>
+                  (r.$1 ?? storedDetails, r.$2 ?? storedChapters),
+            );
     var wanted = MangaFacts(title: entry.title, readChapter: readChapter);
     if (query != null) wanted = wanted.withName(query);
     var match = SameManga(wanted);

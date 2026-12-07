@@ -1,0 +1,259 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kartka/core/diagnostics/diagnostics.dart';
+import 'package:kartka/core/diagnostics/upload_rule.dart';
+import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/library/ports.dart';
+import 'package:kartka/migration/auto/auto_migrator.dart';
+import 'package:kartka/migration/dedupe/dupe_facts.dart';
+import 'package:kartka/migration/walk/walk_inputs.dart';
+import 'package:kartka/platform/memory/memory_stores.dart';
+import 'package:kartka/source_health/model/source_health_meta.dart';
+
+import '../fakes.dart';
+import '../walk/walk_fakes.dart';
+
+const _about = 'A pirate crew sails the grand line hunting treasure';
+
+class _Updater extends ChangeNotifier implements LibraryUpdater {
+  @override
+  UpdateProgress? progress;
+
+  @override
+  Future<UpdateSummary> updateAll() => throw UnimplementedError();
+
+  void cycle() {
+    progress = const UpdateProgress(0, 1);
+    notifyListeners();
+    progress = null;
+    notifyListeners();
+  }
+}
+
+class _Auto {
+  final w = WalkWorld();
+  final local = MemoryKeyValueStore();
+  final diag = MemoryBlobStore();
+  final stored = <MangaKey, DupeFacts>{};
+  final ticks = StreamController<void>();
+  List<MangaSource>? listed;
+  DateTime now = DateTime.utc(2026, 12, 7, 10);
+
+  AutoMigrator make({LibraryUpdater? updater}) => AutoMigrator(
+    deps: () => w.world.deps,
+    inputs: MigrationInputs(
+      records: () async => w.records,
+      sources: () async => const [],
+      meta: () async => SourceHealthMeta(rejectedIds: w.rejected),
+      flagOf: (id) => w.flags[id],
+    ),
+    sources: () async => listed ?? w.installed,
+    stored: (key) async => stored[key],
+    local: local,
+    updater: () => updater,
+    log: DiagnosticsLog(diag),
+    ticks: ticks.stream,
+    clock: () => now,
+  );
+
+  Future<List<DiagnosticEntry>> logged() => DiagnosticsLog(diag).entries();
+
+  /// [title] on `old`, offered by [src] with the same facts, [count]
+  /// chapters, newest upload [newest].
+  void offer(
+    ScriptedSource src,
+    String title, {
+    int count = 3,
+    DateTime? newest,
+  }) => src.offerFull(
+    title,
+    title,
+    '/${src.ref.id}/$title',
+    authors: const ['Oda'],
+    description: _about,
+    chapterCount: count,
+    newest: newest,
+  );
+
+  void ownFacts(String title) => w.old
+    ..detailMap['/$title'] = MangaDetails(
+      sourceId: 'old',
+      url: '/$title',
+      title: title,
+      authors: const ['Oda'],
+      description: _about,
+    )
+    ..chapterLists['/$title'] = chaptersOf('/$title', [1, 2, 3]);
+}
+
+void main() {
+  late _Auto a;
+
+  setUp(() => a = _Auto());
+
+  test('moves a cut entry to the strong match with more chapters', () async {
+    await a.w.world.add('Sea');
+    a
+      ..ownFacts('Sea')
+      ..offer(a.w.best, 'Sea')
+      ..offer(a.w.good, 'Sea', count: 5);
+    final run = await a.make().run();
+    expect((run.moved, run.missed, run.skipped), (1, 0, null));
+    final left = (await a.w.world.entries()).values.single;
+    expect((left.sourceId, left.mangaUrl), ('good', '/good/Sea'));
+    expect(await a.w.world.backups.list(''), isNotEmpty);
+    final log = await a.logged();
+    expect(log.map((e) => e.kind).toSet(), {autoMigrateKind});
+    expect(log.every((e) => !isUploadedEntry(e)), isTrue);
+  });
+
+  test('a no-source entry moves first, on its stored facts', () async {
+    final gone = await a.w.world.add('Gone', sourceId: 'gone');
+    await a.w.world.add('Sea');
+    a
+      ..ownFacts('Sea')
+      ..offer(a.w.best, 'Sea')
+      ..offer(a.w.best, 'Gone')
+      ..stored[gone.key] = (
+        details: const MangaDetails(
+          sourceId: 'gone',
+          url: '/Gone',
+          title: 'Gone',
+          authors: ['Oda'],
+          description: _about,
+        ),
+        chapters: chaptersOf('/Gone', [1, 2, 3]),
+        readUrls: const {},
+      );
+    expect((await a.make().run()).moved, 2);
+    final moves = (await a.logged()).map((e) => e.error).toList();
+    expect(moves.first, startsWith('moved "Gone" from gone (notInstalled)'));
+    expect(moves[1], startsWith('moved "Sea"'));
+  });
+
+  test('a miss is reported with a screen-free signature', () async {
+    await a.w.world.add('Lost', sourceId: 'gone');
+    a.offer(a.w.best, 'Lost');
+    final run = await a.make().run();
+    expect((run.moved, run.missed), (0, 1));
+    expect((await a.w.world.entries()).values.single.sourceId, 'gone');
+    final fail = (await a.logged()).singleWhere(
+      (e) => e.kind == autoMigrateFailKind,
+    );
+    expect(
+      fail.error,
+      startsWith(
+        'AutoMigrate found no target for "Lost" off gone (notInstalled): '
+        'only weak matches | lanes: Best Site=found Good Site=empty',
+      ),
+    );
+    expect(fail.stack, [autoMigrateFrame]);
+    expect(isUploadedEntry(fail), isTrue);
+    expect(await a.w.world.backups.list(''), isEmpty);
+  });
+
+  test('skips without records, unlisted sources or most missing', () async {
+    await a.w.world.add('Sea', sourceId: 'gone');
+    a.w.records = const [];
+    expect((await a.make().run()).skipped, 'no health records');
+    a
+      ..w.records = WalkWorld().records
+      ..listed = const [];
+    expect((await a.make().run()).skipped, 'sources not listed');
+    a.listed = null;
+    for (var i = 0; i < 11; i++) {
+      await a.w.world.add('t$i', sourceId: 'gone');
+    }
+    expect((await a.make().run()).skipped, 'most sources missing');
+    expect(
+      (await a.logged())
+          .where((e) => e.kind == autoMigrateFailKind)
+          .single
+          .error,
+      'AutoMigrate skipped the run: 12 of 12 entries look not installed',
+    );
+  });
+
+  test('a failed backup moves nothing', () async {
+    final b = _Auto();
+    final w = WalkWorld(backups: BrokenBlobStore());
+    final auto = AutoMigrator(
+      deps: () => w.world.deps,
+      inputs: MigrationInputs(
+        records: () async => w.records,
+        sources: () async => const [],
+      ),
+      sources: () async => w.installed,
+      local: b.local,
+      log: DiagnosticsLog(b.diag),
+    );
+    await w.world.add('Sea');
+    w.strong('Sea');
+    expect((await auto.run()).skipped, 'backup failed');
+    expect((await w.world.entries()).values.single.sourceId, 'old');
+  });
+
+  test('a throwing run is reported, not rethrown', () async {
+    final auto = AutoMigrator(
+      deps: () => a.w.world.deps,
+      inputs: MigrationInputs(
+        records: () async => throw StateError('feed broke'),
+        sources: () async => const [],
+      ),
+      sources: () async => a.w.installed,
+      local: a.local,
+      log: DiagnosticsLog(a.diag),
+    );
+    expect((await auto.run()).skipped, 'failed');
+    expect((await a.logged()).single.error, contains('feed broke'));
+  });
+
+  test('an entry that throws is a miss; the run goes on', () async {
+    await a.w.world.add('Sea');
+    a.stored.clear();
+    final auto = AutoMigrator(
+      deps: () => a.w.world.deps,
+      inputs: MigrationInputs(
+        records: () async => a.w.records,
+        sources: () async => const [],
+      ),
+      sources: () async => a.w.installed,
+      stored: (_) async => throw StateError('store broke'),
+      local: a.local,
+      log: DiagnosticsLog(a.diag),
+    );
+    final run = await auto.run();
+    expect((run.moved, run.missed), (0, 1));
+    expect(
+      (await a.logged()).first.error,
+      endsWith('error Bad state: store broke'),
+    );
+  });
+
+  test('start, update runs and ticks follow the 6 h gate', () async {
+    final updater = _Updater();
+    final auto = a.make(updater: updater);
+    await auto.start();
+    await auto.start();
+    final first = await a.local.get(autoMigrateLastRunKey);
+    expect(first, isNotNull);
+    a.now = a.now.add(const Duration(hours: 1));
+    updater.cycle();
+    await auto.idle;
+    expect(await a.local.get(autoMigrateLastRunKey), first);
+    a.now = a.now.add(autoMigrateEvery);
+    a.ticks.add(null);
+    await pumpEventQueue();
+    await auto.idle;
+    expect(await a.local.get(autoMigrateLastRunKey), isNot(first));
+    final second = await a.local.get(autoMigrateLastRunKey);
+    a.now = a.now.add(autoMigrateEvery);
+    updater.cycle();
+    await pumpEventQueue();
+    await auto.idle;
+    expect(await a.local.get(autoMigrateLastRunKey), isNot(second));
+  });
+}

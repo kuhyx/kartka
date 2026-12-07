@@ -43,3 +43,28 @@ candidate's lowest-numbered chapter (`firstOf`; the last listed when none
 is numbered), loaded on demand through `PageImageLoader` (the reader's
 loader, so image headers apply). A page or page list that fails shows a
 broken-image icon. Nothing is fetched until the icon is tapped.
+
+## The `AutoMigrator` moves `manga` with no help
+
+The `lib/migration/auto/` folder holds the code.
+The `library` starts a run on its first load.
+Each `update all` starts a run too, and a clock checks each hour.
+The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
+
+- It takes each entry that `moveReason` names.
+- It takes the entries with no installed `source` first.
+- It tries the 5 best `sources` that have no `moveReason`.
+- A dead `source` gives no facts, so the stored facts stand in.
+- Without them a dead entry gets `0.775` at best, below `strongMatch`.
+- It keeps the hits at `strongMatch` (`0.8`) or more with `chapters`.
+- Of those, it picks the one with the most `chapters`.
+- On a tie, it picks the last `chapter` `upload`.
+- It skips the run with no `health records`.
+- It skips the run until each `provider` lists its `sources`.
+- It skips the run when most entries look `not installed`.
+- It writes one `exportBackup` before the first move.
+- It logs each move as `migration.auto`, and that log stays on the phone.
+- It logs each miss as `migration.autofail`, and that log goes up.
+- So each miss makes a `board ticket` with its cause.
+- Each `migration.autofail` has one fixed `stack` frame.
+- So the entry and the cause make the key, not the screen.

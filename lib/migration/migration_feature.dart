@@ -6,6 +6,7 @@ import 'package:kartka/browse/manga_detail_slot.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/repositories/repositories.dart';
 import 'package:kartka/library/library_repositories.dart';
+import 'package:kartka/migration/auto/auto_wiring.dart';
 import 'package:kartka/migration/better/better_wiring.dart';
 import 'package:kartka/migration/dedupe/dedupe_wiring.dart';
 import 'package:kartka/migration/migration_deps.dart';
@@ -29,7 +30,8 @@ String migrateRouteFor(Iterable<MangaKey> keys) => Uri(
 /// The migration part: the one-by-one walk route, a More tile (the whole
 /// library) and a manga-detail slot (that one entry); plus "Migrate to
 /// better sources" (route and More tile: the entries that should move),
-/// and the automatic duplicate merging (a library start task).
+/// and two library start tasks: automatic duplicate merging and the
+/// automatic move off bad sources.
 KartkaFeature migrationFeature(KartkaEnv env) => KartkaFeature(
   id: 'migration',
   routes: [
@@ -63,7 +65,11 @@ KartkaFeature migrationFeature(KartkaEnv env) => KartkaFeature(
     ),
     betterSourcesTile,
   ],
-  services: [_MigrateSlot(env), libraryDeduper(env, () => _deps(env))],
+  services: [
+    _MigrateSlot(env),
+    libraryDeduper(env, () => _deps(env)),
+    autoMigrator(env, () => _deps(env)),
+  ],
 );
 
 MigrationDeps _deps(KartkaEnv env) {
