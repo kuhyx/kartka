@@ -95,3 +95,10 @@ The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
 - There, the cards show each score, `chapter` count and page.
 - A tap on a card moves the entry, as in each walk.
 - An entry that moved gets a new key, so it leaves the list.
+
+## Your search reads the own `source` too
+
+- The walk leaves out the own `source` of each entry.
+- Your search adds a lane for that `source`, at the end.
+- It drops the entry from its hits.
+- So you can move a `manga` to a new page on the same site.
