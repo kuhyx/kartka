@@ -71,11 +71,40 @@ void main() {
 
     test('a weak match never moves, however many chapters', () {
       final pick = pickTarget(
-        _found([_c('a', score: strongMatch - 0.01, chapters: 500)]),
+        _found([
+          _c('a', score: strongMatch - 0.01, chapters: 500),
+        ], wanted: const MangaFacts(title: 'T', authors: ['X'])),
       );
       expect((pick as AutoMiss).cause, 'only weak matches');
       expect(pick.detail, contains('A "T a" 0.790 ch=500'));
-      expect(pick.detail, contains('known: title only'));
+      expect(pick.detail, contains('known: authors'));
+    });
+
+    test('a title-only entry moves on an exact title and count', () {
+      const wanted = MangaFacts(title: 'Room 999', chapters: 9);
+      final score = const SameManga(wanted)
+          .score(const MangaFacts(title: 'Room 999', chapters: 9));
+      final pick = pickTarget(
+        _found([_c('a', score: score, chapters: 9)], wanted: wanted),
+      );
+      expect((pick as AutoMove).to.source.ref.id, 'a');
+    });
+
+    test('a title-only entry stays on a near title or a far count', () {
+      const wanted = MangaFacts(title: 'Room 999', chapters: 9);
+      for (final hit in const [
+        MangaFacts(title: 'Room 998', chapters: 9),
+        MangaFacts(title: 'Room 999', chapters: 40),
+      ]) {
+        final score = const SameManga(wanted).score(hit);
+        final pick = pickTarget(
+          _found([
+            _c('a', score: score, chapters: hit.chapters),
+          ], wanted: wanted),
+        );
+        expect((pick as AutoMiss).cause, 'only weak matches', reason: '$hit');
+        expect(pick.detail, contains('known: chapters=9'));
+      }
     });
 
     test('strong matches without chapters are a miss', () {

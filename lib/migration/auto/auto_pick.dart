@@ -45,13 +45,23 @@ final class AutoMiss extends AutoPick {
   final String detail;
 }
 
-/// The alternative of [found] to move to: among the [strongMatch] ones that
+/// The score an alternative of [wanted] needs to move: [strongMatch], or
+/// [titleOnlyMatch] when it is known by title and count only (its
+/// source is gone and this device never stored its details), as then an
+/// exact title with a plausible count is all that can agree.
+double autoBar(MangaFacts wanted) =>
+    wanted.authors.isEmpty && wanted.description == null
+    ? titleOnlyMatch - 1e-9
+    : strongMatch;
+
+/// The alternative of [found] to move to: among the ones at [autoBar] that
 /// list chapters, the one with the most chapters, then the newest chapter
 /// upload, then the matcher's order. An [AutoMiss] when there is none.
 AutoPick pickTarget(EntryCandidates found) {
+  final bar = autoBar(found.wanted);
   final strong = [
     for (final c in found.best)
-      if (c.score >= strongMatch && (c.chapters ?? 0) > 0) c,
+      if (c.score >= bar && (c.chapters ?? 0) > 0) c,
   ];
   if (strong.isNotEmpty) {
     final epoch = DateTime.utc(0);
@@ -64,17 +74,17 @@ AutoPick pickTarget(EntryCandidates found) {
       });
     return AutoMove(ordered.first.$2);
   }
-  return AutoMiss(_causeOf(found), describe(found));
+  return AutoMiss(_causeOf(found, bar), describe(found));
 }
 
-String _causeOf(EntryCandidates found) {
+String _causeOf(EntryCandidates found, double bar) {
   if (found.lanes.isEmpty) return 'no healthy source to search';
   if (found.best.isEmpty) {
     return found.lanes.every((l) => l.state == LaneState.failed)
         ? 'every search failed'
         : 'no title match on any source';
   }
-  if (found.best.any((c) => c.score >= strongMatch)) {
+  if (found.best.any((c) => c.score >= bar)) {
     return 'strong matches list no chapters';
   }
   return 'only weak matches';

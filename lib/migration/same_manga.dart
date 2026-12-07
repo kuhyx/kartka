@@ -37,6 +37,14 @@ const double _unknown = 0.5;
 /// A score from which a hit is shown as a strong match.
 const double strongMatch = 0.8;
 
+/// The best score a hit reaches when the wanted manga is known by title
+/// (and chapter count) only: an exact title and a plausible count, with
+/// authors and description unknown. Automatic migration accepts it.
+const double titleOnlyMatch =
+    titleWeight +
+    _chapterWeight +
+    (_authorWeight + _descriptionWeight) * _unknown;
+
 /// A score from which a hit is shown as a fair match.
 const double fairMatch = 0.6;
 
