@@ -45,3 +45,10 @@ eval_batches enrich --run "${RUN}"
 eval_batches run --run "${RUN}" --workers "${WORKERS}" --inflight "${INFLIGHT}"
 eval_batches report --run "${RUN}" --publish
 eval_once ramp finish --run "${RUN}"
+# The share of kuhy's library the kept sources hold (after the ramp's clock,
+# so it never shrinks the next sample). KARTKA_LIBRARY_BACKUP re-imports the
+# library from a Kartka backup first; with no import it reports nothing.
+if [[ -n ${KARTKA_LIBRARY_BACKUP:-} ]]; then
+	eval_once library import --backup "${KARTKA_LIBRARY_BACKUP}"
+fi
+eval_batches library run --run "${RUN}" --publish

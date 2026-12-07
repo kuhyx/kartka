@@ -27,7 +27,8 @@ DEAD_AFTER = 5
 REPROBE_FAILED = "reprobe"
 
 
-def _search(backend: Backend, cand: Candidate, ref: RefTitle) -> dict[str, object]:
+def search_one(backend: Backend, cand: Candidate, ref: RefTitle) -> dict[str, object]:
+    """Search ``ref`` on ``cand``: ``found`` with the hit, ``missing`` or ``error``."""
     try:
         for query in queries(ref, cand.lang):
             hit = best_hit(backend.search(cand, query), ref, cand.lang)
@@ -150,7 +151,7 @@ def _searches(job: _Job) -> bool:
             continue
         if job.deadline.expired():
             return False
-        job.state.titles[key] = _search(job.backend, job.cand, job.plan.refs[key])
+        job.state.titles[key] = search_one(job.backend, job.cand, job.plan.refs[key])
         job.state.aborted = _abort_reason(job.state)
         job.state.save()
     return True

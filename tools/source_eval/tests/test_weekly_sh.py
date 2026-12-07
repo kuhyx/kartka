@@ -78,6 +78,16 @@ def test_weekly_loops_each_step_until_it_is_done(tmp_path: Path) -> None:
         *["run --run 2026-W44 --workers 128 --inflight 32 --budget 50"] * 3,
         "report --run 2026-W44 --publish --budget 50",
         "ramp finish --run 2026-W44",
+        "library run --run 2026-W44 --publish --budget 50",
+    ]
+
+
+def test_weekly_imports_the_library_backup_when_given(tmp_path: Path) -> None:
+    done, calls = _run(tmp_path, "weekly.sh", {}, KARTKA_LIBRARY_BACKUP="/b.json")
+    assert done.returncode == 0, done.stderr
+    assert calls[-2:] == [
+        "library import --backup /b.json",
+        "library run --run 2026-W44 --publish --budget 50",
     ]
 
 

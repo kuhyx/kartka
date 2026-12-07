@@ -16,7 +16,7 @@ import sys
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from source_eval import STARTED, publishing
+from source_eval import STARTED, library, publishing
 from source_eval.app import App
 from source_eval.backends.suwayomi import SuwayomiConfig
 from source_eval.http import BoundedTransport, RequestsTransport, SystemClock
@@ -115,9 +115,22 @@ def _parser() -> argparse.ArgumentParser:
     pub = sub.add_parser(
         "published", help="exit 0 if the run finished its publish, 10 if not"
     )
-    for cmd in (init, run, rep, enrich, ramp, pub):
+    lib = sub.add_parser(
+        "library", help="share of the library the run's kept sources hold"
+    )
+    lib.add_argument("action", choices=("import", "run"))
+    lib.add_argument("--backup", type=Path, help="import: a Kartka backup file")
+    lib.add_argument("--report", type=Path, help="run: the report (out/latest.json)")
+    lib.add_argument("--out", type=Path, help="run: the summary (out/library.json)")
+    lib.add_argument(
+        "--publish", action="store_true", help="run: also write the meta's library"
+    )
+    lib.add_argument(
+        "--ids", nargs="*", default=[], help="run: these sources, not the kept ones"
+    )
+    for cmd in (init, run, rep, enrich, ramp, pub, lib):
         cmd.add_argument("--run", dest="run_id", default="weekly")
-    for cmd in (cands, ref, run, enrich, probe, rep):
+    for cmd in (cands, ref, run, enrich, probe, rep, lib):
         cmd.add_argument(
             "--budget",
             type=float,
@@ -165,6 +178,26 @@ def _profile(args: argparse.Namespace, app: App, rtdb: Callable[[], Rtdb]) -> Pr
     return profile
 
 
+def _library(app: App, args: argparse.Namespace, rtdb: Callable[[], Rtdb]) -> int:
+    """``library import`` or ``library run``."""
+    if args.action == "import":
+        if args.backup is None:
+            app.out("library import: --backup F is required")
+            return 2
+        count = library.import_backup(args.backup, app.s.state_dir)
+        app.out(f"library: {count} entries imported")
+        return 0
+    return library.library_cmd(
+        app,
+        args.run_id,
+        args.report or app.s.out_dir / "latest.json",
+        args.out or app.s.out_dir / "library.json",
+        rtdb() if args.publish else None,
+        args.budget,
+        args.ids,
+    )
+
+
 def dispatch(app: App, args: argparse.Namespace, rtdb: Callable[[], Rtdb]) -> int:
     """Run the parsed command against ``app``; ``rtdb`` is opened on demand."""
     shared = cache(rtdb)
@@ -207,6 +240,7 @@ def dispatch(app: App, args: argparse.Namespace, rtdb: Callable[[], Rtdb]) -> in
         "published": lambda: publishing.published_cmd(
             app.s.state_dir, args.run_id, app.out
         ),
+        "library": lambda: _library(app, args, shared),
     }
     return commands[args.cmd]()
 
