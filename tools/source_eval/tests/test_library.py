@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import json
+from typing import cast
 lazy from pathlib import Path
 
 from source_eval import cli, library
 from source_eval.app import MORE_WORK
+from source_eval.budget import BudgetExhausted
 from source_eval.models import RefTitle
 from source_eval.reference import anilist
 from source_eval.report import META_PATH
 from tests.app_helpers import make_app
 from tests.fakes import FakeTransport, resp
+lazy from source_eval.polite import PoliteClient
 
 _SUWA_ID = "suwayomi:4709139914729853090"
 
@@ -83,6 +86,23 @@ def test_resolve_retries_after_an_anilist_error(tmp_path: Path) -> None:
     entries = [library.Entry("k", "Yotsuba to!", "s")]
     deadline, per_request = app.limits(None)
     client = app.client(budget=per_request)
+    assert library.resolve(client, app.s.state_dir, entries, deadline) is None
+
+
+class _PacedOut:
+    """A client whose pace wait would pass the deadline."""
+
+    def fetch(self, *_args: object, **_kwargs: object) -> object:
+        raise BudgetExhausted
+
+
+def test_resolve_stops_when_the_pace_wait_passes_the_deadline(
+    tmp_path: Path,
+) -> None:
+    app, _, _, _ = make_app(tmp_path)
+    entries = [library.Entry("k", "Yotsuba to!", "s")]
+    deadline, _ = app.limits(None)
+    client = cast("PoliteClient", _PacedOut())
     assert library.resolve(client, app.s.state_dir, entries, deadline) is None
 
 

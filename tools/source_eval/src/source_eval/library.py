@@ -27,7 +27,7 @@ from functools import partial
 import threading
 from typing import TYPE_CHECKING, cast
 
-from source_eval.budget import MORE_WORK, within
+from source_eval.budget import MORE_WORK, BudgetExhausted, within
 from source_eval.candidates import catalog
 from source_eval.evaluate import search_one
 from source_eval.fsio import read_json, write_json_atomic
@@ -110,8 +110,8 @@ def resolve(
 ) -> dict[str, RefTitle] | None:
     """Every entry with its AniList names; None until all are looked up.
 
-    One lookup per entry ever (``library/refs.json``); an AniList error
-    stops the call, to retry next time.
+    One lookup per entry ever (``library/refs.json``); an AniList error, or
+    a pace wait past the deadline, stops the call, to go on next time.
     """
     path = _dir(state_dir) / "refs.json"
     raw = cast("dict[str, dict[str, object]]", read_json(path, {}))
@@ -124,7 +124,7 @@ def resolve(
             ref = library_ref(entry, anilist.search(client, entry.title))
             raw[entry.key] = ref.to_json()
             write_json_atomic(path, raw)
-    except anilist.AniListError:
+    except anilist.AniListError, BudgetExhausted:
         return None
     return {e.key: RefTitle.from_json(raw[e.key]) for e in entries}
 
