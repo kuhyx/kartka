@@ -66,7 +66,10 @@ The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
 - It skips the run when most entries look `not installed`.
 - It writes one `exportBackup` before the first move.
 - It logs each move as `migration.auto`, and that log stays on the phone.
-- It logs each miss as `migration.autofail`, and that log goes up.
-- So each miss makes a `board ticket` with its cause.
+- It logs each miss as `migration.auto`, with its cause.
+- After the run, it writes one `migration.autofail`, and that log goes up.
+- That `autoMissSummary` counts the failed entries by cause.
+- The text lists each cause, and a cause with no entries shows 0.
+- So the key stays the same, and the `board` keeps one `ticket`.
 - Each `migration.autofail` has one fixed `stack` frame.
-- So the entry and the cause make the key, not the screen.
+- So the text makes the key, not the screen.

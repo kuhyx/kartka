@@ -24,7 +24,9 @@ export 'package:kartka/migration/auto/auto_plan.dart';
 /// Kind of the device-only lines of a run: each move and the counts.
 const autoMigrateKind = 'migration.auto';
 
-/// Kind of an entry the run could not move (uploaded: a board ticket).
+/// Kind of a run's summary of what it could not move, and of a failed or
+/// skipped run (uploaded: a board ticket). The entries it missed are
+/// [autoMigrateKind] lines, each with its cause.
 const autoMigrateFailKind = 'migration.autofail';
 
 /// Device-local key of the last finished run's instant.
@@ -36,8 +38,8 @@ const autoMigrateEvery = Duration(hours: 6);
 /// How often the gate is checked while the app stays open.
 const autoMigrateCheck = Duration(hours: 1);
 
-/// Fixed frame of every report, so its signature is the entry and cause,
-/// never the screen that happened to be on top.
+/// Fixed frame of every report, so its signature is its message, never
+/// the screen that happened to be on top.
 const autoMigrateFrame =
     '#0      AutoMigrator.run '
     '(package:kartka/migration/auto/auto_migrator.dart)';
@@ -49,8 +51,10 @@ typedef AutoRun = ({int moved, int missed, String? skipped});
 /// not installed, cut, failing its test, unreachable, challenged) to the
 /// best healthy source, in the background: entries with no source first,
 /// to the strong match with the most chapters, then the newest upload
-/// ([pickTarget]). An entry it cannot move is reported
-/// ([autoMigrateFailKind]) with why. One backup precedes the first move.
+/// ([pickTarget]). An entry it cannot move is logged with why; a run with
+/// such entries files one report ([autoMigrateFailKind]) counting them by
+/// cause, which always reads the same masked, so it stays one ticket.
+/// One backup precedes the first move.
 class AutoMigrator implements LibraryStartTask {
   /// Every input is read lazily (the registry completes after the
   /// factories ran). [sources] answers null while a provider is unlisted.
@@ -173,13 +177,17 @@ class AutoMigrator implements LibraryStartTask {
       detailedHits: maxCandidates,
     );
     var moved = 0;
-    var missed = 0;
+    final missed = <String, int>{};
     String? backup;
+    Future<void> miss(String what, String cause, String detail) async {
+      missed[cause] = (missed[cause] ?? 0) + 1;
+      await _line(redactUrlQueries('$what: $cause | $detail'));
+    }
+
     for (final m in moving) {
       final e = m.entry;
       final what =
-          'AutoMigrate found no target for "${_short(e.title)}" '
-          'off ${e.sourceId} (${m.reason.name})';
+          'missed "${_short(e.title)}" off ${e.sourceId} (${m.reason.name})';
       try {
         final progress = await firstValue(d.progress.watch(e.key));
         final facts = await stored?.call(e.key);
@@ -192,8 +200,7 @@ class AutoMigrator implements LibraryStartTask {
         );
         switch (pickTarget(found)) {
           case AutoMiss(:final cause, :final detail):
-            missed++;
-            await _report('$what: $cause | $detail');
+            await miss(what, cause, detail);
           case AutoMove(:final to):
             try {
               backup ??= await exportBackup(d);
@@ -210,17 +217,20 @@ class AutoMigrator implements LibraryStartTask {
             );
         }
       } on Object catch (err) {
-        missed++;
-        await _report('$what: error $err');
+        await miss(what, 'error', '$err');
       }
+    }
+    final missedCount = missed.values.fold(0, (a, b) => a + b);
+    if (missedCount > 0) {
+      await _report(autoMissSummary(missed, moving.length));
     }
     await local.set(autoMigrateLastRunKey, writeDate(clock()));
     if (moving.isNotEmpty) {
       await _line(
-        'run: ${moving.length} to move, moved $moved, missed $missed',
+        'run: ${moving.length} to move, moved $moved, missed $missedCount',
       );
     }
-    return (moved: moved, missed: missed, skipped: null);
+    return (moved: moved, missed: missedCount, skipped: null);
   }
 
   Future<AutoRun> _skip(String why) async {

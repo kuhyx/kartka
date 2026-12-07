@@ -77,6 +77,28 @@ AutoPick pickTarget(EntryCandidates found) {
   return AutoMiss(_causeOf(found, bar), describe(found));
 }
 
+/// Every cause an [AutoMiss] (or a failed lookup, `error`) can have, with
+/// its short label, in the fixed order of the run's summary report.
+const autoMissCauses = [
+  ('no title match on any source', 'no title'),
+  ('only weak matches', 'weak'),
+  ('strong matches list no chapters', 'no chapters'),
+  ('every search failed', 'searches failed'),
+  ('no healthy source to search', 'no target sources'),
+  ('error', 'errors'),
+];
+
+/// The run's summary of [missed] (count by cause) out of [of] entries:
+/// every cause always listed, so masked it reads the same each run.
+String autoMissSummary(Map<String, int> missed, int of) {
+  final total = missed.values.fold(0, (a, b) => a + b);
+  final counts = [
+    for (final (cause, label) in autoMissCauses) '$label ${missed[cause] ?? 0}',
+  ];
+  return 'AutoMigrate could not move $total of $of entries '
+      '(${counts.join(', ')})';
+}
+
 String _causeOf(EntryCandidates found, double bar) {
   if (found.lanes.isEmpty) return 'no healthy source to search';
   if (found.best.isEmpty) {

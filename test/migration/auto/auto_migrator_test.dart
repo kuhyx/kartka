@@ -134,24 +134,50 @@ void main() {
     expect(moves[1], startsWith('moved "Sea"'));
   });
 
-  test('a miss is reported with a screen-free signature', () async {
+  test('misses are logged on the device and summed in one report', () async {
     await a.w.world.add('Lost', sourceId: 'gone');
+    await a.w.world.add('Gone too', sourceId: 'gone');
     a.offer(a.w.best, 'Lost');
     final run = await a.make().run();
-    expect((run.moved, run.missed), (0, 1));
-    expect((await a.w.world.entries()).values.single.sourceId, 'gone');
-    final fail = (await a.logged()).singleWhere(
-      (e) => e.kind == autoMigrateFailKind,
+    expect((run.moved, run.missed), (0, 2));
+    expect((await a.w.world.entries()).values.map((e) => e.sourceId).toSet(), {
+      'gone',
+    });
+    final logged = await a.logged();
+    final lines = [
+      for (final e in logged)
+        if (e.kind == autoMigrateKind) e.error,
+    ];
+    expect(
+      lines,
+      contains(
+        startsWith(
+          'missed "Lost" off gone (notInstalled): only weak matches | '
+          'lanes: Best Site=found Good Site=empty',
+        ),
+      ),
     );
     expect(
-      fail.error,
-      startsWith(
-        'AutoMigrate found no target for "Lost" off gone (notInstalled): '
-        'only weak matches | lanes: Best Site=found Good Site=empty',
+      lines,
+      contains(
+        startsWith(
+          'missed "Gone too" off gone (notInstalled): '
+          'no title match on any source',
+        ),
       ),
+    );
+    final fail = logged.singleWhere((e) => e.kind == autoMigrateFailKind);
+    expect(
+      fail.error,
+      'AutoMigrate could not move 2 of 2 entries (no title 1, weak 1, '
+      'no chapters 0, searches failed 0, no target sources 0, errors 0)',
     );
     expect(fail.stack, [autoMigrateFrame]);
     expect(isUploadedEntry(fail), isTrue);
+    expect(
+      isUploadedEntry(logged.firstWhere((e) => e.error == lines.first)),
+      isFalse,
+    );
     expect(await a.w.world.backups.list(''), isEmpty);
   });
 
@@ -227,9 +253,11 @@ void main() {
     );
     final run = await auto.run();
     expect((run.moved, run.missed), (0, 1));
+    final logged = await a.logged();
+    expect(logged.first.error, endsWith('error | Bad state: store broke'));
     expect(
-      (await a.logged()).first.error,
-      endsWith('error Bad state: store broke'),
+      logged.singleWhere((e) => e.kind == autoMigrateFailKind).error,
+      endsWith('errors 1)'),
     );
   });
 
