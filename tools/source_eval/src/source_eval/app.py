@@ -135,7 +135,10 @@ class App:
         client = self.client(budget=self.limits(budget)[1])
         try:
             cands, skipped = catalog.fetch_candidates(
-                client, self.s.data_dir / "legacy_sources.json"
+                client,
+                self.s.data_dir / "legacy_sources.json",
+                catalog.load(self.candidates_path),
+                self.out,
             )
         except BudgetExhausted:
             self.out("candidates: budget spent, continuing next call")

@@ -144,3 +144,27 @@ def test_fetch_candidates(tmp_path: Path) -> None:
             PoliteClient(t2, HostGate(None, 2.0, clock), clock, None, "ua")
         )
     assert Request("GET", "x").timeout == 15.0
+
+
+def test_fetch_candidates_carries_mangayomi_when_its_index_is_down(
+    tmp_path: Path,
+) -> None:
+    clock, t = FakeClock(), FakeTransport()
+    t.add(catalog.KEIYOUSHI_INDEX, resp(200, fixture_bytes("keiyoushi_index.pb")))
+    t.add(catalog.MANGAYOMI_INDEX, resp(200, fixture_bytes("mangayomi_index.json")))
+    client = PoliteClient(t, HostGate(None, 2.0, clock), clock, None, "ua")
+    first, _ = catalog.fetch_candidates(client)
+    plugins = [c for c in first if c.id.startswith(catalog.MANGAYOMI_PREFIX)]
+    assert plugins
+    t2 = FakeTransport()
+    t2.add(catalog.KEIYOUSHI_INDEX, resp(200, fixture_bytes("keiyoushi_index.pb")))
+    t2.add(catalog.MANGAYOMI_INDEX, resp(404, "gone"))
+    client2 = PoliteClient(t2, HostGate(None, 2.0, clock), clock, None, "ua")
+    warned: list[str] = []
+    again, _ = catalog.fetch_candidates(client2, None, first, warned.append)
+    assert [c.id for c in again if c.id.startswith(catalog.MANGAYOMI_PREFIX)] == [
+        c.id for c in plugins
+    ]
+    assert len(warned) == 1
+    assert "HTTP 404" in warned[0]
+    assert f"kept {len(plugins)}" in warned[0]

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 import json
-from typing import cast
+from typing import TYPE_CHECKING, cast
 lazy from pathlib import Path
 
 from source_eval.candidates.indexes import (
@@ -19,8 +19,12 @@ from source_eval.http import Request
 from source_eval.models import Availability, Candidate, base_domain
 lazy from source_eval.polite import PoliteClient
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 KEIYOUSHI_INDEX = "https://github.com/keiyoushi/extensions/raw/repo/index.pb"
 MANGAYOMI_INDEX = "https://kodjodevf.github.io/mangayomi-extensions/index.json"
+MANGAYOMI_PREFIX = "plugin:mangayomi-"
 _OK = 200
 
 #: Sites a Kartka-native Dart source reads (today only MangaDex).
@@ -104,7 +108,7 @@ def _plugins(
             drops.append(("mangayomi", reason, entry.name))
             continue
         plugins[domain, entry.lang] = Candidate(
-            id=f"plugin:mangayomi-{entry.id}",
+            id=f"{MANGAYOMI_PREFIX}{entry.id}",
             name=entry.name,
             lang=entry.lang,
             origin="plugin",
@@ -167,12 +171,54 @@ def _get(client: PoliteClient, url: str) -> bytes:
     return response.body
 
 
+def carried_mangayomi(previous: list[Candidate]) -> list[MangayomiEntry]:
+    """The Mangayomi sources of the last list ``previous``, as index entries."""
+    return [
+        MangayomiEntry(
+            id=c.id.removeprefix(MANGAYOMI_PREFIX),
+            name=c.name,
+            lang=c.lang,
+            base_url=c.base_url,
+            js=True,
+        )
+        for c in previous
+        if c.id.startswith(MANGAYOMI_PREFIX)
+    ]
+
+
+def _mangayomi(
+    client: PoliteClient,
+    previous: list[Candidate] | None,
+    warn: Callable[[str], None],
+) -> list[MangayomiEntry]:
+    """The Mangayomi index; with it down, the last list's Mangayomi sources.
+
+    The upstream repository vanished on 2026-12-06 (HTTP 404); carrying the
+    last sources keeps the weekly run going instead of failing its first step.
+    """
+    try:
+        return parse_mangayomi(json.loads(_get(client, MANGAYOMI_INDEX)))
+    except RuntimeError as exc:
+        if previous is None:
+            raise
+        carried = carried_mangayomi(previous)
+        warn(f"mangayomi index down ({exc}); kept {len(carried)} from the last list")
+        return carried
+
+
 def fetch_candidates(
-    client: PoliteClient, legacy_path: Path | None = None
+    client: PoliteClient,
+    legacy_path: Path | None = None,
+    previous: list[Candidate] | None = None,
+    warn: Callable[[str], None] = print,
 ) -> tuple[list[Candidate], Skipped]:
-    """Download both indexes and merge them (plus the legacy list, if given)."""
+    """Download both indexes and merge them (plus the legacy list, if given).
+
+    With ``previous`` (the last list) a Mangayomi index that is down falls
+    back to the last list's Mangayomi sources, told through ``warn``.
+    """
     keiyoushi = parse_keiyoushi(_get(client, KEIYOUSHI_INDEX))
-    mangayomi = parse_mangayomi(json.loads(_get(client, MANGAYOMI_INDEX)))
+    mangayomi = _mangayomi(client, previous, warn)
     legacy = parse_legacy(read_json(legacy_path, [])) if legacy_path is not None else []
     return merge_report(keiyoushi, mangayomi, legacy)
 
