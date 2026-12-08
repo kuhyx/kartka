@@ -17,6 +17,7 @@ import 'package:kartka/platform/http_kartka.dart';
 import 'package:kartka/platform/io/channel_extension_runtime.dart';
 import 'package:kartka/platform/io/directory_files.dart';
 import 'package:kartka/platform/io/file_stores.dart';
+import 'package:kartka/platform/io/keep_storage_io.dart';
 import 'package:kartka/platform/io/secure_key_value_store.dart';
 import 'package:kartka/platform/io/webview_browser.dart';
 import 'package:kartka/platform/oauth_impls.dart';
@@ -93,5 +94,6 @@ Future<KartkaPlatform> createPlatform() async {
     extensions: const ChannelExtensionRuntime(),
     // Covers: the OS may clear this dir, and then they are fetched again.
     cache: FileBlobStore(Directory(p.join(cacheDir.path, 'blobs'))),
+    keep: Platform.isAndroid ? await openKeepStore() : null,
   );
 }

@@ -9,7 +9,33 @@ terms:
   icon:
     forms: [icon]
     means: The icon shows a small mark for the app on the desktop.
+  passphrase:
+    forms: [passphrase]
+    means: The passphrase is a phrase that you pick to seal your synced secrets.
+  download:
+    forms: [download, downloads]
+    means: A download saves a file from the web to the phone.
+  index:
+    forms: [index, indexs]
+    means: An index lists what the app has.
+  baseline:
+    forms: [baseline, baselines]
+    means: A baseline is the count that the app saw last.
+  plugin:
+    forms: [plugin, plugins]
+    means: A plugin adds a source to the app.
+  pref:
+    forms: [pref, prefs]
+    means: A pref is one small choice that you made.
+  credential:
+    forms: [credential, credentials]
+    means: A credential is a name or key that signs you in.
+  reader:
+    forms: [reader, readers]
+    means: The reader shows the pages of a manga.
 names:
+  MangaDex: MangaDex is a site that hosts manga.
+  Mangayomi: Mangayomi is an app that loads manga from add-on repos.
   Kartka: Kartka reads manga on Android and on the desktop.
   Polish: The Polish word kartka means a page.
   OAuth: OAuth lets the app sign in to your cloud files.

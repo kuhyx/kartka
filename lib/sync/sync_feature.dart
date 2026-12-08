@@ -43,7 +43,7 @@ KartkaFeature syncFeature(KartkaEnv env) {
       start: () => runtime.engine,
       kv: env.platform.kv,
       secrets: env.platform.secrets,
-      passphrase: SyncPassphrase(env.platform.secrets),
+      passphrase: SyncPassphrase(env.platform.secrets, keep: env.platform.keep),
     ),
   );
 }

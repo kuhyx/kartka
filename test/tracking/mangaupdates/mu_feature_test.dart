@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/feature.dart';
+import 'package:kartka/core/settings/settings_sync.dart';
 import 'package:kartka/platform/memory/memory_platform.dart';
 import 'package:kartka/tracking/common/tracker.dart';
 import 'package:kartka/tracking/mangaupdates/mu_feature.dart';
@@ -20,7 +21,8 @@ void main() {
     http = FakeKartkaHttp((_) => fx('login_ok.json'));
     secrets = MemoryKeyValueStore();
     kv = MemoryKeyValueStore();
-    env = KartkaEnv(memoryPlatform(http: http, kv: kv, secrets: secrets));
+    env = KartkaEnv(memoryPlatform(http: http, kv: kv, secrets: secrets))
+      ..registry = KartkaRegistry(const []);
   });
 
   test('always registers one Tracker: nothing to configure', () {
@@ -54,4 +56,48 @@ void main() {
     );
     expect(find.byType(MuSettingsTile), findsOneWidget);
   });
+
+  test(
+    'the login token is reported to settings sync, so a reinstall gets it back',
+    () async {
+      final fake = FakeSettingsSync();
+      final http2 = FakeKartkaHttp((_) => fx('login_ok.json'));
+      final secrets2 = MemoryKeyValueStore();
+      final kv2 = MemoryKeyValueStore();
+      final env2 =
+          KartkaEnv(memoryPlatform(http: http2, kv: kv2, secrets: secrets2))
+            ..registry = KartkaRegistry([
+              KartkaFeature(id: 'fake-sync', services: [fake]),
+            ]);
+
+      final tracker =
+          mangaUpdatesFeature(env2).services.single as MangaUpdatesTracker;
+      await tracker.loginWith('kuhy', 'hunter2');
+
+      expect(fake.changelog, hasLength(1));
+      expect(fake.changelog.first.key, 'tracking.mangaupdates.session');
+      expect(fake.changelog.first.vault, SettingsVault.secret);
+    },
+  );
+}
+
+class _ChangeRecord {
+  new(this.key, this.vault);
+  final String key;
+  final SettingsVault vault;
+}
+
+class FakeSettingsSync implements SettingsSync {
+  final changelog = <_ChangeRecord>[];
+
+  @override
+  Future<void> changed(String key, String? value, SettingsVault vault) async {
+    changelog.add(_ChangeRecord(key, vault));
+  }
+
+  @override
+  Stream<String> get remoteChanges => const Stream.empty();
+
+  @override
+  Stream<Map<String, String>> watchProblems() => const Stream.empty();
 }

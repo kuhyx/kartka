@@ -35,7 +35,7 @@ void main() {
           ),
         ),
       ),
-    );
+    )..registry = KartkaRegistry(const []);
   });
 
   test('adapter forwards method, headers and body', () async {

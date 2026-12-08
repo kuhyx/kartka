@@ -197,11 +197,20 @@ void main() {
       'library.autoshelve',
       'sourceHealth.userUninstalled',
       'sourceHealth.scoring',
+      'tracking.mal.tokens',
+      'tracking.anilist.token',
+      'tracking.mangaupdates.session',
     });
     expect(kSyncedSettings['browse.languages']!.vault, SettingsVault.plain);
     // The phone runs extensions itself; a desktop's server URL never syncs.
     expect(kSyncedSettings, isNot(contains('suwayomi.serverUrl')));
-    for (final key in [_user, _pass]) {
+    for (final key in [
+      _user,
+      _pass,
+      'tracking.mal.tokens',
+      'tracking.anilist.token',
+      'tracking.mangaupdates.session',
+    ]) {
       expect(kSyncedSettings[key]!.vault, SettingsVault.secret);
     }
   });

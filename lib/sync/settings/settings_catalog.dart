@@ -1,6 +1,6 @@
 /// Which settings sync (DOCS-contracts-runtime §16). Everything else stays
-/// on the device: the download queue and storage, tracker tokens, the sync
-/// credentials, per-manga reader modes. The wrapper port is a constant.
+/// on the device: the download queue and storage, the sync credentials,
+/// per-manga reader modes. The wrapper port is a constant.
 library;
 
 import 'package:kartka/core/settings/settings_sync.dart';
@@ -64,6 +64,20 @@ const Map<String, SyncedSetting> kSyncedSettings = {
   'sourceHealth.scoring': (
     vault: SettingsVault.plain,
     semanticLabel: 'Source scoring profile',
+  ),
+  // Tracker logins are synced (sealed) so a reinstall keeps them (kuhy
+  // 2026-12-07).
+  'tracking.mal.tokens': (
+    vault: SettingsVault.secret,
+    semanticLabel: 'MyAnimeList login',
+  ),
+  'tracking.anilist.token': (
+    vault: SettingsVault.secret,
+    semanticLabel: 'AniList login',
+  ),
+  'tracking.mangaupdates.session': (
+    vault: SettingsVault.secret,
+    semanticLabel: 'MangaUpdates login',
   ),
 };
 

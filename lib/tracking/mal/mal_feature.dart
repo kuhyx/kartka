@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:kartka/app/feature.dart';
+import 'package:kartka/app/settings_stores.dart';
 import 'package:kartka/tracking/mal/mal_api.dart';
 import 'package:kartka/tracking/mal/mal_auth.dart';
 import 'package:kartka/tracking/mal/mal_http.dart';
@@ -34,11 +35,12 @@ KartkaFeature malFeature(
   if (id.isEmpty) return const KartkaFeature(id: 'tracking-mal');
   final platform = env.platform;
   final send = malSendVia(platform.http);
-  // Tokens are credentials: KartkaPlatform.secrets, never kv (§13).
+  // Tokens are credentials: platform secrets, synced sealed (§13, §16).
+  final secrets = syncedSecrets(env);
   final store = StringMalTokenStore(
-    read: platform.secrets.get,
-    write: platform.secrets.set,
-    delete: platform.secrets.remove,
+    read: secrets.get,
+    write: secrets.set,
+    delete: secrets.remove,
   );
   final auth = MalAuth(
     client: MalOAuthClient(

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' show log;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show immutable;
@@ -43,25 +44,48 @@ class ImportReport {
 /// as JSON in the [KeyValueStore]. Imports run one at a time.
 class LocalLibrary {
   /// Creates a library over the platform stores; [clock] is for tests.
-  new({required this._blobs, required this._kv, DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  new({
+    required this._blobs,
+    required this._kv,
+    this._keep,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   /// KeyValueStore key of the JSON index.
   static const indexKey = 'local.index';
 
   final BlobStore _blobs;
   final KeyValueStore _kv;
+  final BlobStore? _keep;
   final DateTime Function() _clock;
   final _changes = StreamController<LocalIndex>.broadcast();
   LocalIndex? _index;
+  bool _awaitingKeep = false;
   Future<void> _tail = Future.value();
 
   /// Emits the index after every import or removal that changed it.
   Stream<LocalIndex> get changes => _changes.stream;
 
   /// The current index (read from the KeyValueStore once, then cached).
-  Future<LocalIndex> load() async =>
-      _index ??= LocalIndex.decode(await _kv.get(indexKey));
+  /// A fresh install (no index yet) first restores the keep copy. While the
+  /// keep store is not readable yet (all-files access is granted after the
+  /// first launch) an empty index is not cached, so the next call retries
+  /// the restore and the grant needs no app restart.
+  Future<LocalIndex> load() async {
+    if (_index case final index? when !_awaitingKeep) return index;
+    var raw = await _kv.get(indexKey);
+    if (raw == null && _keep != null) {
+      final wasAwaiting = _awaitingKeep;
+      raw = await _restore();
+      if (raw != null && wasAwaiting) {
+        _index = LocalIndex.decode(raw);
+        _changes.add(_index!);
+      }
+    }
+    if (raw != null) _awaitingKeep = false;
+    if (_awaitingKeep && raw == null) return _index ?? LocalIndex.decode(null);
+    return _index ??= LocalIndex.decode(raw);
+  }
 
   /// Imports [files] (CBZ/ZIP archives and/or images with relative paths
   /// from a picked folder). Unreadable files are reported in the result;
@@ -142,13 +166,53 @@ class LocalLibrary {
 
   Future<String> _put(String key, Uint8List bytes) async {
     await _blobs.put(key, bytes);
+    await _keepDo(() => _keep!.put(key, bytes));
     return key;
   }
 
   Future<void> _commit(IndexChange change, {bool notify = true}) async {
     _index = change.index;
-    await _kv.set(indexKey, jsonEncode(change.index.toJson()));
+    final json = jsonEncode(change.index.toJson());
+    await _kv.set(indexKey, json);
+    await _keepDo(() => _keep!.put(_keepIndexKey, utf8.encode(json)));
     await Future.wait(change.orphanBlobKeys.map(_blobs.delete));
+    for (final k in change.orphanBlobKeys) {
+      await _keepDo(() => _keep!.delete(k));
+    }
     if (notify) _changes.add(change.index);
+  }
+
+  static const _keepIndexKey = 'local/index.json';
+
+  Future<void> _keepDo(Future<void> Function() op) async {
+    if (_keep == null) return;
+    try {
+      await op();
+    } on Object catch (e) {
+      log('local keep copy failed', error: e, level: 900);
+    }
+  }
+
+  /// Copies the keep store back into app storage; returns the restored
+  /// index JSON, or null when there is none (or it cannot be read).
+  Future<String?> _restore() async {
+    try {
+      final keep = _keep!;
+      final index = await keep.get(_keepIndexKey);
+      _awaitingKeep = false;
+      if (index == null) return null;
+      final json = utf8.decode(index);
+      for (final key in await keep.list('local/')) {
+        if (key == _keepIndexKey) continue;
+        final bytes = await keep.get(key);
+        if (bytes != null) await _blobs.put(key, bytes);
+      }
+      await _kv.set(indexKey, json);
+      return json;
+    } on Object catch (e) {
+      _awaitingKeep = true;
+      log('local keep restore failed', error: e, level: 900);
+      return null;
+    }
   }
 }

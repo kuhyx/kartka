@@ -8,7 +8,11 @@ import 'package:kartka/sources/local/local_source.dart';
 /// its [LocalLibrary] (for parts that want `changes`), and the
 /// "Import local files" tile on the More tab.
 KartkaFeature localFeature(KartkaEnv env) {
-  final library = LocalLibrary(blobs: env.platform.blobs, kv: env.platform.kv);
+  final library = LocalLibrary(
+    blobs: env.platform.blobs,
+    kv: env.platform.kv,
+    keep: env.platform.keep,
+  );
   return KartkaFeature(
     id: 'source-local',
     settingsTiles: [

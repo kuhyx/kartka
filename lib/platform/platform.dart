@@ -33,6 +33,7 @@ class KartkaPlatform {
     required this.diagnostics,
     this.browser = const UnavailableBrowser(),
     this.cache,
+    this.keep,
     this.extensions,
   });
 
@@ -73,6 +74,10 @@ class KartkaPlatform {
   /// (`CoverCache`). Android: the app cache dir, which the OS may clear.
   /// Web: the wrapper's `/files/` root, under `cache/`. Null: memory only.
   final BlobStore? cache;
+
+  /// Shared storage that outlives an uninstall (Android, all-files access
+  /// granted), or null. Holds the local-files library copy.
+  final BlobStore? keep;
 
   /// The in-app Tachiyomi extension runtime (contracts-runtime §18).
   /// Android only; null on web, where the desktop keeps Suwayomi.

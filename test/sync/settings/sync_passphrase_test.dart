@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:glados/glados.dart';
+import 'package:kartka/platform/blob_store.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 import 'package:kartka/sync/rtdb_transport.dart';
 import 'package:kartka/sync/settings/settings_catalog.dart';
@@ -158,5 +160,48 @@ void main() {
       expect(await p.key(), 'pp');
       expect(() => p.set(''), throwsArgumentError);
     });
+
+    test('a fresh install gets the passphrase back from the keep store, '
+        'and a failing keep store changes nothing', () async {
+      final keep = MemoryBlobStore();
+      final before = SyncPassphrase(
+        MemoryKeyValueStore(),
+        fallback: () async => null,
+        keep: keep,
+      );
+      expect(await before.key(), isNull);
+      await before.set('pp');
+      // The reinstall: an empty secret store, the same keep store.
+      final secrets = MemoryKeyValueStore();
+      final after = SyncPassphrase(
+        secrets,
+        fallback: () async => null,
+        keep: keep,
+      );
+      expect(await after.isSet, isTrue);
+      expect(await after.key(), 'pp');
+      expect(await secrets.get(kSyncPassphraseKey), 'pp');
+      final broken = SyncPassphrase(
+        MemoryKeyValueStore(),
+        fallback: () async => 'pw',
+        keep: _ThrowingBlobStore(),
+      );
+      expect(await broken.key(), 'pw');
+      await broken.set('x');
+      expect(await broken.key(), 'x');
+    });
   });
+}
+
+class _ThrowingBlobStore implements BlobStore {
+  @override
+  Future<void> put(String key, Uint8List bytes) =>
+      throw StateError('all-files access not granted');
+  @override
+  Future<Uint8List?> get(String key) =>
+      throw StateError('all-files access not granted');
+  @override
+  Future<void> delete(String key) => throw StateError('no');
+  @override
+  Future<List<String>> list(String prefix) => throw StateError('no');
 }

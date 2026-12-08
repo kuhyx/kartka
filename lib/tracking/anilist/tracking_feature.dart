@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:kartka/app/feature.dart';
+import 'package:kartka/app/settings_stores.dart';
 import 'package:kartka/core/redact.dart';
 import 'package:kartka/library/library_repositories.dart';
 import 'package:kartka/tracking/anilist/anilist_api.dart';
@@ -23,7 +24,7 @@ KartkaFeature trackingFeature(KartkaEnv env) {
   final anilist = AniListTracker(
     api: AniListApi(platform.http),
     auth: AniListAuth(
-      secrets: platform.secrets,
+      secrets: syncedSecrets(env),
       oauth: platform.oauth,
       clientIds: const AniListClientIds.fromEnvironment(),
     ),
