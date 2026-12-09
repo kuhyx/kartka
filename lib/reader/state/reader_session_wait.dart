@@ -38,6 +38,11 @@ extension _Wait on ReaderSession {
     final shown = i == strip.offsetOf(segment) + page;
     final Future<Uint8List> bytes;
     if (shown) {
+      if (_promotions.keys.any((j) => j != i)) {
+        _contended.add(i);
+      } else {
+        _contended.remove(i);
+      }
       bytes = deps.loadImage(ref);
     } else {
       // A look-ahead call keeps its place behind the shown page's calls on
@@ -94,6 +99,11 @@ extension _Wait on ReaderSession {
     // joined from a warm waits on the same window: the warm's fetch queued
     // behind the covers too (reader.pagewait `waited on warm`, 2dbea8fa).
     if ((step == 'open' || step == 'warm') && _openShared) return;
+    // A page turned to with a look-ahead still out on the host shares the
+    // host with it; the call cannot be recalled, so the wait is the host's
+    // (reader.pagewait `waited on turn`, 7495dc28).
+    final contended = _contended.remove(flat);
+    if (step == 'turn' && contended) return;
     final from = PageWaitProbe.domain(_flat[flat].imageUrl);
     ErrorReporter.of(log).report(
       'reader.pagewait',

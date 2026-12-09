@@ -121,6 +121,9 @@ class ReaderSession extends ChangeNotifier {
   // fetch again at the shown page's priority (reader.pagewait `prefetch`).
   final Map<int, Completer<void>> _promotions = {};
   final Map<int, Timer> _promoteTimers = {};
+  // Shown pages whose fetch began with a look-ahead still out on the same
+  // host: it slows the page and cannot be recalled (reader.pagewait `turn`).
+  final Set<int> _contended = {};
   bool _disposed = false;
 
   ChapterSegment? get _current => segments.isEmpty ? null : segments[segment];

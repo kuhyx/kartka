@@ -89,12 +89,34 @@ void main() {
     final s = f.make();
     await s.open();
     await s.image(0);
+    await pumpEventQueue(); // The look-ahead lands.
     s
       ..onItem(s.strip.itemForPage(4))
       ..image(4).ignore();
     await wait2s(gate);
     expect(await probes(), [contains('waited on turn from img.test')]);
   });
+
+  test(
+    'a turn made with a look-ahead still out on the host is quiet',
+    () async {
+      await f.prefs.saveSettings(const ReaderSettings(prefetchAhead: 1));
+      final out = f.imageGates['https://img.test/c/2/1.png'] = Completer();
+      final gate = f.imageGates['https://img.test/c/2/4.png'] = Completer();
+      final s = f.make();
+      await s.open();
+      await s.image(0);
+      await pumpEventQueue();
+      // Page 1's look-ahead is out when the reader jumps to page 4.
+      s
+        ..onItem(s.strip.itemForPage(4))
+        ..image(4).ignore();
+      await wait2s(gate);
+      out.complete();
+      await pumpEventQueue();
+      expect(await probes(), isEmpty);
+    },
+  );
 
   test('reading page by page through the look-aheads logs no wait', () async {
     final s = f.make();
