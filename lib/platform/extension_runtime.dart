@@ -65,8 +65,8 @@ final _ahead = Object();
 /// shown page's calls in the host's rate limit, and a shown page's calls
 /// ignore their entries. Unlike [runAsBackground] they are never cancelled.
 ///
-/// With [cancellable] false the calls also survive [ExtensionRuntime.cancelAhead]:
-/// a grid's covers wait behind a browse page this way (89e1ec6e) but must
+/// With [cancellable] false the calls also survive
+/// [ExtensionRuntime.cancelAhead]: a grid's covers wait behind a browse page this way (89e1ec6e) but must
 /// still arrive when the reader is left.
 T runAsAhead<T>(T Function() body, {bool cancellable = true}) => runZoned(
   body,
