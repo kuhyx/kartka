@@ -126,6 +126,9 @@ class MangaDetailController extends ChangeNotifier {
       final shown = await _deps.chapters.stored(key) != null;
       T pace<T>(T Function() body) => shown ? runAsAhead(body) : body();
       list = pace(() => _deps.chapters.load(key, refresh: true))..ignore();
+      // A list the reader waits on goes before the grid's queued covers on
+      // the source's rate limiter; a background refresh does not.
+      if (!shown) _deps.coversYieldTo?.call(list);
       pending = pace(() => source.details(mangaUrl));
     }
     unawaited(list.then(_early, onError: (Object _) {}));

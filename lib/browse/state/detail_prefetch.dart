@@ -50,12 +50,13 @@ class DetailPrefetch {
     final source = deps.sources.byId(manga.sourceId);
     if (source == null) return;
     _entries.remove(key);
-    _entries[key] = PrefetchedDetail(
-      manga,
-      source.details(manga.url)..ignore(),
-      deps.chapters.load(key, refresh: true)..ignore(),
-      _clock(),
-    );
+    final details = source.details(manga.url)..ignore();
+    final chapters = deps.chapters.load(key, refresh: true)..ignore();
+    // The grid's queued covers share the source's rate limiter with these
+    // calls: they wait behind the fetch, not it behind them (details.chapters
+    // took 5.3 s on MangaFire; 89e1ec6e did the same for browse pages).
+    deps.coversYieldTo?.call(chapters);
+    _entries[key] = PrefetchedDetail(manga, details, chapters, _clock());
     while (_entries.length > limit) {
       _entries.remove(_entries.keys.first);
     }
