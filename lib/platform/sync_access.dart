@@ -2,10 +2,13 @@
 /// (DOCS-contracts-runtime §17).
 library;
 
+import 'dart:async';
+
 import 'package:crdt_sync/crdt_sync.dart'
     show FirebaseAccount, FirebaseRestClient;
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart' as crdt;
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:kartka/platform/wrapper_protocol.dart';
 
@@ -61,6 +64,52 @@ class SyncAccess {
   /// A signed-in client, adopting a seeded session first if there is one.
   Future<FirebaseRestClient?> openSync() =>
       crdt.openSync(app, httpClient: client);
+
+  /// Brings the Keystore and the shared kuhy-sync `login.json` together, so a
+  /// reinstall comes back signed in with the passphrase (crdt_sync_flutter
+  /// "Surviving an uninstall"). Call at startup, before the first screen.
+  ///
+  /// [crdt.LoginMirrorResult.unavailable] means all-files access is not
+  /// granted yet. The ask for it is the keep store's (`openKeepStore`, run by
+  /// `createPlatform`): it opens the all-files settings page once per launch
+  /// when the grant is missing, the same grant this mirror needs, so asking
+  /// again here would stack a second page. The caller retries after the grant
+  /// with [LoginMirrorRetry]. [mirror] is the library call, replaceable in
+  /// tests.
+  static Future<crdt.LoginMirrorResult> syncLoginMirror({
+    Future<crdt.LoginMirrorResult> Function() mirror = crdt.syncLoginMirror,
+  }) => mirror();
+}
+
+/// Runs [SyncAccess.syncLoginMirror] again each time the app returns to the
+/// foreground, until the mirror is no longer unavailable: the all-files grant
+/// is made on a Settings page, so the app resumes right after it.
+class LoginMirrorRetry with WidgetsBindingObserver {
+  /// Starts watching; [mirror] defaults to the library call.
+  new({this.mirror = crdt.syncLoginMirror});
+
+  /// The mirror call to repeat.
+  final Future<crdt.LoginMirrorResult> Function() mirror;
+
+  bool _running = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || _running) return;
+    unawaited(_retry());
+  }
+
+  Future<void> _retry() async {
+    _running = true;
+    try {
+      final result = await SyncAccess.syncLoginMirror(mirror: mirror);
+      if (result != crdt.LoginMirrorResult.unavailable) {
+        WidgetsBinding.instance.removeObserver(this);
+      }
+    } finally {
+      _running = false;
+    }
+  }
 }
 
 /// Adds `x-kartka: 1` and `cache-control: no-cache` to requests for

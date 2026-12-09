@@ -1,6 +1,18 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:crdt_sync/crdt_sync.dart' show FirebaseAccount;
+import 'package:crdt_sync_flutter/crdt_sync_flutter.dart'
+    show
+        LoginMirror,
+        LoginMirrorResult,
+        kE2ePassphraseKey,
+        kSecureStorage,
+        saveAccount,
+        saveE2ePassphrase;
 import 'package:crdt_sync_flutter/testing/fake_secure_storage.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -36,6 +48,119 @@ const _seed = {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('login mirror (survives an uninstall)', () {
+    late Directory dir;
+
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('kartka_mirror_');
+      LoginMirror.directory = '${dir.path}/kuhy-sync';
+    });
+
+    tearDown(() {
+      LoginMirror.directory = null;
+      dir.deleteSync(recursive: true);
+    });
+
+    test(
+      'a reinstall (empty keystore) is signed in, passphrase back',
+      () async {
+        installFakeSecureStorage();
+        await saveAccount(
+          const FirebaseAccount(email: 'kuhy@example.org', password: ''),
+        );
+        await saveE2ePassphrase('correct horse');
+        expect(await SyncAccess.syncLoginMirror(), LoginMirrorResult.synced);
+
+        installFakeSecureStorage(); // uninstall: the Keystore is wiped
+        expect(await kSecureStorage.read(key: kE2ePassphraseKey), isNull);
+
+        expect(await SyncAccess.syncLoginMirror(), LoginMirrorResult.restored);
+        expect(
+          (await SyncAccess.of(kKartkaSync, isWeb: false).loadAccount())!.email,
+          'kuhy@example.org',
+        );
+        expect(
+          await kSecureStorage.read(key: kE2ePassphraseKey),
+          'correct horse',
+        );
+        expect(kE2ePassphraseKey, isNotEmpty);
+      },
+    );
+
+    test('no all-files access: unavailable, not a crash', () async {
+      installFakeSecureStorage();
+      await saveE2ePassphrase('x');
+      File('${dir.path}/blocker').createSync(); // a file where a dir must go
+      LoginMirror.directory = '${dir.path}/blocker/kuhy-sync';
+      expect(await SyncAccess.syncLoginMirror(), LoginMirrorResult.unavailable);
+    });
+  });
+
+  group('LoginMirrorRetry', () {
+    testWidgets('retries on resume until the mirror is available', (
+      tester,
+    ) async {
+      final results = [
+        LoginMirrorResult.unavailable,
+        LoginMirrorResult.restored,
+        LoginMirrorResult.synced,
+      ];
+      var calls = 0;
+      final retry = LoginMirrorRetry(mirror: () async => results[calls++]);
+      WidgetsBinding.instance.addObserver(retry);
+
+      Future<void> background() async {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
+      }
+
+      Future<void> resume() async {
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump();
+      }
+
+      await background();
+      expect(calls, 0);
+      await resume();
+      expect(calls, 1); // still unavailable: keeps watching
+      await background();
+      await resume();
+      expect(calls, 2); // restored: stops watching
+      await background();
+      await resume();
+      expect(calls, 2);
+    });
+
+    testWidgets('a resume during a run does not start a second one', (
+      tester,
+    ) async {
+      var calls = 0;
+      final gate = Completer<LoginMirrorResult>();
+      final retry = LoginMirrorRetry(
+        mirror: () {
+          calls++;
+          return gate.future;
+        },
+      );
+      WidgetsBinding.instance.addObserver(retry);
+      retry
+        ..didChangeAppLifecycleState(AppLifecycleState.resumed)
+        ..didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(calls, 1);
+      gate.complete(LoginMirrorResult.disabled);
+      await tester.pump();
+    });
+  });
 
   test('Android: no wrapper route, no client, the app unchanged', () {
     final access = SyncAccess.of(kKartkaSync, isWeb: false);
