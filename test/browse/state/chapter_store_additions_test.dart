@@ -1,13 +1,29 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/browse/state/chapter_store.dart';
 import 'package:kartka/browse/state/store_chapter_update_checker.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/platform/key_value_store.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 
 import '../fakes.dart';
 
 ChapterInfo _ch(int n) =>
     ChapterInfo(url: '/c/$n', name: 'Ch. $n', number: n.toDouble());
+
+/// A store whose reads wait for [gate].
+class _SlowReads extends MemoryKeyValueStore {
+  _SlowReads(this.gate);
+
+  final Completer<void> gate;
+
+  @override
+  Future<String?> get(String key) async {
+    await gate.future;
+    return super.get(key);
+  }
+}
 
 void main() {
   final key = mangaKeyOf('mangadex', '/m/1');
@@ -63,5 +79,16 @@ void main() {
     src.chapterList = [_ch(1)];
     await store.load(key, refresh: true);
     expect(seen, isEmpty);
+  });
+
+  test('the source is asked while the stored list is still being read '
+      '(details.chapters: the read delayed the call)', () async {
+    final gate = Completer<void>();
+    final store = storeWith(_SlowReads(gate));
+    final done = store.load(key, refresh: true);
+    await Future<void>.delayed(Duration.zero);
+    expect(src.calls, contains('chapters:/m/1'));
+    gate.complete();
+    expect(await done, hasLength(2));
   });
 }

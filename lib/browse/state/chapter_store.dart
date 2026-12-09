@@ -65,8 +65,13 @@ class ChapterStore {
     if (source == null) throw UnknownSourceError(sourceId);
     // The prior list, from the kv copy too: after a restart the cache is
     // empty, and a cold refresh must still be diffed, not baselined.
-    final before = _onAdded == null ? null : await stored(key);
-    final chapters = List<ChapterInfo>.unmodifiable(await source.chapters(url));
+    // Read beside the fetch, not before it: on a cold start the read is an
+    // isolate round trip that used to delay the source's call (details.chapters).
+    final beforeRead = _onAdded == null ? null : stored(key);
+    final fetched = source.chapters(url);
+    final got = await fetched;
+    final before = await beforeRead;
+    final chapters = List<ChapterInfo>.unmodifiable(got);
     // Most refreshes (update-all) find nothing new: an equal list keeps
     // the stored one, and costs no encode, write or watcher work.
     final prior = before ?? _cache[key];
