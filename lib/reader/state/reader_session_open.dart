@@ -25,7 +25,7 @@ extension _Open on ReaderSession {
     // Read before this open holds the covers back: covers on the source's
     // limiter ahead of it hold its page list and page 1 for the window's
     // second, which the probe cannot blame on the open (d4a6f1c5).
-    final shared = deps.shownPages?.sharedLimit?.call() ?? false;
+    final shared = _openShared = deps.shownPages?.sharedLimit?.call() ?? false;
     // Beside the page list: before it, two synced-kv reads took 0.33 s of
     // every open on the web build (971debc8).
     final prefs = (deps.prefs.settings(), deps.prefs.modeFor(key)).wait;

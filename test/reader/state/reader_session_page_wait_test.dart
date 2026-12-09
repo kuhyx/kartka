@@ -62,6 +62,27 @@ void main() {
     await pumpEventQueue();
   }
 
+  test(
+    'an open that began with covers on the limiter is not reported',
+    () async {
+      final gate = f.imageGates['https://img.test/c/2/0.png'] = Completer();
+      final s = f.make(shownPages: ShownPageWait(sharedLimit: () => true));
+      await s.open();
+      s.image(0).ignore();
+      await wait2s(gate);
+      expect(await probes(), isEmpty);
+    },
+  );
+
+  test('an open with no covers on the limiter still names open', () async {
+    final gate = f.imageGates['https://img.test/c/2/0.png'] = Completer();
+    final s = f.make(shownPages: ShownPageWait(sharedLimit: () => false));
+    await s.open();
+    s.image(0).ignore();
+    await wait2s(gate);
+    expect(await probes(), [contains('waited on open from img.test')]);
+  });
+
   test('a turn past the look-aheads names turn', () async {
     await f.prefs.saveSettings(const ReaderSettings(prefetchAhead: 1));
     final gate = f.imageGates['https://img.test/c/2/4.png'] = Completer();

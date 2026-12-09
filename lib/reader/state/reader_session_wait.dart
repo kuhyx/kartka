@@ -52,6 +52,10 @@ extension _Wait on ReaderSession {
   void _pageSlow(int flat, String step, Duration _) {
     final log = deps.diagnostics;
     if (log == null || flat >= _flat.length) return;
+    // Covers ahead of an open on the source's limiter hold its page 1 for
+    // the limiter's window, as the open probe already knows: quiet, as it
+    // is (reader.pagewait `waited on open`, 0e89adae).
+    if (step == 'open' && _openShared) return;
     final from = PageWaitProbe.domain(_flat[flat].imageUrl);
     ErrorReporter.of(log).report(
       'reader.pagewait',
