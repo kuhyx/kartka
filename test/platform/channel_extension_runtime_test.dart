@@ -93,6 +93,20 @@ void main() {
     ]);
   });
 
+  test('a kept look-ahead call is marked to outlive cancelAhead', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    const runtime = ChannelExtensionRuntime();
+    await runAsAhead(
+      () => runtime.invoke('image', {'id': '1'}),
+      cancellable: false,
+    );
+    expect(calls.single.arguments, {'id': '1', 'ahead': true, 'keep': true});
+  });
+
   test('image URLs round-trip through loadExtImage', () async {
     final url = extImageUrl('42', index: 3, url: '/p/3', imageUrl: 'https://x');
     final plain = extImageUrl('42', index: 0);

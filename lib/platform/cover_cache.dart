@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:kartka/platform/blob_store.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/page_image.dart';
 
 /// Cover image bytes: a memory LRU, then a persistent [BlobStore], then
@@ -162,7 +163,10 @@ class CoverCache {
       _running[host] = (_running[host] ?? 0) + 1;
     }
     try {
-      return await load(url);
+      // Look-ahead work for the extension's rate limiter: a shown page (the
+      // browse page fetch) goes before covers waiting there and ignores
+      // their entries, so no cover holds the next page back (89e1ec6e).
+      return await runAsAhead(() => load(url), cancellable: false);
     } finally {
       // The slot passes to the newest waiting cover, or frees (always
       // frees while a page fetch holds covers back).

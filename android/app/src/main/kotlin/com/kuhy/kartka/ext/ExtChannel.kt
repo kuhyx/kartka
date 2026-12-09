@@ -94,7 +94,8 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
                 }
             }
             if (isBackground) background.add(job)
-            if (isAhead && !isBackground) ahead.add(job)
+            // A kept look-ahead call (a grid's cover) outlives the reader.
+            if (isAhead && !isBackground && call.argument<Boolean>("keep") != true) ahead.add(job)
             job.start()
         }
     }

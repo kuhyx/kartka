@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/platform/cover_cache.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 import 'package:kartka/platform/platform.dart';
 
@@ -66,6 +67,19 @@ void main() {
     expect(sync, same(bytes));
     await pumpEventQueue();
     expect(await store.get(_key(_url)), _png('7'));
+  });
+
+  test('a network load runs as look-ahead that survives cancelAhead', () async {
+    final marks = <(bool, bool)>[];
+    final cache = CoverCache(
+      load: (url) async {
+        marks.add((isAheadCall, isAheadKept));
+        return _png(url);
+      },
+    );
+    await cache.get(_url);
+    expect(marks, [(true, true)]);
+    expect(isAheadCall, isFalse);
   });
 
   test('a later launch reads the persistent store, not the network', () async {

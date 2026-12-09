@@ -20,7 +20,7 @@ class ChannelExtensionRuntime implements ExtensionRuntime {
         isBackgroundCall
             ? {...args, 'background': true}
             : isAheadCall
-            ? {...args, 'ahead': true}
+            ? {...args, 'ahead': true, if (isAheadKept) 'keep': true}
             : args,
       );
     } on PlatformException catch (e) {

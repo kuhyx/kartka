@@ -171,6 +171,13 @@ Downloads give this work up to 40 sec.
 Without that wait, 3 downloads got to row 9 of 20 in 40 sec.
 Rows 805-803 then took 1.1-1.6 sec to load with no list kept.
 
+A grid sends its art as `look-ahead` calls.
+Build 685 still hit a 41 sec wait.
+`CoverCache` sends each art call as `look-ahead`.
+A shown page goes first and skips their entries in the `limiter`.
+You leave the `reader`, and the art call still runs.
+It sends `keep` for that.
+
 Two taps in a row took 1.4-1.6 sec, with 1.5 sec between them.
 The left chapter's images and list held the limiter before page 1.
 The code now marks them `Tier.Ahead` (`runAsAhead`).
