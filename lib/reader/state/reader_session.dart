@@ -112,6 +112,8 @@ class ReaderSession extends ChangeNotifier {
   Future<void>? _nextLoad;
   bool _onTrailing = false;
   bool _landing = true;
+  // Covers were on the source's limiter when the open began (d4a6f1c5).
+  bool _openShared = false;
   bool _listPending = false;
   final _EdgeWait _edge = _EdgeWait();
   PageCache? _cache;
