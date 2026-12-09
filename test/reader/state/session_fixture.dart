@@ -5,6 +5,7 @@ import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/repositories/repositories.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 import 'package:kartka/reader/data/page_image_warmer.dart';
 import 'package:kartka/reader/data/page_list_cache.dart';
@@ -26,6 +27,13 @@ const sessionChapters = [
 class SessionFixture {
   FakeProgress progress = FakeProgress();
   final List<String> fetched = [];
+
+  /// Page loads made as a look-ahead (`runAsAhead`), by URL.
+  final List<String> fetchedAhead = [];
+
+  /// When set, look-ahead loads wait for it: the source's limiter serving
+  /// the shown page's calls first.
+  Completer<void>? aheadGate;
 
   /// When set, every page image load throws it.
   Error? imageError;
@@ -83,6 +91,10 @@ class SessionFixture {
         prefs: prefs,
         loadImage: (p) async {
           fetched.add(p.imageUrl);
+          if (isAheadCall) {
+            fetchedAhead.add(p.imageUrl);
+            await aheadGate?.future;
+          }
           await imageWait?.call();
           await imageGates[p.imageUrl]?.future;
           if (imageError case final e?) throw e;

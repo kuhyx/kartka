@@ -134,6 +134,32 @@ void main() {
     expect(f.fetched, isNot(contains('https://img.test/c/3/0.png')));
   });
 
+  test(
+    'a look-ahead page reached while it waits is fetched as shown',
+    () async {
+      // The source's limiter holds look-ahead calls behind shown ones.
+      final held = f.aheadGate = Completer();
+      final s = f.make();
+      await s.open();
+      await s.image(0);
+      await pumpEventQueue();
+      const page1 = 'https://img.test/c/2/1.png';
+      expect(f.fetchedAhead, contains(page1));
+      final before = f.fetched.where((u) => u == page1).length;
+      f.clock = f.clock.add(const Duration(seconds: 2));
+      s.onItem(s.strip.itemForPage(1));
+      final bytes = s.image(1);
+      await pumpEventQueue();
+      expect(f.fetched.where((u) => u == page1), hasLength(before));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      // Sent again as the shown page's: it arrives with the look-ahead held.
+      expect(f.fetched.where((u) => u == page1), hasLength(before + 1));
+      expect(f.fetchedAhead.where((u) => u == page1), hasLength(before));
+      expect(await bytes, isNotEmpty);
+      held.complete();
+    },
+  );
+
   test('joining a page the details screen warmed names warm', () async {
     final gate = f.imageGates['https://img.test/c/2/0.png'] = Completer();
     final began = f.clock.subtract(const Duration(milliseconds: 50));

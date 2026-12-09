@@ -4,6 +4,10 @@ part of 'reader_session.dart';
 /// by step, and held on [ReaderDeps.shownPages] so background work on the
 /// same source waits for it.
 extension _Wait on ReaderSession {
+  /// How long a look-ahead may be out for the shown page before the page
+  /// is fetched again at the shown page's priority.
+  static const _promoteAfter = Duration(milliseconds: 400);
+
   /// The bytes of the page at [flat], in the queue's turn; see `image`.
   Future<Uint8List> _image(int flat) {
     final bytes = _cache!.waitFor(flat);
@@ -28,9 +32,28 @@ extension _Wait on ReaderSession {
     // the look-aheads of a chapter just left queued ahead of the next open's
     // page 1 (1.4-1.6 s on opens in a row).
     final shown = i == strip.offsetOf(segment) + page;
-    final bytes = shown
-        ? deps.loadImage(ref)
-        : runAsAhead(() => deps.loadImage(ref));
+    final Future<Uint8List> bytes;
+    if (shown) {
+      bytes = deps.loadImage(ref);
+    } else {
+      // A look-ahead call keeps its place behind the shown page's calls on
+      // the source's limiter even once the reader reaches its page: then
+      // [_holdShown] sends the fetch again as the shown page's, and the
+      // first of the two to arrive serves it.
+      final ahead = runAsAhead(() => deps.loadImage(ref));
+      final promote = _promotions[i] = Completer<void>();
+      bytes = Future.any([
+        ahead,
+        promote.future.then((_) => deps.loadImage(ref)),
+      ]);
+      unawaited(
+        ahead.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
+          if (!identical(_promotions[i], promote)) return;
+          _promotions.remove(i);
+          _promoteTimers.remove(i)?.cancel();
+        }),
+      );
+    }
     final start = deps.imageStarted?.call(ref);
     _pageWait.started(i, at: start?.at, warm: start?.warm ?? false);
     return bytes;
@@ -41,7 +64,16 @@ extension _Wait on ReaderSession {
   void _holdShown(int current) {
     final cache = _cache;
     final gate = deps.shownPages;
-    if (cache == null || gate == null || cache.peek(current) != null) return;
+    if (cache == null || cache.peek(current) != null) return;
+    // Reached while its look-ahead is still out after a moment (a source
+    // limiter holding it behind shown calls): fetch it as the shown page.
+    if (_promotions.containsKey(current)) {
+      _promoteTimers[current] ??= Timer(_promoteAfter, () {
+        _promoteTimers.remove(current);
+        _promotions.remove(current)?.complete();
+      });
+    }
+    if (gate == null) return;
     gate.hold(this, cache.get(current));
   }
 

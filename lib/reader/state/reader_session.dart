@@ -115,6 +115,10 @@ class ReaderSession extends ChangeNotifier {
   bool _listPending = false;
   final _EdgeWait _edge = _EdgeWait();
   PageCache? _cache;
+  // Look-ahead fetches in flight by page: completing one sends the page's
+  // fetch again at the shown page's priority (reader.pagewait `prefetch`).
+  final Map<int, Completer<void>> _promotions = {};
+  final Map<int, Timer> _promoteTimers = {};
   bool _disposed = false;
 
   ChapterSegment? get _current => segments.isEmpty ? null : segments[segment];
@@ -237,6 +241,11 @@ class ReaderSession extends ChangeNotifier {
     for (final s in segments) {
       s.recorder.dispose();
     }
+    for (final t in _promoteTimers.values) {
+      t.cancel();
+    }
+    _promoteTimers.clear();
+    _promotions.clear();
     _cache?.clear();
     deps.shownPages?.leave(this);
     super.dispose();
