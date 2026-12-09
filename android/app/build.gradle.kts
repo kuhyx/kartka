@@ -95,4 +95,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("androidx.webkit:webkit:1.18.0")
+    // RateWindowTest: the admission rule runs on the JVM with a fake clock.
+    testImplementation("junit:junit:4.13.2")
 }

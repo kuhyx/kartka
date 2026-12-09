@@ -35,6 +35,7 @@ KartkaFeature readerFeature(KartkaEnv env, {ReaderSystem? system}) {
   // One per app run: downloads wait on it through the registry.
   final shown = ShownPageWait(
     onStart: () => unawaited(env.platform.extensions?.cancelBackground()),
+    onLeave: () => unawaited(env.platform.extensions?.cancelAhead()),
   );
   return KartkaFeature(
     id: 'reader',

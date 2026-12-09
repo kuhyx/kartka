@@ -69,11 +69,17 @@ class FakeSlot implements MangaDetailSlot {
 
   final List<String> loads = [];
   final List<String?> firstUnreads = [];
+  final List<List<String>> rows = [];
 
   @override
-  void loaded(String key, {String? firstUnread}) {
+  void loaded(
+    String key, {
+    String? firstUnread,
+    List<String> unreadRows = const [],
+  }) {
     loads.add(key);
     firstUnreads.add(firstUnread);
+    rows.add(unreadRows);
   }
 
   @override

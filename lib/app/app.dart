@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/app_errors.dart';
@@ -63,6 +65,23 @@ class _KartkaAppState extends State<KartkaApp> {
   late final DiagnosticsLog _log = DiagnosticsLog.of(
     widget.platform.diagnostics,
   );
+  final Stopwatch _sinceTouch = Stopwatch();
+
+  /// A finger went down: the host holds downloads back for a few seconds, so
+  /// none sits in a source's limiter when a tap opens a chapter (4737fcec).
+  /// At most twice a second.
+  void _touched(PointerDownEvent _) {
+    final host = widget.platform.extensions;
+    if (host == null) return;
+    if (_sinceTouch.isRunning &&
+        _sinceTouch.elapsed < const Duration(milliseconds: 500)) {
+      return;
+    }
+    _sinceTouch
+      ..reset()
+      ..start();
+    unawaited(host.touch().then<void>((_) {}, onError: (Object _) {}));
+  }
 
   @override
   void initState() {
@@ -95,9 +114,13 @@ class _KartkaAppState extends State<KartkaApp> {
       routerConfig: _router,
       // Hidden engine views (Android) mount beside the routes; every
       // route's error snackbars are reported (lib/app/error_hooks.dart).
-      builder: (_, child) => ReportingScaffoldMessenger(
-        reporter: ErrorReporter.of(_log),
-        child: widget.platform.browser.host(child ?? const SizedBox.shrink()),
+      builder: (_, child) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _touched,
+        child: ReportingScaffoldMessenger(
+          reporter: ErrorReporter.of(_log),
+          child: widget.platform.browser.host(child ?? const SizedBox.shrink()),
+        ),
       ),
     ),
   );

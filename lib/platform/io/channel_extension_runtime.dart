@@ -17,7 +17,11 @@ class ChannelExtensionRuntime implements ExtensionRuntime {
     try {
       return await channel.invokeMethod<Object?>(
         method,
-        isBackgroundCall ? {...args, 'background': true} : args,
+        isBackgroundCall
+            ? {...args, 'background': true}
+            : isAheadCall
+            ? {...args, 'ahead': true}
+            : args,
       );
     } on PlatformException catch (e) {
       if (e.code == 'cancelled') throw const ExtensionCallCancelled();
@@ -27,6 +31,12 @@ class ChannelExtensionRuntime implements ExtensionRuntime {
 
   @override
   Future<void> cancelBackground() => invoke('cancelBackground');
+
+  @override
+  Future<void> cancelAhead() => invoke('cancelAhead');
+
+  @override
+  Future<void> touch() => invoke('touch');
 
   @override
   Future<Uint8List> image(

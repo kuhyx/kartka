@@ -63,8 +63,15 @@ class _MangaDetailScreenState extends State<MangaDetailScreen> {
       c.load().then((_) {
         final read = readUrls(c.chapters, _lastMarks);
         final next = firstUnread(c.chapters, read)?.url;
+        // The rows as the list shows them (newest first, unread on top
+        // when that sort is on).
+        final newestFirst = c.chapters.reversed.toList();
+        final shown = deps.chapterSort.value
+            ? unreadFirst(newestFirst, read)
+            : newestFirst;
+        final rows = [for (final ch in unreadOf(shown, read)) ch.url];
         for (final slot in deps.detailSlots) {
-          slot.loaded(c.key, firstUnread: next);
+          slot.loaded(c.key, firstUnread: next, unreadRows: rows);
         }
       }),
     );

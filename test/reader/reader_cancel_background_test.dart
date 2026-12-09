@@ -17,7 +17,10 @@ void main() {
     final registry = KartkaRegistry.build(memoryPlatform(extensions: runtime), [
       readerFeature,
     ]);
-    final gate = registry.all<ShownPageGate>().single as ShownPageWait;
+    final gate = registry
+        .all<ShownPageGate>()
+        .whereType<ShownPageWait>()
+        .single;
     final page = Completer<int>();
     gate
       ..hold(1, page.future)
@@ -25,9 +28,27 @@ void main() {
     expect(runtime.calls.map((c) => c.$1), ['cancelBackground']);
   });
 
+  // Opens in a row took 1.4-1.8 s: the left chapter's look-ahead calls held
+  // the source's rate limit and connections against the next open's page 1.
+  test('leaving a reader cancels its look-ahead calls', () {
+    final runtime = FakeExtensionRuntime();
+    final registry = KartkaRegistry.build(memoryPlatform(extensions: runtime), [
+      readerFeature,
+    ]);
+    final gate = registry
+        .all<ShownPageGate>()
+        .whereType<ShownPageWait>()
+        .single;
+    final owner = Object();
+    gate
+      ..hold(owner, Completer<int>().future)
+      ..leave(owner);
+    expect(runtime.calls.map((c) => c.$1), ['cancelBackground', 'cancelAhead']);
+  });
+
   test('the web build, with no extension host, cancels nothing', () {
     final registry = KartkaRegistry.build(memoryPlatform(), [readerFeature]);
-    (registry.all<ShownPageGate>().single as ShownPageWait).hold(
+    registry.all<ShownPageGate>().whereType<ShownPageWait>().single.hold(
       1,
       Completer<int>().future,
     );

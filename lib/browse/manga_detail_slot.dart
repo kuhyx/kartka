@@ -16,8 +16,13 @@ abstract interface class MangaDetailSlot {
   /// chapters (or failed to): background work starts here, not beside it.
   ///
   /// [firstUnread] is the first unread chapter's url (what Continue opens
-  /// without progress), null when there are no chapters.
-  void loaded(MangaKey key, {String? firstUnread});
+  /// without progress), null when there are no chapters. [unreadRows] are
+  /// the unread chapters' urls in the order the list shows them.
+  void loaded(
+    MangaKey key, {
+    String? firstUnread,
+    List<String> unreadRows = const [],
+  });
 
   /// Builds the slot's widget for the manga [key] with loaded [details].
   Widget build(BuildContext context, MangaKey key, MangaDetails details);

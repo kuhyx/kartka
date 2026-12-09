@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/key_value_store.dart';
 import 'package:kartka/reader/data/page_source.dart';
 
@@ -77,6 +78,31 @@ class PageListCache {
         unawaited(_inFlight.remove(id));
       },
     ));
+  }
+
+  /// Fetches [chapterUrl]'s page list as background work (a chapter row on
+  /// the details screen, before it is tapped), so the open that follows
+  /// needs only page 1. Returns false when the host cancelled it for a shown
+  /// page: the caller stops asking for more.
+  ///
+  /// Not in flight for [pages]: an open never joins a call the host may
+  /// cancel. Nothing is fetched for a kept list, one already being fetched,
+  /// or a marked source; a failure is swallowed and nothing is marked.
+  Future<bool> prefetch(MangaSource source, String chapterUrl) async {
+    final id = '${source.ref.id}\n$chapterUrl';
+    if (_kept[id] case final k? when _now().difference(k.at) < keep) {
+      return true;
+    }
+    if (_inFlight.containsKey(id) || await _marked(source)) return true;
+    try {
+      final pages = await runAsBackground(() => source.pages(chapterUrl));
+      _kept[id] = (pages: pages, at: _now());
+      return true;
+    } on ExtensionCallCancelled {
+      return false;
+    } on Object {
+      return true;
+    }
   }
 
   /// Fetches ahead; a failure only marks (see [pages]).

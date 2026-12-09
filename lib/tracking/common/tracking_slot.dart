@@ -18,7 +18,11 @@ class TrackingDetailSlot implements MangaDetailSlot {
   void opened(MangaKey key) => unawaited(_service.refresh(key));
 
   @override
-  void loaded(MangaKey key, {String? firstUnread}) {}
+  void loaded(
+    MangaKey key, {
+    String? firstUnread,
+    List<String> unreadRows = const [],
+  }) {}
 
   @override
   Widget build(BuildContext context, MangaKey key, MangaDetails details) =>

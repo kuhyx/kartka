@@ -24,7 +24,13 @@ extension _Wait on ReaderSession {
   /// when the warm or earlier load it joined did.
   Future<Uint8List> _fetchPage(int i) {
     final ref = _flat[i];
-    final bytes = deps.loadImage(ref);
+    // Only the shown page's fetch goes first in the source's rate limit:
+    // the look-aheads of a chapter just left queued ahead of the next open's
+    // page 1 (1.4-1.6 s on opens in a row).
+    final shown = i == strip.offsetOf(segment) + page;
+    final bytes = shown
+        ? deps.loadImage(ref)
+        : runAsAhead(() => deps.loadImage(ref));
     final start = deps.imageStarted?.call(ref);
     _pageWait.started(i, at: start?.at, warm: start?.warm ?? false);
     return bytes;

@@ -1,4 +1,5 @@
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/source/background_paced.dart';
 import 'package:kartka/core/source/manga_gone_error.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/platform/extension_runtime.dart';
@@ -13,7 +14,7 @@ import 'package:kartka/sources/suwayomi/suwayomi_mappers.dart';
 /// between the server and the phone untouched. Covers and pages are
 /// [kartkaExtScheme] URLs: the bytes come through the extension's own
 /// client, headers and interceptors included.
-class DeviceExtSource implements MangaSource {
+class DeviceExtSource implements MangaSource, BackgroundPaced {
   /// Creates the source.
   new({required this.info, required this.runtime});
 

@@ -41,6 +41,9 @@ void main() {
     await t.pumpAndSettle();
     expect(h.slot.loads, [_key], reason: 'after the details fetch');
     expect(h.slot.firstUnreads, ['/c/1'], reason: 'what Continue opens');
+    expect(h.slot.rows, [
+      ['/c/3', '/c/2', '/c/1'],
+    ], reason: 'the unread rows, as the list shows them');
     expect(find.text('A long description.'), findsOneWidget);
     expect(find.text('Action'), findsOneWidget);
     await _menu(t);

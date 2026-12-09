@@ -26,6 +26,19 @@ abstract interface class ExtensionRuntime {
   /// loading: downloads beside an open made its page list and page 1 take
   /// 1 s each instead of 0.2 s (64f0bd6f).
   Future<void> cancelBackground();
+
+  /// Cancels every look-ahead call in flight ([runAsAhead]); each throws
+  /// [ExtensionCallCancelled]. Sent when the reader is left: its look-ahead
+  /// images waited in the source's rate limit and held its connections,
+  /// and the next open's page 1 waited behind them (1.4-1.8 s).
+  Future<void> cancelAhead();
+
+  /// Tells the host a finger is on the screen: downloads of every source
+  /// stay quiet for a few seconds, so none is on its way to the source's
+  /// limiter when the tap that opens a chapter lands (an open needs two
+  /// calls in a row, and one download call sent a moment before held the
+  /// second for up to a second: 4737fcec).
+  Future<void> touch();
 }
 
 /// A background call the host cancelled for a shown page: not a failure,
@@ -44,6 +57,18 @@ T runAsBackground<T>(T Function() body) =>
 
 /// Whether the current code runs inside [runAsBackground].
 bool get isBackgroundCall => Zone.current[_background] == true;
+
+final _ahead = Object();
+
+/// Runs [body] as the reader's look-ahead (later pages, the chapter list,
+/// the next chapter's page list): its [ExtensionRuntime] calls wait for a
+/// shown page's calls in the host's rate limit, and a shown page's calls
+/// ignore their entries. Unlike [runAsBackground] they are never cancelled.
+T runAsAhead<T>(T Function() body) =>
+    runZoned(body, zoneValues: {_ahead: true});
+
+/// Whether the current code runs inside [runAsAhead].
+bool get isAheadCall => Zone.current[_ahead] == true;
 
 /// A failed [ExtensionRuntime] call, with the extension's own message.
 class ExtensionRuntimeException implements Exception {
