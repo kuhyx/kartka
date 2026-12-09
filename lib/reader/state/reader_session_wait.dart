@@ -86,8 +86,10 @@ extension _Wait on ReaderSession {
     if (log == null || flat >= _flat.length) return;
     // Covers ahead of an open on the source's limiter hold its page 1 for
     // the limiter's window, as the open probe already knows: quiet, as it
-    // is (reader.pagewait `waited on open`, 0e89adae).
-    if (step == 'open' && _openShared) return;
+    // is (reader.pagewait `waited on open`, 0e89adae). A page the open
+    // joined from a warm waits on the same window: the warm's fetch queued
+    // behind the covers too (reader.pagewait `waited on warm`, 2dbea8fa).
+    if ((step == 'open' || step == 'warm') && _openShared) return;
     final from = PageWaitProbe.domain(_flat[flat].imageUrl);
     ErrorReporter.of(log).report(
       'reader.pagewait',

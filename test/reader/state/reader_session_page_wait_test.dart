@@ -191,6 +191,22 @@ void main() {
     expect(await probes(), [contains('waited on warm from img.test')]);
   });
 
+  test(
+    'a warm joined by an open with covers on the limiter is quiet',
+    () async {
+      final gate = f.imageGates['https://img.test/c/2/0.png'] = Completer();
+      final began = f.clock.subtract(const Duration(milliseconds: 50));
+      final s = f.make(
+        imageStarted: (_) => (at: began, warm: true),
+        shownPages: ShownPageWait(sharedLimit: () => true),
+      );
+      await s.open();
+      s.image(0).ignore();
+      await wait2s(gate);
+      expect(await probes(), isEmpty);
+    },
+  );
+
   test('the shown page holds the gate until it arrives', () async {
     final gate = f.imageGates['https://img.test/c/2/0.png'] = Completer();
     final shown = ShownPageWait();
