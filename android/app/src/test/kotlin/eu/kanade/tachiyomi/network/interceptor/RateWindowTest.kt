@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.network.interceptor
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RateWindowTest {
@@ -174,5 +175,65 @@ class RateWindowTest {
         w.refund(w.lastStamp)
         assertEquals(0, w.tryAdmit(Tier.Ahead))
         assertEquals(0, w.tryAdmit(Tier.Ahead))
+    }
+}
+
+/**
+ * Replays the 89e1ec6e wait: a grid sends 50 covers, then the next browse
+ * page asks for its call behind them (MangaFire: 2 calls a second). Waiters
+ * wake in the order they queued, as threads on one lock do.
+ */
+class BrowsePageBehindCoversRateWindowTest {
+    private var now = 0L
+    private val w = RateWindow(2, 1000) { now }
+
+    /** Milliseconds the page waited when 50 covers queued first as [coverTier]. */
+    private fun pageWait(coverTier: Tier): Long {
+        class Waiter(val tier: Tier, var wakeAt: Long, val isPage: Boolean = false)
+        val queue = ArrayList<Waiter>()
+        repeat(50) { queue.add(Waiter(coverTier, 0)) }
+        // The page asks 100 ms later, while the covers wait.
+        val page = Waiter(Tier.Shown, 100, isPage = true)
+        var pageStart = -1L
+        var pageDone = -1L
+        while (pageDone < 0) {
+            val next = queue.minOf { it.wakeAt }.coerceAtLeast(now)
+            if (pageStart < 0 && next >= 100) {
+                now = 100
+                pageStart = now
+                w.foregroundWait()
+                queue.add(page)
+                continue
+            }
+            now = next
+            for (waiter in queue.toList()) {
+                if (waiter.wakeAt > now) continue
+                val wait = w.tryAdmit(waiter.tier)
+                if (wait == 0L) {
+                    queue.remove(waiter)
+                    if (waiter.isPage) {
+                        w.foregroundDone()
+                        pageDone = now
+                    }
+                } else {
+                    waiter.wakeAt = now + wait
+                }
+            }
+        }
+        return pageDone - pageStart
+    }
+
+    @Test
+    fun coversAsShownCallsHoldThePageForSeconds() {
+        // Before: the page is the 51st call at 2 a second.
+        val wait = pageWait(Tier.Shown)
+        assertTrue("page waited $wait ms", wait > 10_000)
+    }
+
+    @Test
+    fun coversAsLookAheadLetThePageGoFirst() {
+        // After: the page waits at most for one period (its own limit).
+        val wait = pageWait(Tier.Ahead)
+        assertTrue("page waited $wait ms", wait <= 1000)
     }
 }
