@@ -13,6 +13,7 @@ class ShownPageWait implements ShownPageGate {
     this.now = DateTime.now,
     this.onStart,
     this.onLeave,
+    this.onHold,
   });
 
   /// How long after a shown page started [idle] still waits for it: a page
@@ -30,6 +31,11 @@ class ShownPageWait implements ShownPageGate {
   /// Told when a reader is left: the app cancels its look-ahead calls, which
   /// would hold the source's rate limit against the next open.
   final void Function()? onLeave;
+
+  /// Told each [hold]'s bytes: the app holds back queued covers while they
+  /// load, so the page does not queue behind thumbnails on the source's
+  /// rate limiter (reader.open `open to page 1 waited on image`, 8b66d994).
+  final void Function(Future<Object?> bytes)? onHold;
 
   final _holds =
       <Object, ({Object owner, Future<Object?> bytes, DateTime at})>{};
@@ -51,6 +57,7 @@ class ShownPageWait implements ShownPageGate {
     final token = Object();
     _holds[token] = (owner: owner, bytes: bytes, at: now());
     onStart?.call();
+    onHold?.call(bytes);
     void release() => _release(token);
     bytes
         .then<void>((_) => release(), onError: (Object _) => release())

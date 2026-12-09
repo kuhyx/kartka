@@ -98,6 +98,13 @@ void main() {
     expect(starts, 2);
   });
 
+  test('tells onHold the bytes of each hold', () {
+    final held = <Future<Object?>>[];
+    final page = Completer<int>();
+    ShownPageWait(onHold: held.add).hold(1, page.future);
+    expect(held, [page.future]);
+  });
+
   test("releasing an owner drops only that owner's holds", () {
     fakeAsync((async) {
       final wait = timed(async);

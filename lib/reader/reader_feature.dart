@@ -9,6 +9,7 @@ import 'package:kartka/core/repositories/repositories.dart';
 import 'package:kartka/core/source/source_provider.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
 import 'package:kartka/library/library_repositories.dart';
+import 'package:kartka/platform/cover_cache.dart';
 import 'package:kartka/platform/platform.dart';
 import 'package:kartka/reader/data/page_image_warmer.dart';
 import 'package:kartka/reader/data/page_list_cache.dart';
@@ -36,6 +37,8 @@ KartkaFeature readerFeature(KartkaEnv env, {ReaderSystem? system}) {
   final shown = ShownPageWait(
     onStart: () => unawaited(env.platform.extensions?.cancelBackground()),
     onLeave: () => unawaited(env.platform.extensions?.cancelAhead()),
+    // Queued covers share the source's rate limiter with the page (8b66d994).
+    onHold: (bytes) => env.registry.maybe<CoverCache>()?.yieldTo(bytes),
   );
   return KartkaFeature(
     id: 'reader',
