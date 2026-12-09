@@ -75,6 +75,8 @@ fun Call.asObservableSuccess(): Observable<Response> {
 // Based on https://github.com/square/okhttp/blob/master/okhttp-coroutines/src/main/kotlin/okhttp3/coroutines/ExecuteAsync.kt
 // and https://github.com/gildor/kotlin-coroutines-okhttp
 private suspend fun Call.await(callStack: Array<StackTraceElement>): Response {
+    BackgroundMark.tag(this)
+    AheadMark.tag(this)
     return suspendCancellableCoroutine { continuation ->
         continuation.invokeOnCancellation {
             try {

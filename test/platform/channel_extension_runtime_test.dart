@@ -72,6 +72,25 @@ void main() {
     ]);
     await runtime.cancelBackground();
     expect(calls.last.method, 'cancelBackground');
+    await runtime.cancelAhead();
+    expect(calls.last.method, 'cancelAhead');
+    await runtime.touch();
+    expect(calls.last.method, 'touch');
+  });
+
+  test('look-ahead calls say so and are not cancellable', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    const runtime = ChannelExtensionRuntime();
+    await runAsAhead(() => runtime.invoke('image', {'id': '1'}));
+    await runtime.invoke('image', {'id': '1'});
+    expect(calls.map((c) => c.arguments), [
+      {'id': '1', 'ahead': true},
+      {'id': '1'},
+    ]);
   });
 
   test('image URLs round-trip through loadExtImage', () async {

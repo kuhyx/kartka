@@ -16,7 +16,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly ROOT
-readonly SCRIPTS=(test_shard.sh gate_static.sh gate_desktop.sh)
+readonly SCRIPTS=(test_shard.sh gate_static.sh gate_desktop.sh gate_android_unit.sh)
 readonly MAX_MEM="4G" MAX_CPU="20"
 fail=0
 

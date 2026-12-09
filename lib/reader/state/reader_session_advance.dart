@@ -135,13 +135,15 @@ extension _Advance on ReaderSession {
     try {
       // The shown page first: the same source serves a few pages a second.
       await deps.shownPages?.idle();
-      final loaded = await loadNextChapterPages(
-        key: key,
-        chapterUrl: next.url,
-        downloads: deps.downloads,
-        source: _source,
-        cache: deps.pageLists,
-        timeout: deps.advanceTimeout,
+      final loaded = await runAsAhead(
+        () => loadNextChapterPages(
+          key: key,
+          chapterUrl: next.url,
+          downloads: deps.downloads,
+          source: _source,
+          cache: deps.pageLists,
+          timeout: deps.advanceTimeout,
+        ),
       );
       if (_disposed) return;
       // The fresh list may have named another next chapter meanwhile: that

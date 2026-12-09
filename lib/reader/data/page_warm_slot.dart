@@ -4,8 +4,10 @@ import 'package:flutter/widgets.dart';
 import 'package:kartka/browse/manga_detail_slot.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/repositories/repositories.dart';
+import 'package:kartka/core/source/background_paced.dart';
 import 'package:kartka/core/source/chapter_warmer.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/shown_page_gate.dart';
 import 'package:kartka/reader/data/page_image_warmer.dart';
 import 'package:kartka/reader/data/page_list_cache.dart';
 
@@ -19,15 +21,18 @@ import 'package:kartka/reader/data/page_list_cache.dart';
 ///
 /// Also the app's [ChapterWarmer]: the Updates sheet warms the chapter a
 /// tap there most likely opens, the same way, from its first page.
-class PageWarmSlot implements MangaDetailSlot, ChapterWarmer {
+class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
   /// Warms through [cache]; the repositories are read late (registry).
-  const new({
+  new({
     required this.cache,
     required this.findSource,
     required this.progress,
     required this.downloads,
     required this.images,
-  });
+    this.cancelPause = const Duration(seconds: 3),
+    this.maxHold = const Duration(seconds: 40),
+    DateTime Function() now = DateTime.now,
+  }) : _now = now;
 
   /// Where the page list goes.
   final PageListCache cache;
@@ -44,12 +49,85 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer {
   /// Where the chapter's first page images go (28fffd0a).
   final PageImageWarmer images;
 
+  /// How long the row prefetch waits after the host cancelled it for a
+  /// shown page, before it goes on with the same row.
+  final Duration cancelPause;
+
+  /// Longest a row prefetch holds downloads back ([idle]).
+  final Duration maxHold;
+
+  final DateTime Function() _now;
+  Completer<void>? _rowsDone;
+  DateTime _rowsAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Downloads wait for the row prefetch (at most [maxHold] after it began):
+  /// they share the source's one background permit a second, and a prefetch
+  /// queued behind three downloads reached row 9 of 20 in 40 s, so the
+  /// rows tapped after it were opened with their page lists uncached.
+  @override
+  Future<void> idle() {
+    final done = _rowsDone;
+    if (done == null) return Future.value();
+    final left = maxHold - _now().difference(_rowsAt);
+    if (left <= Duration.zero) return Future.value();
+    return done.future.timeout(left, onTimeout: () {});
+  }
+
   @override
   void opened(MangaKey key) {}
 
+  /// Most chapter rows whose page lists one visit fetches ahead: a source
+  /// admitting 2 requests a second spends ~20 s of paced background
+  /// requests on them. An open of a row beyond it fetches its page list and
+  /// page 1 in a row, which a download admitted just before the tap can hold
+  /// to 1.3 s (64f0bd6f).
+  static const maxRows = 20;
+
+  /// Times one visit's prefetch goes on after a shown page cancelled it.
+  static const maxCancels = 6;
+
   @override
-  void loaded(MangaKey key, {String? firstUnread}) =>
-      unawaited(_warm(key, firstUnread));
+  void loaded(
+    MangaKey key, {
+    String? firstUnread,
+    List<String> unreadRows = const [],
+  }) => unawaited(
+    _warm(key, firstUnread).then((_) => _warmRows(key, unreadRows)),
+  );
+
+  /// The page lists of the unread, undownloaded [rows] on screen, as
+  /// background work (the host paces it, a shown page cancels it), so
+  /// tapping one opens with only page 1 to fetch. Only on sources that
+  /// declare a limiter ([BackgroundPaced]).
+  Future<void> _warmRows(MangaKey key, List<String> rows) async {
+    if (rows.isEmpty) return;
+    final done = Completer<void>();
+    try {
+      final source = await findSource(splitMangaKey(key).$1);
+      if (source == null || source is! BackgroundPaced) return;
+      _rowsDone = done;
+      _rowsAt = _now();
+      var cancels = 0;
+      var fetched = 0;
+      // Downloaded rows cost nothing: they do not count against the cap.
+      for (final url in rows.take(maxRows * 3)) {
+        if (fetched >= maxRows) break;
+        final offline = await downloads()?.offlinePages(key, url);
+        if (offline != null && offline.isNotEmpty) continue;
+        // A shown page cancels background work: wait for it, go on.
+        while (!await cache.prefetch(source, url)) {
+          if (++cancels > maxCancels) return;
+          await Future<void>.delayed(cancelPause);
+        }
+        fetched++;
+      }
+    } on Object {
+      // Background work: the reader asks again when it opens.
+    } finally {
+      if (identical(_rowsDone, done)) _rowsDone = null;
+      done.complete();
+    }
+  }
 
   Future<void> _warm(MangaKey key, String? firstUnread) async {
     try {

@@ -38,6 +38,12 @@ class FakeExtensionRuntime implements ExtensionRuntime {
   Future<void> cancelBackground() => invoke('cancelBackground');
 
   @override
+  Future<void> cancelAhead() => invoke('cancelAhead');
+
+  @override
+  Future<void> touch() => invoke('touch');
+
+  @override
   Future<Uint8List> image(
     String sourceId, {
     required int index,

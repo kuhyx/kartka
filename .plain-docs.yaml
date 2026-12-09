@@ -13,7 +13,7 @@ terms:
     forms: [passphrase]
     means: The passphrase is a phrase that you pick to seal your synced secrets.
   download:
-    forms: [download, downloads]
+    forms: [download, downloads, downloaded]
     means: A download saves a file from the web to the phone.
   index:
     forms: [index, indexs]
@@ -33,6 +33,33 @@ terms:
   reader:
     forms: [reader, readers]
     means: The reader shows the pages of a manga.
+  chapter:
+    forms: [chapter, chapters]
+    means: A manga has chapters, and each chapter has pages.
+  fetch:
+    forms: [fetch, fetches]
+    means: A fetch asks a site for data on the net.
+  limiter:
+    forms: [limiter]
+    means: A limiter caps the calls that a site lets in each sec.
+  background:
+    forms: [background]
+    means: Background work runs while no screen waits for it.
+  unread:
+    forms: [unread]
+    means: You have not read an unread chapter.
+  extension:
+    forms: [extension, extensions]
+    means: An extension adds a site to the app.
+  limit:
+    forms: [limit, limits]
+    means: A limit caps the calls that a site takes.
+  open:
+    forms: [open, opens, opened]
+    means: To open a chapter is to show its first page.
+  pages:
+    forms: [pages]
+    means: Pages hold the images of a chapter.
 names:
   MangaDex: MangaDex is a site that hosts manga.
   Mangayomi: Mangayomi is an app that loads manga from add-on repos.
@@ -41,3 +68,7 @@ names:
   OAuth: OAuth lets the app sign in to your cloud files.
   APK: An APK file holds an app for Android.
   WM: The WM tool draws and moves each window on the desktop.
+  MangaFire: MangaFire hosts manga for you to read.
+  Keiyoushi: Keiyoushi makes extensions for the app.
+  OkHttp: OkHttp sends the web calls of the app.
+  Kotlin: Kotlin runs on Android phones.

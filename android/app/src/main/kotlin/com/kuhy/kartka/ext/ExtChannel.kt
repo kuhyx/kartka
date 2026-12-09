@@ -1,6 +1,9 @@
 package com.kuhy.kartka.ext
 
 import android.app.Application
+import eu.kanade.tachiyomi.network.AheadMark
+import eu.kanade.tachiyomi.network.BackgroundMark
+import eu.kanade.tachiyomi.network.Pace
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
@@ -12,16 +15,17 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * `kartka/ext`: Dart's door to the in-app extension runtime. Every call
@@ -35,16 +39,42 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
     private val exts = linkedMapOf<String, LoadedExt>()
     private val failed = linkedMapOf<String, String>()
     private val background = BackgroundCalls()
-    private val inFlight = hashMapOf<String, Deferred<SMangaUpdate>>()
+    private val ahead = BackgroundCalls()
+    private val updates = Flights<SMangaUpdate>(scope, reuseMs = UPDATE_REUSE_MS)
 
     init {
         channel.setMethodCallHandler { call, result ->
             // On the main thread, so it lands before the reader's next call.
             if (call.method == "cancelBackground") {
+                // The reader opens: downloads also stay out of the
+                // extension's own limiter for a moment (Pace).
+                Pace.touchAll()
                 result.success(background.cancelAll())
                 return@setMethodCallHandler
             }
-            val job = scope.launch(start = CoroutineStart.LAZY) {
+            if (call.method == "touch") {
+                Pace.touchAll()
+                result.success(null)
+                return@setMethodCallHandler
+            }
+            if (call.method == "cancelAhead") {
+                result.success(ahead.cancelAll())
+                return@setMethodCallHandler
+            }
+            val isBackground = call.argument<Boolean>("background") == true
+            // The mark reaches the rate limiter, which keeps a permit free
+            // for a shown page (RateWindow).
+            val isAhead = call.argument<Boolean>("ahead") == true
+            val tierMark = when {
+                isBackground -> BackgroundMark
+                isAhead -> AheadMark
+                else -> EmptyCoroutineContext
+            }
+            // A source call also carries its source's gate, for a limiter
+            // inside the extension (Pace).
+            val sourceId = (call.argument<Any>("id") as? String)?.toLongOrNull()
+            val context = if (sourceId == null) tierMark else tierMark + Pace.mark(sourceId, isBackground, isAhead)
+            val job = scope.launch(context, start = CoroutineStart.LAZY) {
                 val reply = try {
                     Result.success(handle(call))
                 } catch (e: Throwable) {
@@ -63,7 +93,8 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
                     )
                 }
             }
-            if (call.argument<Boolean>("background") == true) background.add(job)
+            if (isBackground) background.add(job)
+            if (isAhead && !isBackground) ahead.add(job)
             job.start()
         }
     }
@@ -115,7 +146,12 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
         "details" -> ExtMaps.manga(update(call).manga)
         "chapters" -> update(call).chapters.map(ExtMaps::chapter)
         "pages" -> {
-            val chapter = SChapter.create().apply { url = call.argument<String>("url")!! }
+            // The current MangaFire extension reads `chapter.name` in
+            // getPageList: an unset lateinit name failed every open.
+            val chapter = SChapter.create().apply {
+                url = call.argument<String>("url")!!
+                name = call.argument<String>("name") ?: ""
+            }
             source(call).getPageList(chapter).map(ExtMaps::pageRef)
         }
         "image" -> image(call)
@@ -131,27 +167,26 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
     private suspend fun update(call: MethodCall): SMangaUpdate {
         val source = source(call)
         val url = call.argument<String>("url")!!
-        val key = "${source.id}|$url"
-        val job = synchronized(inFlight) {
-            inFlight.getOrPut(key) {
-                scope.async {
-                    try {
-                        source.getMangaUpdate(
-                            SManga.create().apply {
-                                this.url = url
-                                title = call.argument<String>("title") ?: ""
-                            },
-                            emptyList(),
-                            fetchDetails = true,
-                            fetchChapters = true,
-                        )
-                    } finally {
-                        synchronized(inFlight) { inFlight.remove(key) }
-                    }
-                }
-            }
+        val ctx = currentCoroutineContext()
+        val rank = when {
+            ctx[BackgroundMark.Key] != null -> 2
+            ctx[AheadMark.Key] != null -> 1
+            else -> 0
         }
-        return job.await()
+        // The call runs in the scope, not here: hand it the marks.
+        val marks = listOfNotNull<CoroutineContext.Element>(ctx[Pace.Mark], ctx[BackgroundMark.Key], ctx[AheadMark.Key])
+            .fold<CoroutineContext.Element, CoroutineContext>(EmptyCoroutineContext) { all, one -> all + one }
+        return updates.join("${source.id}|$url", rank, marks) {
+            source.getMangaUpdate(
+                SManga.create().apply {
+                    this.url = url
+                    title = call.argument<String>("title") ?: ""
+                },
+                emptyList(),
+                fetchDetails = true,
+                fetchChapters = true,
+            )
+        }
     }
 
     /** Image bytes through the source's own client, so its interceptors run. */
@@ -165,4 +200,9 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
     }
 
     private object NotImplemented
+
+    private companion object {
+        /** A manga's list a look-ahead caller takes without asking the source again. */
+        const val UPDATE_REUSE_MS = 60_000L
+    }
 }

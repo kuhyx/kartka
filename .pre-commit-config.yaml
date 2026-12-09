@@ -77,7 +77,7 @@ repos:
         entry: scripts/check_shard_limits.sh
         language: system
         pass_filenames: false
-        files: ^(scripts/(test_shard|gate_static|gate_desktop)\.sh|scripts/test_shards\.txt|\.pre-commit-config\.yaml)$
+        files: ^(scripts/(test_shard|gate_static|gate_desktop|gate_android_unit)\.sh|scripts/test_shards\.txt|\.pre-commit-config\.yaml)$
 
       # The only pre-push hook: finish_auto.sh (or the manual steps below, via
       # `scripts/check_gate_stamp.sh step <id>`, one per call) stamps HEAD's
@@ -167,6 +167,13 @@ repos:
       - id: gate-desktop
         name: gate (desktop wrapper tests)
         entry: scripts/gate_desktop.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [manual]
+      - id: gate-android-unit
+        name: gate (Kotlin unit test, rate limiter)
+        entry: scripts/gate_android_unit.sh
         language: system
         pass_filenames: false
         always_run: true

@@ -1,12 +1,13 @@
 package eu.kanade.tachiyomi.network.interceptor
 
 import android.os.SystemClock
+import eu.kanade.tachiyomi.network.AheadMark
+import eu.kanade.tachiyomi.network.BackgroundMark
+import okhttp3.Call
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import java.io.IOException
-import java.util.ArrayDeque
-import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -23,16 +24,20 @@ fun OkHttpClient.Builder.rateLimit(
 fun OkHttpClient.Builder.rateLimit(permits: Int, period: Duration = 1.seconds) =
     addInterceptor(RateLimitInterceptor(null, permits, period))
 
+/**
+ * The extension's own limit (`rateLimit(permits, period)`), kept exactly, with
+ * one addition: a background call (a download) leaves one permit free for a
+ * shown page, see [RateWindow]. Foreground traffic is limited as before.
+ */
 @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 internal class RateLimitInterceptor(
     private val host: String?,
-    private val permits: Int,
+    permits: Int,
     period: Duration,
 ) : Interceptor {
 
-    private val requestQueue = ArrayDeque<Long>(permits)
-    private val rateLimitMillis = period.inWholeMilliseconds
-    private val fairLock = Semaphore(1, true)
+    private val window = RateWindow(permits, period.inWholeMilliseconds, clock = SystemClock::elapsedRealtime)
+    private val lock = Object()
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val call = chain.call()
@@ -44,54 +49,45 @@ internal class RateLimitInterceptor(
             else -> return chain.proceed(request)
         }
 
-        try {
-            fairLock.acquire()
-        } catch (e: InterruptedException) {
-            throw IOException(e)
-        }
-
-        val requestQueue = this.requestQueue
-        val timestamp: Long
-
-        try {
-            synchronized(requestQueue) {
-                while (requestQueue.size >= permits) { // queue is full, remove expired entries
-                    val periodStart = SystemClock.elapsedRealtime() - rateLimitMillis
-                    var hasRemovedExpired = false
-                    while (!requestQueue.isEmpty() && requestQueue.first <= periodStart) {
-                        requestQueue.removeFirst()
-                        hasRemovedExpired = true
-                    }
-                    if (call.isCanceled()) {
-                        throw IOException("Canceled")
-                    } else if (hasRemovedExpired) {
-                        break
-                    } else {
-                        try { // wait for the first entry to expire, or notified by cached response
-                            (requestQueue as Object).wait(requestQueue.first - periodStart)
-                        } catch (_: InterruptedException) {
-                            continue
-                        }
-                    }
-                }
-
-                // add request to queue
-                timestamp = SystemClock.elapsedRealtime()
-                requestQueue.addLast(timestamp)
-            }
-        } finally {
-            fairLock.release()
-        }
+        val background = BackgroundMark.isBackground(call)
+        val tier = if (background) Tier.Background else if (AheadMark.isAhead(call)) Tier.Ahead else Tier.Shown
+        val timestamp = admit(call, tier)
 
         val response = chain.proceed(request)
         if (response.networkResponse == null) { // response is cached, remove it from queue
-            synchronized(requestQueue) {
-                if (requestQueue.isEmpty() || timestamp < requestQueue.first) return@synchronized
-                requestQueue.removeFirstOccurrence(timestamp)
-                (requestQueue as Object).notifyAll()
+            synchronized(lock) {
+                window.refund(timestamp)
+                lock.notifyAll()
             }
         }
 
         return response
+    }
+
+    /** Blocks until the window admits the call; returns its stamp. */
+    private fun admit(call: Call, tier: Tier): Long = synchronized(lock) {
+        if (tier == Tier.Shown) window.foregroundWait()
+        try {
+            var wait = window.tryAdmit(tier)
+            while (wait > 0) {
+                if (call.isCanceled()) throw IOException("Canceled")
+                try {
+                    // Short, so a cancelled call leaves the queue promptly.
+                    lock.wait(minOf(wait, MAX_WAIT_MS))
+                } catch (e: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    throw IOException("Canceled", e)
+                }
+                wait = window.tryAdmit(tier)
+            }
+            window.lastStamp
+        } finally {
+            if (tier == Tier.Shown) window.foregroundDone()
+            lock.notifyAll()
+        }
+    }
+
+    private companion object {
+        const val MAX_WAIT_MS = 100L
     }
 }

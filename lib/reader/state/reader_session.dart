@@ -5,6 +5,7 @@ import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/redact.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/reader/data/page_list_cache.dart';
 import 'package:kartka/reader/data/page_source.dart';
 import 'package:kartka/reader/data/reader_settings.dart';
@@ -237,7 +238,7 @@ class ReaderSession extends ChangeNotifier {
       s.recorder.dispose();
     }
     _cache?.clear();
-    deps.shownPages?.releaseAll(this);
+    deps.shownPages?.leave(this);
     super.dispose();
   }
 }

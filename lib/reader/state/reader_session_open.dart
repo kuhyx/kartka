@@ -154,7 +154,9 @@ extension _Open on ReaderSession {
   Future<List<ChapterInfo>> _chapterList(Future<MangaSource?> found) async {
     try {
       final source = await found;
-      if (source != null) return await source.chapters(mangaUrl);
+      if (source != null) {
+        return await runAsAhead(() => source.chapters(mangaUrl));
+      }
     } on Object {
       // Offline: fall back to what downloads knows.
     }

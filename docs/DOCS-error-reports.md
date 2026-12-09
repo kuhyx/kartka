@@ -148,6 +148,34 @@ open is reported as `open to page 1 waited on <image or list step>`.
 `tools/agent/flows/f4_reader_sweep.sh` opens the newest chapters on
 Updates headless and fails on any open over 1 s.
 
+Kartka now holds back its downloads.
+This note beats the old line that says it does not.
+
+`RateWindow` lets a download in only when a slot is free.
+It keeps one slot free for a shown page.
+It also waits 2 windows after a shown page asks for a call.
+A shown page's calls skip the download entries.
+One free slot gave the tap no room.
+A row with no kept page list needs 2 calls in a row.
+A download took the last slot just before the tap.
+The next call then took 1.2-1.8 sec.
+
+The manga screen also loads the page lists of unread chapters.
+It does this before you tap a row.
+`PageWarmSlot` runs this work as background work for 20 rows at most.
+It keeps each list for 10 min.
+A shown page stops it for 3 sec, up to 6 times.
+The cap does not count rows that you downloaded.
+A tapped row then loads only page 1.
+Downloads give this work up to 40 sec.
+Without that wait, 3 downloads got to row 9 of 20 in 40 sec.
+Rows 805-803 then took 1.1-1.6 sec to load with no list kept.
+
+Two taps in a row took 1.4-1.6 sec, with 1.5 sec between them.
+The left chapter's images and list held the limiter before page 1.
+The code now marks them `Tier.Ahead` (`runAsAhead`).
+A shown page goes before them and skips their entries.
+
 - A wait of 1 s or less writes nothing. A longer one writes an entry at its
   end: `kind` `perf.slow`, `route` (the pattern on top when it began),
   `operation`, `durationMs`, `waitId`. One still going after 5 s writes at

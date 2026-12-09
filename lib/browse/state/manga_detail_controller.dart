@@ -11,6 +11,7 @@ import 'package:kartka/browse/state/source_wait.dart';
 import 'package:kartka/browse/state/stored_detail.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 
 export 'package:kartka/browse/state/source_wait.dart' show SourceUnavailable;
 
@@ -118,8 +119,14 @@ class MangaDetailController extends ChangeNotifier {
       (pending, list) = (ahead.details, ahead.chapters);
     } else {
       final source = await waitForSource(_deps.sources, sourceId, sourceWait);
-      list = _deps.chapters.load(key, refresh: true)..ignore();
-      pending = source.details(mangaUrl);
+      // A list the screen already shows is refreshed behind a tapped row's
+      // calls: its paged requests (five on MangaFire) fill the source's
+      // limiter for seconds, and a row tapped meanwhile waited behind them
+      // (4737fcec).
+      final shown = await _deps.chapters.stored(key) != null;
+      T pace<T>(T Function() body) => shown ? runAsAhead(body) : body();
+      list = pace(() => _deps.chapters.load(key, refresh: true))..ignore();
+      pending = pace(() => source.details(mangaUrl));
     }
     unawaited(list.then(_early, onError: (Object _) {}));
     final d = await pending;

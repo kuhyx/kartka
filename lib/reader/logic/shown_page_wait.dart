@@ -12,6 +12,7 @@ class ShownPageWait implements ShownPageGate {
     this.maxHold = const Duration(seconds: 3),
     this.now = DateTime.now,
     this.onStart,
+    this.onLeave,
   });
 
   /// How long after a shown page started [idle] still waits for it: a page
@@ -25,6 +26,10 @@ class ShownPageWait implements ShownPageGate {
   /// Told each time a new shown page starts loading (a rebuild of the same
   /// page is not new): the app cancels background calls then (64f0bd6f).
   final void Function()? onStart;
+
+  /// Told when a reader is left: the app cancels its look-ahead calls, which
+  /// would hold the source's rate limit against the next open.
+  final void Function()? onLeave;
 
   final _holds =
       <Object, ({Object owner, Future<Object?> bytes, DateTime at})>{};
@@ -58,6 +63,12 @@ class ShownPageWait implements ShownPageGate {
       for (final e in _holds.entries)
         if (identical(e.value.owner, owner)) e.key,
     ].forEach(_release);
+  }
+
+  /// [owner] (a reader) was left: drops its holds and tells [onLeave].
+  void leave(Object owner) {
+    releaseAll(owner);
+    onLeave?.call();
   }
 
   void _release(Object token) {

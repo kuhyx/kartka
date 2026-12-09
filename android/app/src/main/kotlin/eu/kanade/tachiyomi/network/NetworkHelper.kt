@@ -16,6 +16,7 @@ class NetworkHelper(context: Context) {
     val cookieJar = AndroidCookieJar()
 
     val client: OkHttpClient by lazy {
+        Pace.init(context)
         OkHttpClient.Builder()
             .cookieJar(cookieJar)
             .connectTimeout(30.seconds)
@@ -29,6 +30,10 @@ class NetworkHelper(context: Context) {
             // Keiyoushi's lib refuses a client with BrotliInterceptor and
             // needs one named CloudflareInterceptor (Mihon's layout).
             .addInterceptor(CloudflareInterceptor())
+            // Holds downloads back in front of a limiter the extension
+            // brings itself, so a shown page finds a permit free (Pace).
+            .addInterceptor(Pace.interceptor)
+            .eventListenerFactory(Pace.factory)
             .build()
     }
 
