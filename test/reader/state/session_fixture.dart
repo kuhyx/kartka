@@ -36,6 +36,9 @@ class SessionFixture {
   final MemoryBlobStore diagnosticsStore = MemoryBlobStore();
   late final DiagnosticsLog diagnostics = DiagnosticsLog(diagnosticsStore);
 
+  /// When set, every page image load waits for it first (a limiter sandbox).
+  Future<void> Function()? imageWait;
+
   /// The clock the session reads; tests advance it to make a step slow.
   DateTime clock = DateTime.utc(2026, 10, 24);
 
@@ -80,6 +83,7 @@ class SessionFixture {
         prefs: prefs,
         loadImage: (p) async {
           fetched.add(p.imageUrl);
+          await imageWait?.call();
           await imageGates[p.imageUrl]?.future;
           if (imageError case final e?) throw e;
           return Uint8List(1);

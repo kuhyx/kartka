@@ -14,6 +14,7 @@ class ShownPageWait implements ShownPageGate {
     this.onStart,
     this.onLeave,
     this.onHold,
+    this.sharedLimit,
   });
 
   /// How long after a shown page started [idle] still waits for it: a page
@@ -36,6 +37,12 @@ class ShownPageWait implements ShownPageGate {
   /// load, so the page does not queue behind thumbnails on the source's
   /// rate limiter (reader.open `open to page 1 waited on image`, 8b66d994).
   final void Function(Future<Object?> bytes)? onHold;
+
+  /// Whether other loads (queued covers) are on the source's rate limiter
+  /// now. An open that began so waits for the limiter's window to clear,
+  /// which kartka cannot shorten: the open probe stays quiet about it
+  /// (reader.open `open to page 1 waited on pages`, d4a6f1c5).
+  final bool Function()? sharedLimit;
 
   final _holds =
       <Object, ({Object owner, Future<Object?> bytes, DateTime at})>{};

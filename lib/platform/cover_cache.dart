@@ -66,6 +66,10 @@ class CoverCache {
   int _yields = 0;
   Timer? _grace; // Running: covers stay held ([releaseGrace]).
 
+  /// Whether any cover is loading or waiting for a slot: it shares its
+  /// source's rate limiter with a page fetched now (d4a6f1c5).
+  bool get loading => _running.values.any((n) => n > 0) || _waiting.isNotEmpty;
+
   bool get _held => _yields > 0 || _grace != null;
 
   /// Holds back cover loads that have not started while [work] (a browse

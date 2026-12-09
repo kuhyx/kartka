@@ -22,6 +22,10 @@ extension _Open on ReaderSession {
       stepStart = deps.now();
     }
 
+    // Read before this open holds the covers back: covers on the source's
+    // limiter ahead of it hold its page list and page 1 for the window's
+    // second, which the probe cannot blame on the open (d4a6f1c5).
+    final shared = deps.shownPages?.sharedLimit?.call() ?? false;
     // Beside the page list: before it, two synced-kv reads took 0.33 s of
     // every open on the web build (971debc8).
     final prefs = (deps.prefs.settings(), deps.prefs.modeFor(key)).wait;
@@ -93,7 +97,8 @@ extension _Open on ReaderSession {
     // took >= 1 s.
     final total = deps.now().difference(openStart);
     final listSlow = total >= const Duration(seconds: 1);
-    if (listSlow && slowestStep.isNotEmpty) _openSlow(slowestStep);
+    if (listSlow && slowestStep.isNotEmpty)
+      _openSlow(slowestStep, shared: shared);
     _prefetch();
     // The shown page and the look-aheads it fetches next, at most 2.
     final ahead = settings.prefetchAhead < 2 ? settings.prefetchAhead : 2;
@@ -115,7 +120,7 @@ extension _Open on ReaderSession {
         if (listSlow || image >= const Duration(seconds: 1)) return;
         if (total + image < const Duration(seconds: 1)) return;
         final step = image > slowestDuration ? 'image' : slowestStep;
-        _openSlow(step, what: 'open to page 1');
+        _openSlow(step, what: 'open to page 1', shared: shared);
       }, onError: (Object _) => firstPage.complete()).ignore();
     }
     // Until the list is in, the next chapter is not known: "loading".
@@ -131,10 +136,17 @@ extension _Open on ReaderSession {
   /// up to page 1's bytes) took 1 s or more, mostly on [step]. One text
   /// per kind, step and source keeps it to one board ticket each; the
   /// two kinds never share one (`open waited on pages` is 64f0bd6f).
-  void _openSlow(String step, {String what = 'open'}) => _logOpen(
-    ReaderLoadException('ReaderProbe: $sourceId $what waited on $step'),
-    StackTrace.current,
-  );
+  ///
+  /// [shared]: covers were on the source's limiter when the open began, so
+  /// a wait on its page list or page 1 is the limiter's window, not the
+  /// open's: nothing is reported (d4a6f1c5).
+  void _openSlow(String step, {required bool shared, String what = 'open'}) {
+    if (shared && (step == 'pages' || step == 'image')) return;
+    _logOpen(
+      ReaderLoadException('ReaderProbe: $sourceId $what waited on $step'),
+      StackTrace.current,
+    );
+  }
 
   /// The list arrived after the first page showed: every loaded chapter
   /// gets its neighbours, a chapter loaded from the stored list that is no

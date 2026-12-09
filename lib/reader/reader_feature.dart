@@ -39,6 +39,7 @@ KartkaFeature readerFeature(KartkaEnv env, {ReaderSystem? system}) {
     onLeave: () => unawaited(env.platform.extensions?.cancelAhead()),
     // Queued covers share the source's rate limiter with the page (8b66d994).
     onHold: (bytes) => env.registry.maybe<CoverCache>()?.yieldTo(bytes),
+    sharedLimit: () => env.registry.maybe<CoverCache>()?.loading ?? false,
   );
   return KartkaFeature(
     id: 'reader',
