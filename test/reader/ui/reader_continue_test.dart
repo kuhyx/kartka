@@ -68,7 +68,14 @@ void main() {
     expect(h.progress.markedRead, ['/c/2']);
     source.gate.complete(fakePages('/c/3', 2));
     await h.settle(tester);
-    expect(find.byType(ChapterTransition), findsNothing);
+    // The wait is over: no transition off chapter 2 is left. Chapter 3's own
+    // end (2 pages: a webtoon list builds it at once) is not the wait.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is ChapterTransition && w.currentName == 'Ch. 2',
+      ),
+      findsNothing,
+    );
     expect(find.widgetWithText(SnackBar, 'Ch. 3'), findsOneWidget);
     expect(h.loaded, contains('https://img.test/c/3/0.png'));
     expect(h.opened, isEmpty);

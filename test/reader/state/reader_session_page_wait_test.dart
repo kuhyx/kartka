@@ -107,6 +107,33 @@ void main() {
     expect(await probes(), [contains('waited on advance from img.test')]);
   });
 
+  test('a loaded next chapter has its first page fetched ahead', () async {
+    final s = f.make(source: _threeChapters());
+    await s.open();
+    await s.image(0);
+    // Page 2 of 5: the look-ahead window stops short of the next chapter.
+    s.onItem(s.strip.itemForPage(1));
+    await pumpEventQueue();
+    expect(s.segments, hasLength(2));
+    expect(f.fetched, contains('https://img.test/c/3/0.png'));
+    // Its fetch began long before the swipe: no wait to name `advance`.
+    f.clock = f.clock.add(const Duration(seconds: 3));
+    s.onItem(s.strip.itemForPage(0, segment: 1));
+    await s.image(5);
+    await pumpEventQueue();
+    expect(await probes(), isEmpty);
+  });
+
+  test('look-ahead off: the next chapter page is not fetched early', () async {
+    await f.prefs.saveSettings(const ReaderSettings(prefetchAhead: 0));
+    final s = f.make(source: _threeChapters());
+    await s.open();
+    await s.image(0);
+    s.onItem(s.strip.itemForPage(4));
+    await pumpEventQueue();
+    expect(f.fetched, isNot(contains('https://img.test/c/3/0.png')));
+  });
+
   test('joining a page the details screen warmed names warm', () async {
     final gate = f.imageGates['https://img.test/c/2/0.png'] = Completer();
     final began = f.clock.subtract(const Duration(milliseconds: 50));

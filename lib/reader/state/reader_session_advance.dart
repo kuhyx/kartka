@@ -105,12 +105,30 @@ extension _Advance on ReaderSession {
     if (total == 0) return;
     final current = strip.offsetOf(segment) + page;
     final ahead = settings.prefetchAhead;
+    // A loaded next chapter's first page is fetched too, last in the queue:
+    // its fetch started only at the swipe when the window stopped short of
+    // it, and a slow source kept the spinner up (reader.pagewait `waited on
+    // advance`, 9ae5285d). Not with the look-ahead off.
+    final nextFirst = segment + 1 < segments.length
+        ? strip.offsetOf(segment + 1)
+        : null;
+    final first = ahead > 0 && nextFirst != null && nextFirst > current
+        ? nextFirst
+        : null;
+    final window = prefetchIndices(
+      current: current,
+      total: total,
+      ahead: ahead,
+    );
     _cache
-      ?..focus(
-        current,
-        prefetchIndices(current: current, total: total, ahead: ahead),
-      )
-      ..retain(retainWindow(current: current, total: total, ahead: ahead));
+      ?..focus(current, [
+        ...window,
+        if (first != null && !window.contains(first)) first,
+      ])
+      ..retain({
+        ...retainWindow(current: current, total: total, ahead: ahead),
+        if (first != null) first,
+      });
     _holdShown(current);
   }
 
