@@ -12,7 +12,13 @@ embedder, which manages ~20 fps at 4K.
 ## Commands
 
 - run: `./run.sh` (desktop; `./run.sh android` builds, `adb install -r`s and launches)
-- test: `fvm flutter test --reporter=compact`
+- test: `scripts/test_all.sh` (whole suite as the 8 shards, 3 at a time: ~58 s wall, every
+  `flutter test` hold < 25 s; one bare `fvm flutter test` is 117 s, its tool process is
+  single-core bound, and holds a build slot over 60 s: don't run it).
+  Inside `capped.sh` (60 s, 2-4G, 10-20 % CPU) the suite does not fit one call, so a bare
+  `scripts/test_all.sh` is resumable: each call runs the next 1-2 shards, keeps a cursor in
+  `build/test_all.cursor`, exits 0 while green and prints `suite complete` after the last
+  (6 calls of 26-48 s measured at 2G / 10 %)
 - test-changed: `scripts/test_changed.sh`
 - lint: n/a: dropped (kuhy, 2026-11-27)
 - coverage: n/a: dropped (kuhy, 2026-11-27)

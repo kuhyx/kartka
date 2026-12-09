@@ -42,4 +42,4 @@ if [[ $full -eq 0 ]] && ! printf '%s\n' "${CHANGED[@]}" | grep -v '^desktop/' | 
     echo "no dart changes: nothing to test"; exit 0
 fi
 echo "no mapped tests: running full suite"
-fvm flutter test --reporter=compact
+exec scripts/test_all.sh
