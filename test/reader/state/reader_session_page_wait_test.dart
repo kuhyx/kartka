@@ -207,6 +207,25 @@ void main() {
     },
   );
 
+  test(
+    'a shown page that failed is fetched again ahead of the look-aheads',
+    () async {
+      f.failOnce.add('https://img.test/c/2/0.png');
+      final gate = f.imageGates['https://img.test/c/2/1.png'] = Completer();
+      final s = f.make();
+      await s.open();
+      await pumpEventQueue();
+      // Page 0 failed; page 1's look-ahead is out. The retry must not wait
+      // for it (reader.pagewait `queue`, 4991bfc8).
+      final retried = s.image(0);
+      f.clock = f.clock.add(const Duration(seconds: 2));
+      await retried.timeout(const Duration(seconds: 1));
+      gate.complete();
+      await pumpEventQueue();
+      expect(await probes(), [isNot(contains('waited on queue'))]);
+    },
+  );
+
   test('the shown page holds the gate until it arrives', () async {
     final gate = f.imageGates['https://img.test/c/2/0.png'] = Completer();
     final shown = ShownPageWait();

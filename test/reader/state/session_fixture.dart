@@ -38,6 +38,9 @@ class SessionFixture {
   /// When set, every page image load throws it.
   Error? imageError;
 
+  /// Page images (by URL) whose next load throws, once.
+  final Set<String> failOnce = {};
+
   /// Page images (by URL) that load only once their completer completes.
   final Map<String, Completer<void>> imageGates = {};
   ReaderPrefs prefs = ReaderPrefs(MemoryKeyValueStore());
@@ -98,6 +101,7 @@ class SessionFixture {
           await imageWait?.call();
           await imageGates[p.imageUrl]?.future;
           if (imageError case final e?) throw e;
+          if (failOnce.remove(p.imageUrl)) throw StateError('once');
           return Uint8List(1);
         },
         now: () => clock,

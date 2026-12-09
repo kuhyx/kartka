@@ -10,8 +10,12 @@ extension _Wait on ReaderSession {
 
   /// The bytes of the page at [flat], in the queue's turn; see `image`.
   Future<Uint8List> _image(int flat) {
-    final bytes = _cache!.waitFor(flat);
-    if (flat == strip.offsetOf(segment) + page) {
+    final isShown = flat == strip.offsetOf(segment) + page;
+    // The shown page is fetched at once, never queued: a failed one (its
+    // entry evicted) asked again waited behind every look-ahead of the
+    // queue (reader.pagewait `waited on queue`, 4991bfc8).
+    final bytes = isShown ? _cache!.get(flat) : _cache!.waitFor(flat);
+    if (isShown) {
       // The open's first shown page, or the first page past a chapter edge.
       final edge = _landing
           ? 'open'
