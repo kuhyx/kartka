@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/http_client.dart';
+import 'package:kartka/sources/suwayomi/search_slots.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_exceptions.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_queries.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_settings.dart';
@@ -19,6 +22,8 @@ class SuwayomiClient {
     required this.http,
     required this.settings,
     this.retryDelay = const Duration(seconds: 1),
+    this.quietHold = const Duration(seconds: 2),
+    this.heavyCalls = 3,
   });
 
   /// The app's only HTTP client.
@@ -29,6 +34,28 @@ class SuwayomiClient {
 
   /// Wait before the one retry of a [_retryable] failure.
   final Duration retryDelay;
+
+  /// Longest a [runAsQuiet] call waits for the other calls to finish.
+  final Duration quietHold;
+
+  /// Calls that may be in flight at once, [_light] ones apart.
+  ///
+  /// On the web the app's calls and the grid's covers share the browser's
+  /// six connections to the wrapper. A tapped manga's refreshes (a site
+  /// request each, 1-3 s) beside a browse page and a library check held
+  /// them all, and its stored chapters waited for a free one: 0.7-2 s
+  /// for a 7 ms read (details.refresh).
+  final int heavyCalls;
+
+  /// Operations of one database read: they never wait for a free slot.
+  static const _light = {'KartkaStoredChapters', 'KartkaMangaId'};
+
+  late final _heavySlots = SearchSlots(heavyCalls);
+
+  /// Calls in flight that are not quiet.
+  var _busy = 0;
+  Completer<void>? _idle;
+  final _quietSlot = SearchSlots(1);
 
   static final _operationName = RegExp(r'^\w+ (\w+)');
 
@@ -47,10 +74,40 @@ class SuwayomiClient {
   /// Runs [document] with [variables] and returns its `data` object. A
   /// [_retryable] failure is retried once after [retryDelay] (not for an
   /// operation that changes the server).
+  ///
+  /// A [runAsQuiet] call goes alone and waits for the others first.
   Future<Map<String, Object?>> run(
     String document, [
     Map<String, Object?> variables = const {},
   ]) async {
+    if (isQuietCall) {
+      return await _quietSlot.run(() async {
+        if (_busy > 0) {
+          await (_idle ??= Completer<void>()).future.timeout(
+            quietHold,
+            onTimeout: () {},
+          );
+        }
+        return await _heavySlots.run(() => _retrying(document, variables));
+      });
+    }
+    _busy++;
+    try {
+      final op = _operationName.firstMatch(document)?.group(1);
+      if (_light.contains(op)) return await _retrying(document, variables);
+      return await _heavySlots.run(() => _retrying(document, variables));
+    } finally {
+      if (--_busy == 0) {
+        _idle?.complete();
+        _idle = null;
+      }
+    }
+  }
+
+  Future<Map<String, Object?>> _retrying(
+    String document,
+    Map<String, Object?> variables,
+  ) async {
     try {
       return await _run(document, variables);
     } on Object catch (e) {

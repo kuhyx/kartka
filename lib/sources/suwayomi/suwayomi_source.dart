@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/content_type.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/stored_chapters.dart';
 import 'package:kartka/sources/suwayomi/legacy_urls.dart';
 import 'package:kartka/sources/suwayomi/search_slots.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_client.dart';
@@ -24,7 +25,8 @@ typedef TitleLookup = Future<String?> Function(MangaKey key);
 /// older extension wrote ([LegacyUrls]) are mapped to the server's, and a
 /// legacy manga's chapters are listed under their legacy URLs. Content
 /// types are narrowed by the source's own filters ([SuwayomiTypeFilter]).
-class SuwayomiSource implements MangaSource, ContentTypeFilterable {
+class SuwayomiSource
+    implements MangaSource, ContentTypeFilterable, StoredChapters {
   /// Creates the source.
   new({
     required this.info,
@@ -113,11 +115,27 @@ class SuwayomiSource implements MangaSource, ContentTypeFilterable {
       'id': await _mangaId(mangaUrl),
     });
     final payload = data['fetchMangaAndChapters']! as Map<String, Object?>;
-    final rows = _maps(payload['chapters'])
-      ..sort(
-        (a, b) =>
-            (b['sourceOrder']! as int).compareTo(a['sourceOrder']! as int),
-      );
+    return _chaptersFrom(mangaUrl, _maps(payload['chapters']));
+  }
+
+  /// What the server holds already: a database read, where [chapters]
+  /// makes the server ask the site (5 paged requests on MangaFire, 4-15 s).
+  @override
+  Future<List<ChapterInfo>> storedChapters(String mangaUrl) async {
+    final data = await client.run(SuwayomiQueries.storedChapters, {
+      'id': await _mangaId(mangaUrl),
+    });
+    final nodes = (data['chapters']! as Map<String, Object?>)['nodes'];
+    return _chaptersFrom(mangaUrl, _maps(nodes));
+  }
+
+  List<ChapterInfo> _chaptersFrom(
+    String mangaUrl,
+    List<Map<String, Object?>> rows,
+  ) {
+    rows.sort(
+      (a, b) => (b['sourceOrder']! as int).compareTo(a['sourceOrder']! as int),
+    );
     final legacy = _serverUrl(mangaUrl) == mangaUrl ? null : _legacy;
     final shown = [
       for (final row in rows)

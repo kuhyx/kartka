@@ -57,6 +57,12 @@ abstract final class SuwayomiQueries {
       r'{id: $id, fetchManga: false, fetchChapters: true}) { chapters '
       '{ id url name chapterNumber uploadDate scanlator sourceOrder } } }';
 
+  /// One manga's chapters as the server holds them; no site request.
+  static const storedChapters =
+      r'query KartkaStoredChapters($id: Int!) { chapters(condition: '
+      r'{mangaId: $id}) { nodes '
+      '{ id url name chapterNumber uploadDate scanlator sourceOrder } } }';
+
   /// Server-side ids of every chapter with `url` (any source).
   static const chapterId =
       r'query KartkaChapterId($url: String!) { chapters(condition: '

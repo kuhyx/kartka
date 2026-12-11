@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:kartka/browse/browse_scope.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/source/stored_chapters.dart';
 
 /// A manga's details and chapter list, fetched ahead of its detail screen,
 /// plus the tile it was started from (its title and cover show at once).
 class PrefetchedDetail {
   /// Creates the entry; [details] and [chapters] are already running.
-  const new(this.tile, this.details, this.chapters, this.at);
+  const new(this.tile, this.details, this.chapters, this.at, [this.stored]);
 
   /// The tile hovered or pressed.
   final MangaSummary tile;
@@ -20,6 +21,11 @@ class PrefetchedDetail {
 
   /// When the fetches started.
   final DateTime at;
+
+  /// What the source already holds of the list (a Suwayomi server's
+  /// database), read beside the refresh; null for a source that holds none.
+  /// Never fails.
+  final Future<List<ChapterInfo>>? stored;
 }
 
 /// Starts a manga's detail fetches when its tile is hovered or pressed, so
@@ -56,7 +62,17 @@ class DetailPrefetch {
     // calls: they wait behind the fetch, not it behind them (details.chapters
     // took 5.3 s on MangaFire; 89e1ec6e did the same for browse pages).
     deps.coversYieldTo?.call(chapters);
-    _entries[key] = PrefetchedDetail(manga, details, chapters, _clock());
+    _entries[key] = PrefetchedDetail(
+      manga,
+      details,
+      chapters,
+      _clock(),
+      source is StoredChapters
+          ? (source as StoredChapters)
+                .storedChapters(manga.url)
+                .catchError((Object _) => const <ChapterInfo>[])
+          : null,
+    );
     while (_entries.length > limit) {
       _entries.remove(_entries.keys.first);
     }

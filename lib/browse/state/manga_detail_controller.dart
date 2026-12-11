@@ -10,6 +10,7 @@ import 'package:kartka/browse/state/refresh_outcome.dart';
 import 'package:kartka/browse/state/source_wait.dart';
 import 'package:kartka/browse/state/stored_detail.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/source/stored_chapters.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/platform/extension_runtime.dart';
 
@@ -115,8 +116,11 @@ class MangaDetailController extends ChangeNotifier {
   ) async {
     final Future<MangaDetails> pending;
     final Future<List<ChapterInfo>> list;
+    Future<List<ChapterInfo>>? held; // What the source holds already.
     if (ahead != null) {
       (pending, list) = (ahead.details, ahead.chapters);
+      held = ahead.stored;
+      if (held != null) unawaited(held.then(_early));
     } else {
       final source = await waitForSource(_deps.sources, sourceId, sourceWait);
       // A list the screen already shows is refreshed behind a tapped row's
@@ -130,6 +134,15 @@ class MangaDetailController extends ChangeNotifier {
       // the source's rate limiter; a background refresh does not.
       if (!shown) _deps.coversYieldTo?.call(list);
       pending = pace(() => source.details(mangaUrl));
+      // A source that holds chapters already (a Suwayomi server's database)
+      // lists them at once: the reader taps one while the full refresh runs.
+      // The refresh took 4-15 s on MangaFire; its list replaces this one.
+      if (!shown && source is StoredChapters) {
+        held = (source as StoredChapters)
+            .storedChapters(mangaUrl)
+            .catchError((Object _) => const <ChapterInfo>[]);
+        unawaited(held.then(_early));
+      }
     }
     unawaited(list.then(_early, onError: (Object _) {}));
     final d = await pending;
@@ -138,6 +151,8 @@ class MangaDetailController extends ChangeNotifier {
       listPending = true;
       _notify();
     }
+    // Held rows that landed before the details had nothing to show on.
+    if (held != null) unawaited(held.then(_early));
     return (d, await list);
   }
 

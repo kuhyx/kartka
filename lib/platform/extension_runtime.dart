@@ -58,6 +58,19 @@ T runAsBackground<T>(T Function() body) =>
 /// Whether the current code runs inside [runAsBackground].
 bool get isBackgroundCall => Zone.current[_background] == true;
 
+final _quiet = Object();
+
+/// Runs [body] as quiet work (the auto migration's title searches): a
+/// Suwayomi call made inside goes one at a time, and only while no other
+/// call is in flight (for a moment at most). Beside a tapped manga's
+/// calls they filled the browser's six connections to the wrapper, and
+/// its stored chapters waited behind them 1-3 s (details.refresh).
+T runAsQuiet<T>(T Function() body) =>
+    runZoned(body, zoneValues: {_quiet: true});
+
+/// Whether the current code runs inside [runAsQuiet].
+bool get isQuietCall => Zone.current[_quiet] == true;
+
 final _ahead = Object();
 
 /// Runs [body] as the reader's look-ahead (later pages, the chapter list,

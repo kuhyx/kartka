@@ -19,6 +19,7 @@ import 'package:kartka/migration/migration_backup.dart';
 import 'package:kartka/migration/migration_deps.dart';
 import 'package:kartka/migration/migrator.dart';
 import 'package:kartka/migration/walk/walk_inputs.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/key_value_store.dart';
 
 export 'package:kartka/migration/auto/auto_misses.dart';
@@ -209,13 +210,15 @@ class AutoMigrator implements LibraryStartTask {
         final progress = await firstValue(d.progress.watch(e.key));
         final facts = await stored?.call(e.key);
         final known = await lookupFacts(lookup?.call(), e.title);
-        final found = await finder.find(
-          e,
-          own: installed[e.sourceId],
-          readChapter: progress?.chapterNumber,
-          storedDetails: facts?.details,
-          storedChapters: facts?.chapters,
-          known: known,
+        final found = await runAsQuiet(
+          () => finder.find(
+            e,
+            own: installed[e.sourceId],
+            readChapter: progress?.chapterNumber,
+            storedDetails: facts?.details,
+            storedChapters: facts?.chapters,
+            known: known,
+          ),
         );
         switch (pickTarget(found)) {
           case AutoMiss(:final cause, :final detail):
