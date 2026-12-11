@@ -63,7 +63,7 @@ dependencies:
   # test/platform/import_boundaries_test.dart); sources go through KartkaHttp.
   http: 1.6.0
   # IndexedDB on web (KeyValueStore); the in-memory backend keeps tests fast.
-  idb_shim: 2.11.4
+  idb_shim: 2.11.4+1
   # Shared kuhy credit logo: tap opens a "Created by kuhy" panel.
   kuhy_credit:
     git:

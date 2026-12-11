@@ -17,7 +17,7 @@ The Polish word Kartka means a page.
 ```
 
 The app needs `fvm`.
-The `.fvmrc` file pins Flutter 3.50.2.
+The `.fvmrc` file pins Flutter 3.50.3.
 If `fvm` or Flutter is not there, `run.sh` installs both.
 The app also needs a browser of the Chrome kind.
 If you set `KARTKA_BROWSER`, the app skips the search and takes that browser.

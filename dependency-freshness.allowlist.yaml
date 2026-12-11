@@ -43,3 +43,11 @@ exceptions:
     reason: >-
       sync_settings_ui v0.8.6 pins file_picker_platform_interface 4.3.0; same blocker chain as file_picker.
     blocked_by: transitive:sync_settings_ui@0.8.6
+  - ecosystem: pub
+    package: http
+    pinned: "1.6.0"
+    latest_known: "1.7.0"
+    reason: >-
+      crdt_sync_flutter v0.10.0 (newest tag) depends on http 1.6.0 exactly, so
+      pub cannot resolve http 1.7.0 until crdt_sync_flutter is released against it.
+    blocked_by: transitive:crdt_sync_flutter@0.10.0
