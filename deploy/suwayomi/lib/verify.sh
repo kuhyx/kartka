@@ -57,6 +57,10 @@ cef_state() {
 		echo "failed (journalctl --user -u ${UNIT_NAME} | grep -i cef)"
 	elif pgrep -u "${USER}" -f "${DATA_DIR}/bin/kcef/jcef_helper" >/dev/null; then
 		echo running
+	elif grep -q 'CEFManager -- CEF will start once a webview needs it' <<<"${log}"; then
+		# v2.4.2512 starts CEF on the first WebView call, not at boot; the
+		# AllManga page-list probe below is what proves it starts.
+		echo running
 	elif grep -q 'CEFManager -- Downloading' <<<"${log}"; then
 		echo "downloading the CEF bundle; rerun --verify-only in a minute"
 	else

@@ -63,9 +63,10 @@ extension _Open on ReaderSession {
       );
     } on ChapterUnavailable catch (e) {
       return _fail(e.message);
-    } on SourceNeedsWebView {
-      // Known (971debc8): the failed screen's icon and Retry at once, no
-      // text (textgate), never reported.
+    } on SourceKnownSlow {
+      // Known (971debc8): a WebView or an upstream that fails only after a
+      // long wait. The failed screen's icon and Retry at once, no text
+      // (textgate), never reported.
       return _fail(null);
     } on Object catch (e, stack) {
       final message = e is ReaderLoadException ? e.message : '$e';

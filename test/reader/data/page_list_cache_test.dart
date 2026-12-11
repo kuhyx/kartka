@@ -46,7 +46,7 @@ void main() {
   setUp(() {
     kv = MemoryKeyValueStore();
     now = DateTime.utc(2026, 11, 19, 12);
-    cache = PageListCache(kv, now: () => now);
+    cache = PageListCache(kv, now: () => now, knownBroken: {'AllManga'});
   });
 
   test('a fetched list is served again without asking the source', () async {
@@ -81,7 +81,11 @@ void main() {
       'on every chapter, across restarts', () async {
     final src = _WebViewSource();
     await expectLater(cache.pages(src, '/c/1'), throwsException);
-    final restarted = PageListCache(kv, now: () => now);
+    final restarted = PageListCache(
+      kv,
+      now: () => now,
+      knownBroken: {'AllManga'},
+    );
     await expectLater(
       restarted.pages(src, '/c/2'),
       throwsA(isA<SourceNeedsWebView>()),
@@ -190,7 +194,11 @@ void main() {
         await kv.get('${PageListCache.markPrefix}suwayomi-allmanga'),
         isNull,
       );
-      final restarted = PageListCache(kv, now: () => now);
+      final restarted = PageListCache(
+        kv,
+        now: () => now,
+        knownBroken: {'AllManga'},
+      );
       expect(await restarted.pages(src, '/c/2'), hasLength(1));
     },
   );

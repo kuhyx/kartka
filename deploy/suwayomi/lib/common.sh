@@ -3,12 +3,16 @@
 # inherits the caller's strict mode.
 # shellcheck disable=SC2034 # constants are read by the sourcing scripts
 
-# --- Pinned release (newest stable; bump both lines together) ---------------
-# Upstream: https://github.com/Suwayomi/Suwayomi-Server/releases
-readonly SUWAYOMI_VERSION="v2.4.2366"
-readonly SUWAYOMI_SHA256="7a469f8c820e65305f795d61f1776c783919884531497b587bdff898a7e0fa73"
+# --- Pinned release (a preview build; bump both lines together) -------------
+# Newest stable (v2.4.2373) lacks the WebView glue AllManga needs (#2357), so
+# the pin is a preview build that has it: AllManga's page list took 1.95 s on
+# v2.4.2512, against a 20 s timeout on v2.4.2366 (971debc8, DOCS-suwayomi-pin.md).
+# Move back to a stable once one contains #2357.
+# Upstream: https://github.com/Suwayomi/Suwayomi-Server-preview/releases
+readonly SUWAYOMI_VERSION="v2.4.2512"
+readonly SUWAYOMI_SHA256="a2986c56b18f77e666013260521575b18284fe7915a918bdaf42485787fec64c"
 readonly SUWAYOMI_TARBALL="Suwayomi-Server-${SUWAYOMI_VERSION}-linux-x64.tar.gz"
-readonly SUWAYOMI_RELEASE_URL="https://github.com/Suwayomi/Suwayomi-Server/releases/download/${SUWAYOMI_VERSION}/${SUWAYOMI_TARBALL}"
+readonly SUWAYOMI_RELEASE_URL="https://github.com/Suwayomi/Suwayomi-Server-preview/releases/download/${SUWAYOMI_VERSION}/${SUWAYOMI_TARBALL}"
 
 # Keiyoushi's store, in the form Suwayomi v2.4 stores it (it rewrites the
 # older raw.githubusercontent .../index.min.json URL to this one).

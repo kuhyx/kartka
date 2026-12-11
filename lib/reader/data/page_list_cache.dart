@@ -6,14 +6,35 @@ import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/key_value_store.dart';
 import 'package:kartka/reader/data/page_source.dart';
 
+/// A source whose page list is known to fail only after a long wait: the
+/// reader shows its failed state at once (icon and Retry, no text), never
+/// a `reader.open` report. The message is for logs only.
+class SourceKnownSlow extends ReaderLoadException {
+  /// An error with a log-only [message].
+  const new(super.message);
+}
+
 /// The source's page lists need a WebView its server cannot run: a known
 /// state the reader shows at once (icon and Retry, no text), never a
 /// `reader.open` report. The message is for logs only.
-class SourceNeedsWebView extends ReaderLoadException {
+class SourceNeedsWebView extends SourceKnownSlow {
   /// The error, with its fixed message.
   const new()
     : super(
         'This source needs a WebView the server cannot run. '
+        'Retry asks it again.',
+      );
+}
+
+/// The source's last page-list fetch failed after [PageListCache.slowFail]
+/// or more (an upstream timeout that is not a WebView one): opens within
+/// [PageListCache.slowFailKeep] fail at once instead of waiting that long
+/// again (971debc8). Retry asks anyway.
+class SourceTimedOutBefore extends SourceKnownSlow {
+  /// The error, with its fixed message.
+  const new()
+    : super(
+        'This source\'s last page list failed after a long wait. '
         'Retry asks it again.',
       );
 }
@@ -26,10 +47,10 @@ class SourceNeedsWebView extends ReaderLoadException {
 /// failure marks the source in [KeyValueStore] with no expiry (a marked
 /// source is never fetched, so an expiry would lapse and cost another
 /// reported 20 s open); Retry asks with `fresh`, and a success clears
-/// the mark. Known-broken Suwayomi sources start marked.
+/// the mark. Known-broken Suwayomi sources (none by default) start marked.
 class PageListCache {
   /// A cache that keeps its marks in [_kv].
-  new(this._kv, {this._now = DateTime.now});
+  new(this._kv, {this._now = DateTime.now, this.knownBroken = const {}});
 
   /// How long a fetched page list is served again.
   static const keep = Duration(minutes: 10);
@@ -41,10 +62,26 @@ class PageListCache {
   /// `<prefix><sourceId>` = when, UTC ISO-8601.
   static const okPrefix = 'reader.pagesOk.';
 
-  /// Names of Suwayomi sources whose page lists time out on a WebView
-  /// on Suwayomi v2.4.2366 (971debc8, `DOCS-suwayomi.md`): they start
-  /// marked, with no 20 s first fetch, until one fetch succeeds.
-  static const knownBroken = {'AllManga'};
+  /// Key prefix of the sources whose last page-list fetch failed after
+  /// [slowFail] or more; `<prefix><sourceId>` = when, UTC ISO-8601.
+  static const slowFailPrefix = 'reader.slowFail.';
+
+  /// A failed fetch that took this long marks its source for
+  /// [slowFailKeep] (the 20 s upstream timeouts of 971debc8 that no
+  /// WebView text names).
+  static const slowFail = Duration(seconds: 10);
+
+  /// How long a slow failure fails the next opens at once. A lapse costs
+  /// one more slow open, so it is long; unlike a WebView mark it may lapse,
+  /// as a dropped network also fails slowly.
+  static const slowFailKeep = Duration(hours: 1);
+
+  /// Names of Suwayomi sources whose page lists time out on a WebView on
+  /// the server: they start marked, with no 20 s first fetch, until one
+  /// fetch succeeds. Empty by default: AllManga was one on Suwayomi
+  /// v2.4.2366 and works on the pinned v2.4.2512 (971debc8,
+  /// `DOCS-suwayomi.md`).
+  final Set<String> knownBroken;
 
   final KeyValueStore _kv;
   final DateTime Function() _now;
@@ -70,6 +107,7 @@ class PageListCache {
       // is still running when the user leaves and opens the chapter again,
       // and joining it was a 20 s reader.open on build 591 (971debc8).
       if (await _marked(source)) throw const SourceNeedsWebView();
+      if (await _slowFailed(source)) throw const SourceTimedOutBefore();
       if (_inFlight[id] case final running?) return await running;
     }
     return await (_inFlight[id] ??= _fetch(source, chapterUrl, id).whenComplete(
@@ -87,20 +125,25 @@ class PageListCache {
   ///
   /// Not in flight for [pages]: an open never joins a call the host may
   /// cancel. Nothing is fetched for a kept list, one already being fetched,
-  /// or a marked source; a failure is swallowed and nothing is marked.
+  /// or a marked source; a failure is swallowed, but a slow one marks the
+  /// source.
   Future<bool> prefetch(MangaSource source, String chapterUrl) async {
     final id = '${source.ref.id}\n$chapterUrl';
     if (_kept[id] case final k? when _now().difference(k.at) < keep) {
       return true;
     }
     if (_inFlight.containsKey(id) || await _marked(source)) return true;
+    final started = _now();
     try {
       final pages = await runAsBackground(() => source.pages(chapterUrl));
       _kept[id] = (pages: pages, at: _now());
       return true;
     } on ExtensionCallCancelled {
       return false;
-    } on Object {
+    } on Object catch (e) {
+      // A slow failure here is one the user never waits on; marking it
+      // makes the open that follows fail at once (971debc8).
+      await _markFailure(source, e, started);
       return true;
     }
   }
@@ -115,10 +158,13 @@ class PageListCache {
     String id,
   ) async {
     final mark = '$markPrefix${source.ref.id}';
+    final slowMark = '$slowFailPrefix${source.ref.id}';
+    final started = _now();
     try {
       final pages = await source.pages(chapterUrl);
       _kept[id] = (pages: pages, at: _now());
       await _kv.remove(mark);
+      await _kv.remove(slowMark);
       if (source.ref.origin == SourceOrigin.suwayomi &&
           knownBroken.contains(source.ref.name)) {
         await _kv.set(
@@ -128,11 +174,33 @@ class PageListCache {
       }
       return pages;
     } on Object catch (e) {
-      if ('$e'.contains('Timed out waiting for WebView')) {
-        await _kv.set(mark, _now().toUtc().toIso8601String());
-      }
+      await _markFailure(source, e, started);
       rethrow;
     }
+  }
+
+  Future<void> _markFailure(
+    MangaSource source,
+    Object error,
+    DateTime started,
+  ) async {
+    if ('$error'.contains('Timed out waiting for WebView')) {
+      await _kv.set(
+        '$markPrefix${source.ref.id}',
+        _now().toUtc().toIso8601String(),
+      );
+    } else if (_now().difference(started) >= slowFail) {
+      await _kv.set(
+        '$slowFailPrefix${source.ref.id}',
+        _now().toUtc().toIso8601String(),
+      );
+    }
+  }
+
+  Future<bool> _slowFailed(MangaSource source) async {
+    final raw = await _kv.get('$slowFailPrefix${source.ref.id}');
+    final at = raw == null ? null : DateTime.tryParse(raw);
+    return at != null && _now().difference(at) < slowFailKeep;
   }
 
   Future<bool> _marked(MangaSource source) async {

@@ -68,7 +68,7 @@ void main() {
       settings: () => fixtureSettings,
     );
     final kv = MemoryKeyValueStore();
-    final cache = PageListCache(kv);
+    final cache = PageListCache(kv, knownBroken: {'AllManga'});
     await expectLater(
       cache.pages(source, '/chapter/1'),
       throwsA(isA<SourceNeedsWebView>()),
