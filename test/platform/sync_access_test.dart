@@ -97,6 +97,22 @@ void main() {
     });
   });
 
+  test(
+    'the web build skips the login mirror (Platform throws there)',
+    () async {
+      var called = false;
+      final result = await SyncAccess.syncLoginMirror(
+        isWeb: true,
+        mirror: () async {
+          called = true;
+          return LoginMirrorResult.synced;
+        },
+      );
+      expect(result, LoginMirrorResult.disabled);
+      expect(called, isFalse);
+    },
+  );
+
   group('LoginMirrorRetry', () {
     testWidgets('retries on resume until the mirror is available', (
       tester,

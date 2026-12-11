@@ -76,9 +76,18 @@ class SyncAccess {
   /// again here would stack a second page. The caller retries after the grant
   /// with [LoginMirrorRetry]. [mirror] is the library call, replaceable in
   /// tests.
+  ///
+  /// On the web there is no shared file to mirror, and the library's default
+  /// directory reads `dart:io` `Platform`, which throws there at startup: the
+  /// call is skipped and answers [crdt.LoginMirrorResult.disabled] ([isWeb] is
+  /// replaceable in tests).
   static Future<crdt.LoginMirrorResult> syncLoginMirror({
     Future<crdt.LoginMirrorResult> Function() mirror = crdt.syncLoginMirror,
-  }) => mirror();
+    bool isWeb = kIsWeb,
+  }) async {
+    if (isWeb) return crdt.LoginMirrorResult.disabled;
+    return mirror();
+  }
 }
 
 /// Runs [SyncAccess.syncLoginMirror] again each time the app returns to the
