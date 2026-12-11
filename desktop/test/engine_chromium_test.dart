@@ -165,8 +165,9 @@ void main() {
       final id = await on.createPage();
       await on.navigate(id, jump, {});
       await Future<void>.delayed(const Duration(milliseconds: 800));
+      // A blocked jump can leave no body yet (null): not the wrapper either.
       expect(
-        await on.evaluate(id, 'document.body.innerText'),
+        await on.evaluate(id, 'document.body?.innerText'),
         isNot('wrapper'),
       );
       await on.closePage(id);
