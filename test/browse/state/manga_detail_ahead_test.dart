@@ -16,16 +16,19 @@ class _Spy extends FakeSource {
   new(super.id);
 
   final ahead = <String, bool>{};
+  final kept = <String, bool>{};
 
   @override
   Future<MangaDetails> details(String mangaUrl) {
     ahead['details'] = isAheadCall;
+    kept['details'] = isAheadKept;
     return super.details(mangaUrl);
   }
 
   @override
   Future<List<ChapterInfo>> chapters(String mangaUrl) {
     ahead['chapters'] = isAheadCall;
+    kept['chapters'] = isAheadKept;
     return super.chapters(mangaUrl);
   }
 }
@@ -64,6 +67,8 @@ void main() {
     );
     await c.load();
     expect(src.ahead, {'details': true, 'chapters': true});
+    // 708f9d51: the reader's cancelAhead on leave must not fail them.
+    expect(src.kept, {'details': true, 'chapters': true});
   });
 
   test('a first visit asks as a shown page', () async {

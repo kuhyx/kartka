@@ -126,9 +126,12 @@ class MangaDetailController extends ChangeNotifier {
       // A list the screen already shows is refreshed behind a tapped row's
       // calls: its paged requests (five on MangaFire) fill the source's
       // limiter for seconds, and a row tapped meanwhile waited behind them
-      // (4737fcec).
+      // (4737fcec). Never cancelled: leaving the reader sends cancelAhead
+      // just as this screen opens, and it failed `details.load: cancelled`
+      // (708f9d51).
       final shown = await _deps.chapters.stored(key) != null;
-      T pace<T>(T Function() body) => shown ? runAsAhead(body) : body();
+      T pace<T>(T Function() body) =>
+          shown ? runAsAhead(body, cancellable: false) : body();
       list = pace(() => _deps.chapters.load(key, refresh: true))..ignore();
       // A list the reader waits on goes before the grid's queued covers on
       // the source's rate limiter; a background refresh does not.
