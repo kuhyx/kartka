@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 
 /// When a kept image's fetch started, and whether a warm started it.
 typedef PageStart = ({DateTime at, bool warm});
@@ -41,6 +42,10 @@ class PageImageWarmer {
   final _kept = <String, Future<Uint8List>>{}; // Insertion-ordered.
   final _starts = <String, PageStart>{};
 
+  /// Kept fetches that went out as a reader look-ahead ([runAsAhead]) and
+  /// have not landed: they wait behind shown calls in the source's limiter.
+  final _aheadOut = <String, Future<Uint8List>>{};
+
   /// Count of reader loads currently in flight.
   int _readerLoads = 0;
 
@@ -71,9 +76,22 @@ class PageImageWarmer {
   Future<Uint8List> load(PageRef page) {
     final url = page.imageUrl;
     final kept = _kept[url];
-    if (kept != null) return kept;
+    if (kept != null) {
+      // A shown call for a page whose look-ahead is still out joining that
+      // call kept it behind every shown call in the limiter for seconds
+      // (reader.page 28fffd0a): send it again as the shown page's, and let
+      // the first of the two to arrive serve the page.
+      if (_aheadOut[url] == kept && !isAheadCall) return _promote(page, kept);
+      return kept;
+    }
     _readerLoads++;
     final future = _fetch(page);
+    if (isAheadCall) {
+      _aheadOut[url] = future;
+      future.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
+        if (identical(_aheadOut[url], future)) _aheadOut.remove(url);
+      }).ignore();
+    }
     _keep(url, future, warm: false);
     // On error drop the kept entry so a retry fetches again.
     future
@@ -90,6 +108,41 @@ class PageImageWarmer {
         _idle = null;
       }
     }).ignore();
+    return future;
+  }
+
+  Future<Uint8List> _promote(PageRef page, Future<Uint8List> ahead) {
+    final url = page.imageUrl;
+    _readerLoads++;
+    final shown = _fetch(page);
+    shown.whenComplete(() {
+      if (--_readerLoads == 0) {
+        _idle?.complete();
+        _idle = null;
+      }
+    }).ignore();
+    final both = Completer<Uint8List>();
+    var failed = 0;
+    void fail(Object e, StackTrace st) {
+      if (++failed == 2 && !both.isCompleted) both.completeError(e, st);
+    }
+
+    for (final f in [ahead, shown]) {
+      f.then<void>((bytes) {
+        if (!both.isCompleted) both.complete(bytes);
+      }, onError: fail);
+    }
+    final future = both.future;
+    _kept[url] = future;
+    _aheadOut.remove(url);
+    future
+        .then<void>(
+          (_) {},
+          onError: (Object _) {
+            if (identical(_kept[url], future)) _kept.remove(url)?.ignore();
+          },
+        )
+        .ignore();
     return future;
   }
 

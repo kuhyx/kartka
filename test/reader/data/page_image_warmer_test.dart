@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/reader/data/page_image_warmer.dart';
 
 PageRef _p(int i) => PageRef(index: i, imageUrl: 'https://s.test/p$i.jpg');
@@ -172,5 +173,43 @@ void main() {
       ..load(_p(2)).ignore()
       ..load(_p(3)).ignore();
     expect(timed.started(_p(0)), isNull);
+  });
+
+  test('a shown call for a look-ahead still out is sent again, and the '
+      'first of the two to land serves it (28fffd0a)', () async {
+    final ahead = runAsAhead(() => warmer.load(_p(0)));
+    expect(asked, [_p(0).imageUrl]);
+    final shown = warmer.load(_p(0));
+    expect(asked, [_p(0).imageUrl, _p(0).imageUrl], reason: 'asked again');
+    final second = pending[_p(0).imageUrl]!; // the shown call's completer
+    second.complete(Uint8List(5));
+    expect(await shown, hasLength(5));
+    expect(await warmer.load(_p(0)), hasLength(5));
+    expect(asked, hasLength(2), reason: 'then kept');
+    unawaited(ahead.then((_) {}, onError: (Object _) {}));
+  });
+
+  test('a look-ahead that lands is not sent again', () async {
+    final ahead = runAsAhead(() => warmer.load(_p(0)));
+    pending[_p(0).imageUrl]!.complete(Uint8List(3));
+    await ahead;
+    await pumpEventQueue();
+    expect(await warmer.load(_p(0)), hasLength(3));
+    expect(asked, hasLength(1));
+  });
+
+  test('both calls failing fails the page, and it is fetched again', () async {
+    unawaited(
+      runAsAhead(() => warmer.load(_p(0))).then((_) {}, onError: (Object _) {}),
+    );
+    final first = pending[_p(0).imageUrl]!;
+    final shown = warmer.load(_p(0));
+    final second = pending[_p(0).imageUrl]!;
+    final result = expectLater(shown, throwsStateError);
+    first.completeError(StateError('a'));
+    second.completeError(StateError('b'));
+    await result;
+    unawaited(warmer.load(_p(0)).then((_) {}, onError: (Object _) {}));
+    expect(asked, hasLength(3));
   });
 }
