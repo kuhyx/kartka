@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/reader/data/reader_settings.dart';
 import 'package:kartka/reader/logic/chapter_strip.dart';
 import 'package:kartka/reader/state/reader_session.dart';
@@ -140,6 +141,25 @@ void main() {
     await idle();
     expect(source.pageCalls.where((c) => c == '/c/3'), hasLength(1));
     fail = false;
+    s.retryNext();
+    await idle();
+    expect(s.nextError, isNull);
+    expect(s.strip.pageCounts, [5, 3]);
+  });
+
+  test('a look-ahead cancelled by leaving is not logged (39c6e810)', () async {
+    var cancel = true;
+    final source = _Source(
+      next: () async {
+        if (cancel) throw const ExtensionCallCancelled();
+        return fakePages('/c/3', 3);
+      },
+    );
+    final s = await opened(source);
+    s.onItem(6);
+    await idle();
+    expect(await f.diagnostics.entries(), isEmpty);
+    cancel = false;
     s.retryNext();
     await idle();
     expect(s.nextError, isNull);

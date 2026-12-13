@@ -223,6 +223,9 @@ extension _Advance on ReaderSession {
     nextError = redactUrlQueries(advanceFailureMessage(e));
     // The wait ended on the error; Retry starts a new one.
     _edge.since = null;
+    // Leaving the reader cancels its look-ahead (cancelAhead): the user
+    // left, nothing failed (39c6e810). Retry stays on the trailing slot.
+    if (e is ExtensionCallCancelled) return;
     unawaited(
       deps.diagnostics?.append(
         DiagnosticEntry.failure(
