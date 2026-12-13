@@ -1,48 +1,59 @@
-# Migration walk: auto pass, descriptions, previews
+# The walk has a fast pass, text and page views
 
-Additions to the walk described in `DOCS-contracts-source-health.md`
-("Migration walk"), from audit 53c9b0fa item 4 (2026-11-21).
+The walk has its own page: `DOCS-contracts-source-health.md`.
 
-## Auto pass (4a)
+## The `WalkAutoPass` moves the strong hits
 
-`WalkAutoPass` (`lib/migration/walk/walk_auto.dart`) is the app bar's
-auto-fix icon (spoken "Migrate every strong match"). From the current
-entry on, one by one, it waits for the entry's final scores (never the
-title-only partials) and migrates the entry to its best candidate when that
-score is >= `strongMatch` (0.8, `lib/migration/same_manga.dart`, the bar the
-match meter already shows as strong), exactly as a tap on the card does
-(backup once, `migrateEntry`). It steps over entries already migrated. It
-stops, leaving the walk on that entry, on:
+The `WalkAutoPass` (`lib/migration/walk/walk_auto.dart`) has an icon in the app bar.
+The icon reads "Move each strong hit".
+The pass starts at the current entry and takes the entries one by one.
+It needs the last scores of the entry first.
+It does not use the first scores, which come from the name only.
+It moves the entry to its best hit at `strongMatch` or more.
+The pass takes 0.8 as the `strongMatch` bar (`lib/migration/same_manga.dart`).
+The match bar on the card draws that line as strong.
+A tap on the card does the same thing (one backup, then `migrateEntry`).
+The pass skips each entry that already moved.
+The pass leaves the walk on an entry and stops when:
 
-- the first entry whose best candidate is weaker, or has none (manual review);
-- a failed backup or migration;
-- the end of the walk;
-- the stop icon (the migration in flight is written first).
 
-While it runs the app bar shows the auto-fix icon, the count of entries it
-migrated and the stop icon; the other actions and the cards are disabled.
-Leaving the screen stops it.
+- The best hit is low, or the entry has no hit. You check it by hand.
+- It fails to make the backup.
+- It fails to move the entry.
+- It hits the end of the walk.
+- You tap the stop icon. The pass writes the move in flight first.
 
-Limit: when the entry's own source returns no details, author and
-description count as unknown and the best score is 0.775 (0.725 when its
-chapter list fails too), so the pass leaves entries on dead sources for
-manual review.
+While the pass runs, the app bar shows the count of moved entries.
+It shows the stop icon too.
+The pass turns the other buttons and the cards off.
+If you leave the screen, you stop the pass.
 
-## Descriptions (4b)
+An entry may sit on a dead `source`, and that `source` gives no facts.
+Then the entry has no `authors` and no `description`.
+So it gives that entry 0.775 at best, or 0.725 if the chapter list fails too.
+The pass leaves that entry for you to check.
 
-Each candidate card shows its source's description (user content, at most
-3 lines) when the finder fetched details for it (the `detailedHits` best
-hits), the same text `SameManga` scored.
+## Each card shows the text of its hit
 
-## Page previews (4c)
+Each card shows the `description` of its hit, up to 3 lines.
+The `source` of the hit wrote that text.
+The card shows it when the search got facts for that hit.
+The search gets facts for the `detailedHits` best hits.
+`SameManga` scored the same text.
 
-A card whose chapter list is known shows a page-previews icon (spoken
-"Page previews"). A tap toggles `PagePreviews`
-(`lib/migration/walk/page_previews.dart`): the first 3 pages of the
-candidate's lowest-numbered chapter (`firstOf`; the last listed when none
-is numbered), loaded on demand through `PageImageLoader` (the reader's
-loader, so image headers apply). A page or page list that fails shows a
-broken-image icon. Nothing is fetched until the icon is tapped.
+## A tap on a card shows page views
+
+A card shows a page icon when it knows the chapter list.
+The icon reads "Page views".
+A tap on it opens `PagePreviews` (`lib/migration/walk/page_previews.dart`).
+It shows the first 3 pages of the first chapter of the hit.
+`firstOf` picks that chapter.
+If no chapter has a count, it takes the last one in the list.
+`PageImageLoader` loads the pages when you ask.
+The reader loads pages the same way, with the same image tags.
+A page that fails shows a cracked image icon.
+A page list that fails shows that icon too.
+The app loads nothing until you tap the icon.
 
 ## The `AutoMigrator` moves `manga` with no help
 
@@ -76,7 +87,11 @@ The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
 - It writes one `exportBackup` before the first move.
 - It logs each move as `migration.auto`, and that log stays on the phone.
 - It logs each miss as `migration.auto`, with its cause.
-- After the run, it writes one `migration.autofail`, and that log goes up.
+- After a fault, it writes one `migration.autofail`, and that log goes up.
+- It counts `error`, `every search failed` and `no healthy source to search` as a fault.
+- A run with only `no title match`, `only weak matches` or `no chapters` writes none.
+- It logs those entries as `migration.auto` lines.
+- The walk lists the weak ones for you.
 - That `autoMissSummary` counts the failed entries by cause.
 - The text lists each cause, and a cause with no entries shows 0.
 - So the key stays the same, and the `board` keeps one `ticket`.

@@ -147,7 +147,7 @@ void main() {
     expect(moves[1], startsWith('moved "Sea"'));
   });
 
-  test('misses are logged on the device and summed in one report', () async {
+  test('misses are logged on the device; no match files no report', () async {
     await a.w.world.add('Lost', sourceId: 'gone');
     await a.w.world.add('Gone too', sourceId: 'gone');
     a.offer(a.w.best, 'Lost');
@@ -179,14 +179,7 @@ void main() {
         ),
       ),
     );
-    final fail = logged.singleWhere((e) => e.kind == autoMigrateFailKind);
-    expect(
-      fail.error,
-      'AutoMigrate could not move 2 of 2 entries (no title 1, weak 1, '
-      'no chapters 0, searches failed 0, no target sources 0, errors 0)',
-    );
-    expect(fail.stack, [autoMigrateFrame]);
-    expect(isUploadedEntry(fail), isTrue);
+    expect(logged.where((e) => e.kind == autoMigrateFailKind), isEmpty);
     expect(
       isUploadedEntry(logged.firstWhere((e) => e.error == lines.first)),
       isFalse,
@@ -208,10 +201,7 @@ void main() {
     final run = await a.make().run();
     expect((run.moved, run.missed), (0, 1));
     final logged = await a.logged();
-    expect(
-      logged.singleWhere((e) => e.kind == autoMigrateFailKind).error,
-      startsWith('AutoMigrate could not move 1 of 1 entries (no title 1,'),
-    );
+    expect(logged.where((e) => e.kind == autoMigrateFailKind), isEmpty);
     expect(
       [
         for (final e in logged)
@@ -338,10 +328,14 @@ void main() {
     expect((run.moved, run.missed), (0, 1));
     final logged = await a.logged();
     expect(logged.first.error, endsWith('error | Bad state: store broke'));
+    final fail = logged.singleWhere((e) => e.kind == autoMigrateFailKind);
     expect(
-      logged.singleWhere((e) => e.kind == autoMigrateFailKind).error,
-      endsWith('errors 1)'),
+      fail.error,
+      'AutoMigrate could not move 1 of 1 entries (no title 0, weak 0, '
+      'no chapters 0, searches failed 0, no target sources 0, errors 1)',
     );
+    expect(fail.stack, [autoMigrateFrame]);
+    expect(isUploadedEntry(fail), isTrue);
   });
 
   test('start, update runs and ticks follow the 6 h gate', () async {
