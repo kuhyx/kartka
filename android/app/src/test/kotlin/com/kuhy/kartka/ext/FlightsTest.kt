@@ -43,15 +43,25 @@ class FlightsTest {
     }
 
     @Test
-    fun aMoreUrgentCallerStartsItsOwnCall() = runBlocking {
+    fun aMoreUrgentCallerJoinsTheCallInFlightInsteadOfRunningBesideIt() = runBlocking {
         val flights = Flights<String>(scope)
         val gate = CompletableDeferred<Unit>()
-        val ahead = async(Dispatchers.Default) { flights.join("k", 1, CoroutineName("ahead")) { gate.await(); "ahead" } }
+        val running = AtomicInteger()
+        val peak = AtomicInteger()
+        val body: suspend (String) -> String = { name ->
+            peak.accumulateAndGet(running.incrementAndGet()) { x, y -> maxOf(x, y) }
+            gate.await()
+            running.decrementAndGet()
+            name
+        }
+        val ahead = async(Dispatchers.Default) { flights.join("k", 1, CoroutineName("ahead")) { body("ahead") } }
         Thread.sleep(100)
-        val shown = flights.join("k", 0, CoroutineName("shown")) { "shown" }
-        assertEquals("shown", shown)
+        val shown = async(Dispatchers.Default) { flights.join("k", 0, CoroutineName("shown")) { body("shown") } }
+        Thread.sleep(100)
         gate.complete(Unit)
         assertEquals("ahead", ahead.await())
+        assertEquals("ahead", shown.await())
+        assertEquals(1, peak.get())
     }
 
     @Test
