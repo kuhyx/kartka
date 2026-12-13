@@ -18,9 +18,10 @@ import kotlin.coroutines.CoroutineContext
  * answered by a result that finished less than [reuseMs] ago; a shown caller
  * always asks the source.
  *
- * A caller joins a call of its own rank or a more urgent one (lower rank:
- * 0 shown, 1 look-ahead, 2 background). A more urgent caller starts its own
- * call, so a shown page is never held behind a look-ahead call's pacing.
+ * A caller always joins the call in flight, whatever its rank (0 shown,
+ * 1 look-ahead, 2 background): a more urgent caller starting its own call
+ * beside it ran getMangaUpdate twice at once for one manga, which the
+ * extension refuses (details.refresh, ecc16f64).
  */
 internal class Flights<T>(
     private val scope: CoroutineScope,
@@ -44,7 +45,7 @@ internal class Flights<T>(
         }
         val entry = synchronized(running) {
             val have = running[key]
-            if (have != null && have.rank <= rank) return@synchronized have
+            if (have != null) return@synchronized have
             var mine: Entry<T>? = null
             val job = scope.async(context) {
                 try {
