@@ -7,7 +7,7 @@ void main() {
   test('defaults', () {
     const s = ReaderSettings();
     expect(s.defaultMode, ReaderMode.pagedRtl);
-    expect(s.prefetchAhead, 3);
+    expect(s.prefetchAhead, 6);
     expect(s.tapLayout, TapZoneLayout.thirds);
     expect(s.invertTaps, isFalse);
   });

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/reader/data/reader_settings.dart';
 import 'package:kartka/reader/state/reader_session.dart';
 
 import '../support/fakes.dart';
@@ -160,6 +161,7 @@ void main() {
         '/c/4': fakePages('/c/4', 3),
       },
     );
+    await f.prefs.saveSettings(const ReaderSettings(prefetchAhead: 3));
     final s = f.make(source: src);
     await s.open();
     await pumpEventQueue();

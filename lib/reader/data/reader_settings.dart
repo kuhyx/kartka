@@ -9,7 +9,7 @@ class ReaderSettings {
   /// Creates settings; [prefetchAhead] is expected in `0..maxPrefetch`.
   const new({
     this.defaultMode = ReaderMode.pagedRtl,
-    this.prefetchAhead = 3,
+    this.prefetchAhead = defaultPrefetch,
     this.tapLayout = TapZoneLayout.thirds,
     this.invertTaps = false,
   });
@@ -32,6 +32,12 @@ class ReaderSettings {
       invertTaps: invert is bool ? invert : d.invertTaps,
     );
   }
+
+  /// The look-ahead of a reader that never set one: the host sits idle while
+  /// the reader reads, and a reader who then turns faster than the host
+  /// serves (reader.pagewait `prefetch`, 28fffd0a) finds a buffer, not a
+  /// spinner. Pages are still fetched one at a time.
+  static const int defaultPrefetch = 6;
 
   /// Upper bound for [prefetchAhead]; more only burns memory and bandwidth.
   static const int maxPrefetch = 10;
