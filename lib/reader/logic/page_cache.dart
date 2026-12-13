@@ -11,15 +11,32 @@ typedef PageFetcher = Future<Uint8List> Function(int index);
 /// still in flight joins that request instead of starting a second one.
 class PageCache {
   /// Creates a cache backed by [_fetch].
-  new({required this._fetch});
+  new({
+    required this._fetch,
+    this.lookAheadParallel = 3,
+    this.slowShown = const Duration(milliseconds: 400),
+  });
 
   final PageFetcher _fetch;
+
+  /// Look-aheads in flight at once, beside the shown page's own fetch. One
+  /// at a time kept a reader who turns faster than the host serves on a
+  /// spinner for good: each page then took the host's whole latency after
+  /// the turn (reader.page 28fffd0a, 0.8 s per image against a 0.5 s
+  /// reading pace). The host's limiter serves a shown page's call before a
+  /// look-ahead's, so a few at once do not delay the shown page.
+  final int lookAheadParallel;
+
+  /// How long the shown page may be out alone: past it the host is slow,
+  /// the reader will turn before the page lands, and the look-aheads start
+  /// beside it instead of after it.
+  final Duration slowShown;
   final Map<int, Future<Uint8List>> _entries = {};
   final Map<int, Uint8List> _loaded = {};
   final ListQueue<int> _queue = ListQueue();
   final Map<int, Completer<Uint8List>> _waiters = {};
   Future<Uint8List>? _gate;
-  bool _draining = false;
+  int _active = 0;
 
   /// Whether [index] is cached or being fetched.
   bool contains(int index) => _entries.containsKey(index);
@@ -61,42 +78,50 @@ class PageCache {
     final cached = _entries[index];
     if (cached != null) return cached;
     final waiter = _waiters.putIfAbsent(index, Completer.new);
-    unawaited(_drain());
+    _pump();
     return waiter.future;
   }
 
-  /// Fetches [current] at once and the [ahead] pages after it, one at a
-  /// time, once [current] has arrived or failed.
+  /// Fetches [current] at once and the [ahead] pages after it, at most
+  /// [lookAheadParallel] at a time, once [current] has arrived or failed.
   ///
   /// The server rate-limits a source: four pages at once took up to 1.95 s
   /// each, one at a time 0.15 s (28fffd0a). Each call replaces the queue,
   /// so a jump goes first and the old look-aheads never start.
   void focus(int current, Iterable<int> ahead) {
-    _gate = get(current);
+    final gate = _gate = get(current);
     _queue
       ..clear()
       ..addAll(ahead);
-    unawaited(_drain());
+    void release() {
+      // A focus while waiting set a new current: wait for that one.
+      if (!identical(gate, _gate)) return;
+      _gate = null;
+      _pump();
+    }
+
+    unawaited(_settled(gate).then<void>((_) => release()));
+    if (_loaded.containsKey(current)) return;
+    Timer(slowShown, release);
   }
 
-  Future<void> _drain() async {
-    if (_draining) return;
-    _draining = true;
-    while (true) {
-      final gate = _gate;
-      if (gate != null) {
-        await _settled(gate);
-        // A focus while waiting set a new current: wait for that one.
-        if (!identical(gate, _gate)) continue;
-        _gate = null;
-      }
+  /// Starts queued look-aheads (then pages the UI waits for) until
+  /// [lookAheadParallel] are in flight; each finished one starts the next.
+  void _pump() {
+    while (_gate == null && _active < lookAheadParallel) {
       final next = _queue.isNotEmpty
           ? _queue.removeFirst()
           : _waiters.keys.firstOrNull;
-      if (next == null) break;
-      await _settled(get(next));
+      if (next == null) return;
+      if (_loaded.containsKey(next)) continue;
+      _active++;
+      unawaited(
+        _settled(get(next)).then<void>((_) {
+          _active--;
+          _pump();
+        }),
+      );
     }
-    _draining = false;
   }
 
   static Future<void> _settled(Future<Uint8List> f) =>

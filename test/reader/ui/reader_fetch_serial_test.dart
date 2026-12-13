@@ -16,7 +16,9 @@ import 'reader_harness.dart';
 /// The server rate-limits a source: four pages at once took up to 1.95 s
 /// each, one at a time 0.15 s (28fffd0a). Neither the pager's off-screen
 /// neighbours, the webtoon list's cache extent nor the decode plan may
-/// start a fetch beside the queue's one.
+/// start a fetch beside the queue's three look-aheads (`PageCache`
+/// `lookAheadParallel`: one at a time left a reader who turns faster than
+/// the host serves on a spinner).
 void main() {
   late int inFlight;
   late int most;
@@ -67,17 +69,17 @@ void main() {
   }
 
   for (final mode in [ReaderMode.pagedLtr, ReaderMode.webtoon]) {
-    testWidgets('${mode.name}: one page fetch in flight at a time', (
+    testWidgets('${mode.name}: at most three page fetches in flight', (
       tester,
     ) async {
       await open(tester, mode);
       await run(tester);
       expect(started, isNotEmpty);
-      expect(most, 1);
+      expect(most, 3);
     });
   }
 
-  testWidgets('a turn and a jump still fetch one page at a time', (
+  testWidgets('a turn and a jump still fetch three pages at a time at most', (
     tester,
   ) async {
     await open(tester, ReaderMode.pagedLtr);
@@ -90,12 +92,12 @@ void main() {
         // Item 0 is the previous-chapter slot: item 10 is page 9.
         .jumpToPage(10);
     await run(tester);
-    expect(most, 1);
+    expect(most, lessThanOrEqualTo(4), reason: 'three look-aheads, the shown');
     expect(started, contains('https://img.test/c/2/9.png'));
     expect(find.byType(Image), findsWidgets);
   });
 
-  testWidgets('a jump starts its page at once, behind one old look-ahead', (
+  testWidgets('a jump starts its page at once, beside the old look-aheads', (
     tester,
   ) async {
     await open(tester, ReaderMode.pagedLtr);
@@ -107,7 +109,7 @@ void main() {
         .jumpToPage(10);
     await tester.pump();
     expect(started.last, 'https://img.test/c/2/9.png');
-    expect(most, lessThanOrEqualTo(2), reason: 'an old fetch cannot stop');
+    expect(most, lessThanOrEqualTo(4), reason: 'old fetches cannot stop');
     await run(tester);
   });
 }

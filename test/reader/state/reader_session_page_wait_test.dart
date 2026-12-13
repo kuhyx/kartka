@@ -346,22 +346,28 @@ void main() {
     });
   });
 
-  test('a burst of turns after a pause finds the default window loaded',
-      () async {
-    final src = FakeSource(
-      chapterList: sessionChapters,
-      pageMap: {'/c/2': fakePages('/c/2', 12)},
-    );
-    final s = f.make(source: src);
-    await s.open();
-    await s.image(0);
-    await pumpEventQueue(); // The reader reads; the host fills the window.
-    await pumpEventQueue();
-    for (var p = 1; p <= 6; p++) {
-      expect(s.loadedImage(p), isNotNull, reason: 'page $p was fetched ahead');
-    }
-    expect(s.loadedImage(7), isNull);
-  });
+  test(
+    'a burst of turns after a pause finds the default window loaded',
+    () async {
+      final src = FakeSource(
+        chapterList: sessionChapters,
+        pageMap: {'/c/2': fakePages('/c/2', 12)},
+      );
+      final s = f.make(source: src);
+      await s.open();
+      await s.image(0);
+      await pumpEventQueue(); // The reader reads; the host fills the window.
+      await pumpEventQueue();
+      for (var p = 1; p <= 6; p++) {
+        expect(
+          s.loadedImage(p),
+          isNotNull,
+          reason: 'page $p was fetched ahead',
+        );
+      }
+      expect(s.loadedImage(7), isNull);
+    },
+  );
 }
 
 /// A source whose chapter list arrives when [list] completes.

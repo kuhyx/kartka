@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/reader/logic/page_cache.dart';
 
@@ -15,6 +16,8 @@ void main() {
     started = [];
     pending = {};
     cache = PageCache(
+      lookAheadParallel: 1,
+      slowShown: const Duration(days: 1),
       fetch: (i) {
         started.add(i);
         return (pending[i] = Completer<Uint8List>()).future;
@@ -141,4 +144,81 @@ void main() {
     await settle();
     expect(started, [0]);
   });
+
+  group('parallel look-aheads', () {
+    setUp(() {
+      cache = PageCache(
+        lookAheadParallel: 2,
+        slowShown: const Duration(days: 1),
+        fetch: (i) {
+          started.add(i);
+          return (pending[i] = Completer<Uint8List>()).future;
+        },
+      );
+    });
+
+    test(
+      'two run at once after the current page; a landing starts the next',
+      () async {
+        cache.focus(5, [6, 7, 8, 9]);
+        await settle();
+        expect(started, [5]);
+        land(5);
+        await settle();
+        expect(started, [5, 6, 7]);
+        land(7);
+        await settle();
+        expect(started, [5, 6, 7, 8]);
+        land(6);
+        await settle();
+        expect(started, [5, 6, 7, 8, 9]);
+      },
+    );
+
+    test('the shown page is fetched at once beside two look-aheads', () async {
+      cache.focus(0, [1, 2, 3]);
+      land(0);
+      await settle();
+      expect(started, [0, 1, 2]);
+      cache.focus(3, [4]);
+      await settle();
+      expect(started, [0, 1, 2, 3], reason: 'no wait for the look-aheads');
+      land(3);
+      await settle();
+      expect(started, [0, 1, 2, 3], reason: 'both slots still busy');
+      land(1);
+      await settle();
+      expect(started, [0, 1, 2, 3, 4]);
+    });
+
+    test('a failed look-ahead frees its slot', () async {
+      cache.focus(0, [1, 2, 3]);
+      land(0);
+      await settle();
+      pending[1]!.completeError(StateError('boom'));
+      await settle();
+      expect(started, [0, 1, 2, 3]);
+    });
+  });
+
+  test(
+    'a shown page out past slowShown lets the look-aheads start beside it',
+    () {
+      fakeAsync((async) {
+        final fetched = <int>[];
+        final slow = PageCache(
+          slowShown: const Duration(milliseconds: 400),
+          fetch: (i) {
+            fetched.add(i);
+            return Completer<Uint8List>().future;
+          },
+        );
+        slow.focus(0, [1, 2, 3, 4]);
+        async.elapse(const Duration(milliseconds: 399));
+        expect(fetched, [0]);
+        async.elapse(const Duration(milliseconds: 2));
+        expect(fetched, [0, 1, 2, 3], reason: 'three look-aheads beside it');
+      });
+    },
+  );
 }
