@@ -99,6 +99,16 @@ const autoMissCauses = [
   ('error', 'errors'),
 ];
 
+/// The causes of [autoMissCauses] that are a fault (a lookup threw, every
+/// search failed, nothing to search) and so file the run's report; the
+/// others (no title, weak, no chapters) are an outcome: the entry has no
+/// better home, kept in the device log, and the weak ones in the review walk.
+const autoMissFaults = {
+  'every search failed',
+  'no healthy source to search',
+  'error',
+};
+
 /// The run's summary of [missed] (count by cause) out of [of] entries:
 /// every cause always listed, so masked it reads the same each run.
 String autoMissSummary(Map<String, int> missed, int of) {

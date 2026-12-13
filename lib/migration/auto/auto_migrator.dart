@@ -58,7 +58,9 @@ typedef AutoRun = ({int moved, int missed, String? skipped});
 /// to the strong match with the most chapters, then the newest upload
 /// ([pickTarget]). An entry it cannot move is logged with why; a run with
 /// such entries files one report ([autoMigrateFailKind]) counting them by
-/// cause, which always reads the same masked, so it stays one ticket.
+/// cause, which always reads the same masked, so it stays one ticket, but
+/// only when one of them is a fault ([autoMissFaults]): no match is an
+/// outcome, left to the device log and the review walk.
 /// The run's misses are kept on the device ([autoMigrateMissesKey]) for
 /// the review walk. One backup precedes the first move.
 class AutoMigrator implements LibraryStartTask {
@@ -246,7 +248,7 @@ class AutoMigrator implements LibraryStartTask {
     }
     final ownOnly = missed.remove(ownOnlyCause) ?? 0;
     final missedCount = missed.values.fold(0, (a, b) => a + b);
-    if (missedCount > 0) {
+    if (autoMissFaults.any((c) => (missed[c] ?? 0) > 0)) {
       await _report(autoMissSummary(missed, moving.length - ownOnly));
     }
     await saveAutoMisses(local, misses);
