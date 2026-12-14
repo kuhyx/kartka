@@ -41,7 +41,7 @@ class ScriptedSource implements MangaSource {
   final List<String> searched = [];
 
   /// Thrown by [search] when set.
-  Error? searchError;
+  Object? searchError;
 
   /// When set, [search] waits for it.
   Completer<void>? gate;

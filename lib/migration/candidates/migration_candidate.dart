@@ -81,6 +81,7 @@ class EntryCandidates {
     required this.best,
     this.ownChapters,
     this.ownNewest,
+    this.searchError,
   });
 
   /// What was known about the entry.
@@ -97,6 +98,10 @@ class EntryCandidates {
 
   /// Newest chapter upload on the entry's own source; null when unknown.
   final DateTime? ownNewest;
+
+  /// The first error a search threw (the cause of a [LaneState.failed]
+  /// lane); null when none did.
+  final Object? searchError;
 }
 
 /// Upload time of the newest of [chapters]; null when none has one.
