@@ -71,6 +71,18 @@ T runAsQuiet<T>(T Function() body) =>
 /// Whether the current code runs inside [runAsQuiet].
 bool get isQuietCall => Zone.current[_quiet] == true;
 
+final _shown = Object();
+
+/// Runs [body] as the page list a tapped chapter waits on: a Suwayomi call
+/// made inside never queues for one of the client's slots behind the
+/// library's, the details screen's or a warmer's calls (a cold start's
+/// queue of 1-3 s calls put 20 s on a reader.open, 971debc8).
+T runAsShown<T>(T Function() body) =>
+    runZoned(body, zoneValues: {_shown: true});
+
+/// Whether the current code runs inside [runAsShown].
+bool get isShownCall => Zone.current[_shown] == true;
+
 final _ahead = Object();
 
 /// Runs [body] as the reader's look-ahead (later pages, the chapter list,

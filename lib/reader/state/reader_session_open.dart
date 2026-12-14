@@ -52,14 +52,17 @@ extension _Open on ReaderSession {
     unawaited(_useStored(firstPage.future));
     final ChapterPages loaded;
     try {
-      loaded = await loadChapterPages(
-        key: key,
-        chapterUrl: chapterUrl,
-        downloads: deps.downloads,
-        source: found,
-        cache: deps.pageLists,
-        fresh: fresh,
-        onStep: recordStep,
+      // Shown: the page list goes past the client's queue of other calls.
+      loaded = await runAsShown(
+        () => loadChapterPages(
+          key: key,
+          chapterUrl: chapterUrl,
+          downloads: deps.downloads,
+          source: found,
+          cache: deps.pageLists,
+          fresh: fresh,
+          onStep: recordStep,
+        ),
       );
     } on ChapterUnavailable catch (e) {
       return _fail(e.message);

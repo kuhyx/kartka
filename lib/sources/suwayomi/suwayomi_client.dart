@@ -94,7 +94,9 @@ class SuwayomiClient {
     _busy++;
     try {
       final op = _operationName.firstMatch(document)?.group(1);
-      if (_light.contains(op)) return await _retrying(document, variables);
+      if (_light.contains(op) || isShownCall) {
+        return await _retrying(document, variables);
+      }
       return await _heavySlots.run(() => _retrying(document, variables));
     } finally {
       if (--_busy == 0) {

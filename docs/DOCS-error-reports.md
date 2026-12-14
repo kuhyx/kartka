@@ -148,6 +148,10 @@ open is reported as `open to page 1 waited on <image or list step>`.
 `tools/agent/flows/f4_reader_sweep.sh` opens the newest chapters on
 Updates headless and fails on any open over 1 s.
 
+`runAsShown` marks the page list call of a tapped chapter.
+The Suwayomi client sends that call at once, past its 3 slots.
+A cold start's queue of other calls put 20 sec on a `reader.open`.
+
 Kartka now holds back its downloads.
 This note beats the old line that says it does not.
 
