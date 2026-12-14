@@ -12,6 +12,10 @@ extension _Advance on ReaderSession {
   }
 
   Future<Uint8List> _pageFailed(Object e, StackTrace stack) {
+    // A look-ahead page the host cancelled (the reader was left, or the
+    // shown page took its turn) is not a failure: nothing is reported
+    // (89b4f392, as for `reader.advance`, 39c6e810).
+    if (e is ExtensionCallCancelled) return Future.error(e, stack);
     if (deps.diagnostics case final log?) {
       ErrorReporter.of(log)
           .report('reader.page', e, stack: stack, sourceId: sourceId);

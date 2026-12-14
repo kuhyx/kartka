@@ -121,6 +121,7 @@ class CandidateFinder {
     ];
     final states = List.filled(picked.length, LaneState.searching);
     final hits = <_Hit>[];
+    Object? searchError;
     List<Lane> lanes() => [
       for (var i = 0; i < picked.length; i++)
         (source: picked[i], state: states[i]),
@@ -155,7 +156,8 @@ class CandidateFinder {
         }
         final any = hits.any((h) => h.rank == i);
         states[i] = any ? LaneState.found : LaneState.empty;
-      } on Object {
+      } on Object catch (e) {
+        searchError ??= e;
         states[i] = LaneState.failed;
       }
       _sortHits(hits);
@@ -172,6 +174,7 @@ class CandidateFinder {
                 rank: h.rank,
               ),
           ],
+          searchError: searchError,
         ),
       );
     });
@@ -209,6 +212,7 @@ class CandidateFinder {
       best: best.nonNulls.toList()..sort(MigrationCandidate.compare),
       ownChapters: ownChapters?.length,
       ownNewest: newestOf(ownChapters),
+      searchError: searchError,
     );
   }
 

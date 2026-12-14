@@ -36,7 +36,7 @@ class SessionFixture {
   Completer<void>? aheadGate;
 
   /// When set, every page image load throws it.
-  Error? imageError;
+  Object? imageError;
 
   /// Page images (by URL) whose next load throws, once.
   final Set<String> failOnce = {};

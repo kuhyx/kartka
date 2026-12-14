@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/json_fields.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/redact.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/title_lookup.dart';
@@ -243,7 +244,12 @@ class AutoMigrator implements LibraryStartTask {
             );
         }
       } on Object catch (err) {
-        await miss(e.key, what, 'error', '$err');
+        await miss(
+          e.key,
+          what,
+          isEnvironmentError(err) ? offlineCause : 'error',
+          '$err',
+        );
       }
     }
     final ownOnly = missed.remove(ownOnlyCause) ?? 0;
@@ -252,7 +258,12 @@ class AutoMigrator implements LibraryStartTask {
       await _report(autoMissSummary(missed, moving.length - ownOnly));
     }
     await saveAutoMisses(local, misses);
-    await local.set(autoMigrateLastRunKey, writeDate(clock()));
+    // A run the network ended (every miss offline, nothing moved) did not
+    // try: the next start tries again (2209b3d8).
+    final offline = missed[offlineCause] ?? 0;
+    if (moved > 0 || offline == 0 || offline < missedCount) {
+      await local.set(autoMigrateLastRunKey, writeDate(clock()));
+    }
     if (moving.isNotEmpty) {
       await _line(
         'run: ${moving.length} to move, moved $moved, missed $missedCount, '

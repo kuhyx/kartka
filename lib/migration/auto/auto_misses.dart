@@ -18,6 +18,11 @@ const ownOnlyCause = 'only on its own source';
 /// The cause of an entry no source has a title match for.
 const noTitleCause = 'no title match on any source';
 
+/// The cause of an entry the run could not look up because the environment
+/// was down (no network or DNS, server or upstream down; 2209b3d8): not a
+/// bug, so outside `autoMissFaults` and left out of the summary's labels.
+const offlineCause = 'network or server unreachable';
+
 /// The sources of the last run's entries that no better source has
 /// ([noTitleCause], [ownOnlyCause]): their only home, kept installed.
 Future<Set<String>> soleHomeSources(KeyValueStore local) async => {

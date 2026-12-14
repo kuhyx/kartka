@@ -2,6 +2,8 @@
 /// alternative an entry moves to, and why none qualified.
 library;
 
+import 'package:kartka/core/net/network_errors.dart';
+import 'package:kartka/migration/auto/auto_misses.dart';
 import 'package:kartka/migration/better/better_match.dart';
 import 'package:kartka/migration/candidates/migration_candidate.dart';
 import 'package:kartka/migration/same_manga.dart';
@@ -123,9 +125,15 @@ String autoMissSummary(Map<String, int> missed, int of) {
 String _causeOf(EntryCandidates found, double bar) {
   if (found.lanes.isEmpty) return 'no healthy source to search';
   if (found.best.isEmpty) {
-    return found.lanes.every((l) => l.state == LaneState.failed)
-        ? 'every search failed'
-        : 'no title match on any source';
+    if (!found.lanes.every((l) => l.state == LaneState.failed)) {
+      return 'no title match on any source';
+    }
+    // Every search failed on the environment (the phone offline, the server
+    // down): no fault of ours, and the run is not a try to count (2209b3d8).
+    final err = found.searchError;
+    return err != null && isEnvironmentError(err)
+        ? offlineCause
+        : 'every search failed';
   }
   if (found.best.any((c) => c.score >= bar)) {
     return 'strong matches list no chapters';
