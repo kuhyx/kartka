@@ -90,7 +90,8 @@ target() {
 
 build() {
     log "building the web bundle (${SHA})"
-    capped env KARTKA_BUILD="${SHA}" "${SRC}/scripts/build_web.sh"
+    capped "${SRC}/scripts/build_web.sh" pub
+    capped env KARTKA_BUILD="${SHA}" "${SRC}/scripts/build_web.sh" compile
     local step
     for step in "${ANDROID_STEPS[@]}"; do
         log "building the APK: ${step}"
