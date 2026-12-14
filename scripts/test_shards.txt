@@ -1,12 +1,23 @@
-# Gate shards: `<id> <dir-or-glob>...`. Each must finish < 45 s wall (measured
-# 27-29 s at 4 GiB / 20 % CPU with `-j 2`; the 60 s call cap leaves margin).
+# Gate shards: `<id> <dir-or-file>...`. Each must finish < 45 s wall on a
+# loaded host too (load ~35 doubles the idle time; 8 shards of 30-42 s idle
+# went over 60 s: d7d1d732, 1b05a45d), so keep each <= ~30 s at load ~35
+# (4 GiB / 20 % CPU, `-j 2`). Top-level files of a split dir are listed.
 # Every test file in exactly one shard: scripts/check_test_shards.sh enforces
 # it, so a new test dir must be added. Rebalance by measured time, not count.
-s1 test/source_health test/all_imports_test.dart
-s2 test/reader test/backup_import
-s3 test/browse test/updates test/perf
-s4 test/plugins test/platform
-s5 test/sources test/core
-s6 test/sync test/app
-s7 test/migration test/library
-s8 test/downloads test/tracking test/all_imports
+s1 test/source_health/install test/source_health/ui test/source_health/feed
+s2 test/source_health/model test/source_health/scoring test/all_imports_test.dart test/reader/ui
+s3 test/browse/state
+s4 test/browse/ui test/browse/ports test/browse/browse_feature_test.dart test/browse/browse_scope_test.dart test/browse/language_filter_test.dart test/browse/source_ordering_test.dart test/browse/source_registry_test.dart test/perf
+s5 test/reader/state test/reader/platform test/source_health/browser_engine_flag_test.dart test/source_health/explain_test.dart test/source_health/feature_test.dart test/source_health/fuzzy_match_test.dart test/source_health/metric_explanations_test.dart test/source_health/metric_text_test.dart test/source_health/ranking_test.dart test/source_health/reprobe_flag_test.dart test/source_health/search_filter_test.dart
+s6 test/reader/data test/reader/logic test/reader/reader_cancel_background_test.dart test/reader/reader_feature_test.dart test/reader/reader_feature_warm_test.dart test/backup_import
+s7 test/plugins test/core
+s8 test/sources/suwayomi
+s9 test/platform test/updates
+s10 test/sync/decorators test/sync/merge test/sync/settings test/sync/ui
+s11 test/app
+s12 test/tracking
+s13 test/migration
+s14 test/library
+s15 test/sources/local test/sources/mangadex test/sources/device_ext
+s16 test/sync/coverage_gaps_test.dart test/sync/durability_test.dart test/sync/error_sink_test.dart test/sync/off_ui_json_test.dart test/sync/rtdb_reader_test.dart test/sync/sync_engine_failure_test.dart test/sync/sync_engine_status_reset_test.dart test/sync/sync_engine_test.dart test/sync/sync_feed_test.dart test/sync/sync_idle_cost_test.dart test/sync/sync_runtime_test.dart test/sync/sync_scheduler_test.dart test/sync/transport_namespace_test.dart test/sync/transport_test.dart test/sync/wire_test.dart test/all_imports
+s17 test/downloads

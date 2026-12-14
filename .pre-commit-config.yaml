@@ -164,6 +164,78 @@ repos:
         always_run: true
         require_serial: true
         stages: [manual]
+      - id: gate-test-s9
+        name: gate (tests, shard s9)
+        entry: scripts/test_shard.sh s9
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+      - id: gate-test-s10
+        name: gate (tests, shard s10)
+        entry: scripts/test_shard.sh s10
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+      - id: gate-test-s11
+        name: gate (tests, shard s11)
+        entry: scripts/test_shard.sh s11
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+      - id: gate-test-s12
+        name: gate (tests, shard s12)
+        entry: scripts/test_shard.sh s12
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+      - id: gate-test-s13
+        name: gate (tests, shard s13)
+        entry: scripts/test_shard.sh s13
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+      - id: gate-test-s14
+        name: gate (tests, shard s14)
+        entry: scripts/test_shard.sh s14
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+      - id: gate-test-s15
+        name: gate (tests, shard s15)
+        entry: scripts/test_shard.sh s15
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+      - id: gate-test-s16
+        name: gate (tests, shard s16)
+        entry: scripts/test_shard.sh s16
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+      - id: gate-test-s17
+        name: gate (tests, shard s17)
+        entry: scripts/test_shard.sh s17
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
       - id: gate-desktop
         name: gate (desktop wrapper tests)
         entry: scripts/gate_desktop.sh
