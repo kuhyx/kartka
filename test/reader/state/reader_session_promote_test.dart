@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartka/reader/data/reader_settings.dart';
+
+import '../support/fakes.dart';
 
 import 'session_fixture.dart';
 
@@ -98,4 +101,42 @@ void main() {
     expect(await bytes2, isNotEmpty);
     held.complete();
   });
+
+  test('the first page of the next chapter reached while its look-ahead waits '
+      'on a 0.7 s host is in under 1 s (19643be5)', () async {
+    // One page ahead: the next chapter's first page is out beside it.
+    await f.prefs.saveSettings(const ReaderSettings(prefetchAhead: 1));
+    final held = f.aheadGate = Completer();
+    final s = f.make(source: _threeChapters());
+    await s.open();
+    await s.image(0);
+    // Page 2 of 5: the next chapter loads and its first page goes ahead.
+    s.onItem(s.strip.itemForPage(1));
+    await s.image(1);
+    await pumpEventQueue();
+    const first = 'https://img.test/c/3/0.png';
+    expect(s.segments, hasLength(2));
+    expect(f.fetchedAhead, contains(first));
+    final before = f.fetched.where((u) => u == first).length;
+    f.clock = f.clock.add(const Duration(seconds: 2));
+    final asked = f.clock;
+    final host = f.imageGates[first] = Completer();
+    final watch = Stopwatch()..start();
+    s.onItem(s.strip.itemForPage(0, segment: 1));
+    final bytes = s.image(5);
+    while (f.fetched.where((u) => u == first).length == before) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    f.clock = asked.add(watch.elapsed + const Duration(milliseconds: 700));
+    host.complete();
+    expect(await bytes, isNotEmpty);
+    await pumpEventQueue();
+    expect(await probes(), isEmpty);
+    held.complete();
+  });
 }
+
+FakeSource _threeChapters() => FakeSource(
+  chapterList: sessionChapters,
+  pageMap: {'/c/2': fakePages('/c/2', 5), '/c/3': fakePages('/c/3', 3)},
+);
