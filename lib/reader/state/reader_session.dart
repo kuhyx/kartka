@@ -120,9 +120,13 @@ class ReaderSession extends ChangeNotifier {
   // Look-ahead fetches in flight by page: completing one sends the page's
   // fetch again at the shown page's priority (reader.pagewait `prefetch`).
   final Map<int, Completer<void>> _promotions = {};
-  // A look-ahead's page is out again as the shown one: one such call at a
-  // time, so a fast scroll does not send every page it passes twice.
-  bool _promoting = false;
+  // Look-ahead pages out again as the shown one: the page just left and the
+  // one shown at most, so a fast scroll does not send every page it passes
+  // twice (one at a time put a 0.5 s turn behind the last page's call).
+  int _promoting = 0;
+  // Reaching the trailing slot sends the next chapter's page list again as
+  // a shown call (reader.chapter, 19643be5).
+  Completer<void>? _trailingReached;
   // Shown pages whose fetch began with a look-ahead still out on the same
   // host: it slows the page and cannot be recalled (reader.pagewait `turn`).
   final Set<int> _contended = {};
@@ -202,6 +206,8 @@ class ReaderSession extends ChangeNotifier {
     final trailing = !slot.isPage && !slot.isPreviousChapter;
     if (trailing != _onTrailing) _edgeMoved(trailing: trailing);
     _onTrailing = trailing;
+    if (trailing) _trailingReached?.complete();
+    if (trailing) _trailingReached = null;
     if (slot.isPreviousChapter) {
       segment = 0;
       page = 0;

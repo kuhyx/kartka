@@ -157,16 +157,27 @@ extension _Advance on ReaderSession {
     try {
       // The shown page first: the same source serves a few pages a second.
       await deps.shownPages?.idle();
-      final loaded = await runAsAhead(
-        () => loadNextChapterPages(
-          key: key,
-          chapterUrl: next.url,
-          downloads: deps.downloads,
-          source: _source,
-          cache: deps.pageLists,
-          timeout: deps.advanceTimeout,
-        ),
+      Future<ChapterPages> load() => loadNextChapterPages(
+        key: key,
+        chapterUrl: next.url,
+        downloads: deps.downloads,
+        source: _source,
+        cache: deps.pageLists,
+        timeout: deps.advanceTimeout,
       );
+      // A look-ahead call waits in the source's limiter behind the image
+      // look-aheads: once the reader is on the trailing slot the list is
+      // what it waits for, so it goes again as a shown call and the first
+      // to land serves (reader.chapter 1.2-1.4 s, 19643be5).
+      final reached = Completer<void>();
+      if (!_onTrailing) _trailingReached = reached;
+      final loaded = _onTrailing
+          ? await load()
+          : await Future.any([
+              runAsAhead(load),
+              reached.future.then((_) => load()),
+            ]);
+      if (identical(_trailingReached, reached)) _trailingReached = null;
       if (_disposed) return;
       // The fresh list may have named another next chapter meanwhile: that
       // one loads instead.

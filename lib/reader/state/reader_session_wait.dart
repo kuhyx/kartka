@@ -75,11 +75,13 @@ extension _Wait on ReaderSession {
   /// held in the source's limiter behind shown calls, given 400 ms before
   /// this, plus the host's own 0.5-0.9 s for the shown call put the page
   /// over 1 s (reader.pagewait `waited on prefetch`, 202997cb). The first
-  /// of the two calls to land serves it. One such call at a time: the next
-  /// page reached meanwhile is sent when it lands, if still not in.
+  /// of the two calls to land serves it. Two such calls at most (the page
+  /// just left and the one shown): a third page reached meanwhile is sent
+  /// when one lands, if still not in.
   void _promoteShown() {
     final cache = _cache;
-    if (_disposed || _promoting || cache == null || segments.isEmpty) return;
+    if (_disposed || _promoting >= 2 || cache == null || segments.isEmpty)
+      return;
     final current = strip.offsetOf(segment) + page;
     if (cache.peek(current) != null) return;
     _promotions.remove(current)?.complete();
@@ -87,11 +89,11 @@ extension _Wait on ReaderSession {
 
   /// The shown page's fetch of a look-ahead's page ([_promoteShown]).
   Future<Uint8List> _sendShown(PageRef ref) async {
-    _promoting = true;
+    _promoting++;
     try {
       return await deps.loadImage(ref);
     } finally {
-      _promoting = false;
+      _promoting--;
       _promoteShown();
     }
   }

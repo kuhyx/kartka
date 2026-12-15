@@ -76,12 +76,12 @@ void main() {
       await run(tester);
       expect(started, isNotEmpty);
       // The webtoon list moves its shown page on as the short pages lay
-      // out: one reached with its look-ahead out is sent again as shown
-      // (202997cb), one such call at a time.
+      // out: a page reached with its look-ahead out is sent again as shown
+      // (202997cb), the page just left and the one shown at most.
       expect(
         most,
-        mode == ReaderMode.webtoon ? inInclusiveRange(3, 4) : 3,
-        reason: 'three look-aheads, the shown',
+        mode == ReaderMode.webtoon ? inInclusiveRange(3, 5) : 3,
+        reason: 'three look-aheads, two shown',
       );
     });
   }

@@ -73,32 +73,34 @@ void main() {
   });
 
   test('pages passed with their look-aheads held are sent again as shown '
-      'one at a time', () async {
+      'two at a time', () async {
     final held = f.aheadGate = Completer();
     final s = f.make();
     await s.open();
     await s.image(0);
     await pumpEventQueue();
-    const page1 = 'https://img.test/c/2/1.png';
-    const page2 = 'https://img.test/c/2/2.png';
-    expect(f.fetchedAhead, containsAll([page1, page2]));
-    int sent(String u) => f.fetched.where((x) => x == u).length;
-    final before1 = sent(page1);
-    final before2 = sent(page2);
-    final host1 = f.imageGates[page1] = Completer();
-    s.onItem(s.strip.itemForPage(1));
-    s.image(1).ignore();
+    String url(int i) => 'https://img.test/c/2/$i.png';
+    expect(f.fetchedAhead, containsAll([url(1), url(2), url(3)]));
+    int sent(int i) => f.fetched.where((x) => x == url(i)).length;
+    final before = [for (var i = 0; i < 4; i++) sent(i)];
+    final host1 = f.imageGates[url(1)] = Completer();
+    final host2 = f.imageGates[url(2)] = Completer();
+    for (final i in [1, 2]) {
+      s.onItem(s.strip.itemForPage(i));
+      s.image(i).ignore();
+      await pumpEventQueue();
+      expect(sent(i), before[i] + 1);
+    }
+    s.onItem(s.strip.itemForPage(3));
+    final bytes3 = s.image(3);
     await pumpEventQueue();
-    expect(sent(page1), before1 + 1);
-    s.onItem(s.strip.itemForPage(2));
-    final bytes2 = s.image(2);
-    await pumpEventQueue();
-    // Page 1's shown call is still out: page 2 waits for it.
-    expect(sent(page2), before2);
+    // Pages 1 and 2 have their shown calls out: page 3 waits for one.
+    expect(sent(3), before[3]);
     host1.complete();
     await pumpEventQueue();
-    expect(sent(page2), before2 + 1);
-    expect(await bytes2, isNotEmpty);
+    expect(sent(3), before[3] + 1);
+    expect(await bytes3, isNotEmpty);
+    host2.complete();
     held.complete();
   });
 
