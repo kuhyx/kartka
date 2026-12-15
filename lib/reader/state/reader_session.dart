@@ -120,7 +120,9 @@ class ReaderSession extends ChangeNotifier {
   // Look-ahead fetches in flight by page: completing one sends the page's
   // fetch again at the shown page's priority (reader.pagewait `prefetch`).
   final Map<int, Completer<void>> _promotions = {};
-  final Map<int, Timer> _promoteTimers = {};
+  // A look-ahead's page is out again as the shown one: one such call at a
+  // time, so a fast scroll does not send every page it passes twice.
+  bool _promoting = false;
   // Shown pages whose fetch began with a look-ahead still out on the same
   // host: it slows the page and cannot be recalled (reader.pagewait `turn`).
   final Set<int> _contended = {};
@@ -246,10 +248,6 @@ class ReaderSession extends ChangeNotifier {
     for (final s in segments) {
       s.recorder.dispose();
     }
-    for (final t in _promoteTimers.values) {
-      t.cancel();
-    }
-    _promoteTimers.clear();
     _promotions.clear();
     _cache?.clear();
     deps.shownPages?.leave(this);

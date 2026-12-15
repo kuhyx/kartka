@@ -4,10 +4,6 @@ part of 'reader_session.dart';
 /// by step, and held on [ReaderDeps.shownPages] so background work on the
 /// same source waits for it.
 extension _Wait on ReaderSession {
-  /// How long a look-ahead may be out for the shown page before the page
-  /// is fetched again at the shown page's priority.
-  static const _promoteAfter = Duration(milliseconds: 400);
-
   /// The bytes of the page at [flat], in the queue's turn; see `image`.
   Future<Uint8List> _image(int flat) {
     final isShown = flat == strip.offsetOf(segment) + page;
@@ -51,15 +47,10 @@ extension _Wait on ReaderSession {
       // first of the two to arrive serves it.
       final ahead = runAsAhead(() => deps.loadImage(ref));
       final promote = _promotions[i] = Completer<void>();
-      bytes = Future.any([
-        ahead,
-        promote.future.then((_) => deps.loadImage(ref)),
-      ]);
+      bytes = Future.any([ahead, promote.future.then((_) => _sendShown(ref))]);
       unawaited(
         ahead.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
-          if (!identical(_promotions[i], promote)) return;
-          _promotions.remove(i);
-          _promoteTimers.remove(i)?.cancel();
+          if (identical(_promotions[i], promote)) _promotions.remove(i);
         }),
       );
     }
@@ -74,16 +65,35 @@ extension _Wait on ReaderSession {
     final cache = _cache;
     final gate = deps.shownPages;
     if (cache == null || cache.peek(current) != null) return;
-    // Reached while its look-ahead is still out after a moment (a source
-    // limiter holding it behind shown calls): fetch it as the shown page.
-    if (_promotions.containsKey(current)) {
-      _promoteTimers[current] ??= Timer(_promoteAfter, () {
-        _promoteTimers.remove(current);
-        _promotions.remove(current)?.complete();
-      });
-    }
+    _promoteShown();
     if (gate == null) return;
     gate.hold(this, cache.get(current));
+  }
+
+  /// Sends the shown page's fetch again at the shown page's priority when
+  /// it was reached with its look-ahead still out, at once: a look-ahead
+  /// held in the source's limiter behind shown calls, given 400 ms before
+  /// this, plus the host's own 0.5-0.9 s for the shown call put the page
+  /// over 1 s (reader.pagewait `waited on prefetch`, 202997cb). The first
+  /// of the two calls to land serves it. One such call at a time: the next
+  /// page reached meanwhile is sent when it lands, if still not in.
+  void _promoteShown() {
+    final cache = _cache;
+    if (_disposed || _promoting || cache == null || segments.isEmpty) return;
+    final current = strip.offsetOf(segment) + page;
+    if (cache.peek(current) != null) return;
+    _promotions.remove(current)?.complete();
+  }
+
+  /// The shown page's fetch of a look-ahead's page ([_promoteShown]).
+  Future<Uint8List> _sendShown(PageRef ref) async {
+    _promoting = true;
+    try {
+      return await deps.loadImage(ref);
+    } finally {
+      _promoting = false;
+      _promoteShown();
+    }
   }
 
   /// The page probe's report (28fffd0a): the shown page [flat] spun 1 s or

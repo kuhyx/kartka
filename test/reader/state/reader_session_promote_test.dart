@@ -1,0 +1,101 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'session_fixture.dart';
+
+/// A page reached while its look-ahead is still out is fetched again as the
+/// shown page, at once and one such call at a time (reader.pagewait
+/// `waited on prefetch`, 202997cb).
+void main() {
+  late SessionFixture f;
+  setUp(() => f = SessionFixture());
+
+  Future<List<String>> probes() async => [
+    for (final e in await f.diagnostics.entries())
+      if (e.kind == 'reader.pagewait') e.error,
+  ];
+
+  test(
+    'a look-ahead page reached while it waits is fetched as shown',
+    () async {
+      // The source's limiter holds look-ahead calls behind shown ones.
+      final held = f.aheadGate = Completer();
+      final s = f.make();
+      await s.open();
+      await s.image(0);
+      await pumpEventQueue();
+      const page1 = 'https://img.test/c/2/1.png';
+      expect(f.fetchedAhead, contains(page1));
+      final before = f.fetched.where((u) => u == page1).length;
+      f.clock = f.clock.add(const Duration(seconds: 2));
+      s.onItem(s.strip.itemForPage(1));
+      final bytes = s.image(1);
+      await pumpEventQueue();
+      // Sent again as the shown page's at once (202997cb): it arrives with
+      // the look-ahead held.
+      expect(f.fetched.where((u) => u == page1), hasLength(before + 1));
+      expect(f.fetchedAhead.where((u) => u == page1), hasLength(before));
+      expect(await bytes, isNotEmpty);
+      held.complete();
+    },
+  );
+
+  test('a page reached while its look-ahead waits on a 0.7 s host is in '
+      'under 1 s (202997cb)', () async {
+    // The look-ahead sits in the source's limiter; the host then serves the
+    // shown call in 700 ms (a MangaFire image costs 0.5-0.9 s).
+    final held = f.aheadGate = Completer();
+    final s = f.make();
+    await s.open();
+    await s.image(0);
+    await pumpEventQueue();
+    const page1 = 'https://img.test/c/2/1.png';
+    final before = f.fetched.where((u) => u == page1).length;
+    f.clock = f.clock.add(const Duration(seconds: 2));
+    final asked = f.clock;
+    final host = f.imageGates[page1] = Completer();
+    final watch = Stopwatch()..start();
+    s.onItem(s.strip.itemForPage(1));
+    final bytes = s.image(1);
+    while (f.fetched.where((u) => u == page1).length == before) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    f.clock = asked.add(watch.elapsed + const Duration(milliseconds: 700));
+    host.complete();
+    expect(await bytes, isNotEmpty);
+    await pumpEventQueue();
+    expect(await probes(), isEmpty);
+    held.complete();
+  });
+
+  test('pages passed with their look-aheads held are sent again as shown '
+      'one at a time', () async {
+    final held = f.aheadGate = Completer();
+    final s = f.make();
+    await s.open();
+    await s.image(0);
+    await pumpEventQueue();
+    const page1 = 'https://img.test/c/2/1.png';
+    const page2 = 'https://img.test/c/2/2.png';
+    expect(f.fetchedAhead, containsAll([page1, page2]));
+    int sent(String u) => f.fetched.where((x) => x == u).length;
+    final before1 = sent(page1);
+    final before2 = sent(page2);
+    final host1 = f.imageGates[page1] = Completer();
+    s.onItem(s.strip.itemForPage(1));
+    s.image(1).ignore();
+    await pumpEventQueue();
+    expect(sent(page1), before1 + 1);
+    s.onItem(s.strip.itemForPage(2));
+    final bytes2 = s.image(2);
+    await pumpEventQueue();
+    // Page 1's shown call is still out: page 2 waits for it.
+    expect(sent(page2), before2);
+    host1.complete();
+    await pumpEventQueue();
+    expect(sent(page2), before2 + 1);
+    expect(await bytes2, isNotEmpty);
+    held.complete();
+  });
+}
