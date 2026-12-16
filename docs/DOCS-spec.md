@@ -136,6 +136,13 @@ pages are left. An edge wait over 1 s logs `ReaderProbe: next chapter
 waited on list|pages|retry` (`reader.advance`). Live check:
 `tools/agent/flows/f6_chapter_advance.sh`.
 
+In `19643be5`, the stored list held no chapter past the one you read.
+Then the slot past its last page shows the end, with no spin.
+A line in the slot names the check: `Checking for newer chapters`.
+On `Suwayomi`, the fresh list makes the server ask the site.
+That ask can take `4-19 s`.
+When the fresh list names a new chapter, that chapter then loads.
+
 ## Commands
 
 - Run: `./run.sh` (desktop Chrome app), `./run.sh android`.

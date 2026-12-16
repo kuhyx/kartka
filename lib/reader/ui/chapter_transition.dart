@@ -17,6 +17,7 @@ class ChapterTransition extends StatelessWidget {
     this.error,
     this.onRetry,
     this.loading = false,
+    this.checking = false,
     this.onScreen = true,
     super.key,
   });
@@ -44,6 +45,10 @@ class ChapterTransition extends StatelessWidget {
   /// Whether the neighbour is still being looked for, before its name is
   /// known (the chapter list is fetched again).
   final bool loading;
+
+  /// Whether a fresh chapter list is still being checked while the stored
+  /// one ends here: the end shows with a note, not a spinner (19643be5).
+  final bool checking;
 
   @override
   Widget build(BuildContext context) {
@@ -114,6 +119,10 @@ class ChapterTransition extends StatelessWidget {
                 currentName,
                 style: forward ? muted : theme.textTheme.titleLarge,
               ),
+              if (forward && checking) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text('Checking for newer chapters', style: muted),
+              ],
             ],
           ],
         ),

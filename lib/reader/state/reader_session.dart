@@ -115,6 +115,9 @@ class ReaderSession extends ChangeNotifier {
   // Covers were on the source's limiter when the open began (d4a6f1c5).
   bool _openShared = false;
   bool _listPending = false;
+  // The stored list names the neighbours while the fresh one is due: its
+  // end is shown as the end, not as a wait (19643be5).
+  bool _storedInUse = false;
   final _EdgeWait _edge = _EdgeWait();
   PageCache? _cache;
   // Look-ahead fetches in flight by page: completing one sends the page's
@@ -168,8 +171,14 @@ class ReaderSession extends ChangeNotifier {
   bool get onTrailing => _onTrailing;
 
   /// Whether the next chapter's pages, or the chapter list that names it,
-  /// are being fetched (a stored list that ends here is not the end yet).
-  bool get nextLoading => _nextLoad != null || _listPending;
+  /// are being fetched. A stored list that ends here shows the end while
+  /// the fresh list is checked ([nextChecking]): on Suwayomi that list makes
+  /// the server ask the site, 4-19 s, too long for a spinner (19643be5).
+  bool get nextLoading => _nextLoad != null || _listPending && !_storedInUse;
+
+  /// Whether the fresh chapter list, which may name a newer chapter than
+  /// the stored one, is still on its way.
+  bool get nextChecking => _listPending;
 
   /// Whether the chapter list that names the previous chapter is on its
   /// way: the previous slot is unknown, not absent.

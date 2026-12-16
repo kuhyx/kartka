@@ -54,6 +54,7 @@ extension _Ahead on ReaderSession {
     if (_disposed || !_listPending || stored == null) return;
     if (neighboursOf(stored, chapterUrl).current == null) return;
     _chapters = stored;
+    _storedInUse = true;
     _reneighbour();
     _maybeLoadNext();
     notifyListeners();

@@ -76,7 +76,7 @@ void main() {
     expect((s.segment, s.page, s.onTrailing), (1, 0, false));
   });
 
-  test('a stored list that ends here waits for the fresh one', () async {
+  test('a stored list that ends here shows the end while checking', () async {
     final list = Completer<List<ChapterInfo>>();
     final src = GatedSource(
       list: list,
@@ -90,9 +90,13 @@ void main() {
     await pumpEventQueue();
     s.onItem(6);
     expect(s.nextChapter, isNull);
-    expect(s.nextLoading, isTrue, reason: 'a spinner, not the end icon');
+    // On Suwayomi the fresh list makes the server ask the site (4-19 s):
+    // the end icon with a note, not a spinner the reader waits on.
+    expect(s.nextLoading, isFalse, reason: 'the end icon, not a spinner');
+    expect(s.nextChecking, isTrue);
     list.complete(sessionChapters);
     await pumpEventQueue();
+    expect(s.nextChecking, isFalse);
     expect(loaded(s), ['/c/2', '/c/3']);
     expect((s.segment, s.onTrailing), (1, false));
   });

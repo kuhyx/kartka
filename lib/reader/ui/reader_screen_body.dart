@@ -53,6 +53,7 @@ extension on _ReaderScreenState {
       error: forward ? s.nextError : null,
       onRetry: s.retryNext,
       loading: forward ? s.nextLoading : s.previousLoading,
+      checking: forward && s.nextChecking,
       // Backward, reaching the slot opens the previous chapter's route,
       // whose own reader.open times that wait.
       onScreen: forward && s.onTrailing,
