@@ -38,7 +38,7 @@ done
 if [[ $desktop -eq 1 ]]; then (cd desktop && fvm dart test --reporter=compact); fi
 if [[ $full -eq 0 && ${#CHANGED[@]} -eq 0 ]]; then echo "no changes vs HEAD: nothing to test"; exit 0; fi
 if [[ $full -eq 0 && ${#tests[@]} -gt 0 ]]; then fvm flutter test --reporter=compact "${tests[@]}"; exit $?; fi
-if [[ $full -eq 0 ]] && ! printf '%s\n' "${CHANGED[@]}" | grep -v '^desktop/' | grep -q '\.dart$'; then
+if [[ $full -eq 0 ]] && ! printf '%s\n' "${CHANGED[@]}" | grep -v '^desktop/' | grep '\.dart$' >/dev/null; then
     echo "no dart changes: nothing to test"; exit 0
 fi
 echo "no mapped tests: running full suite"
