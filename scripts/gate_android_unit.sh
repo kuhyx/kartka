@@ -18,4 +18,4 @@ if [[ -x "${CAPPED}" && -z "${CI:-}" ]]; then pre=("${CAPPED}"); fi
 export CAP_MEM="${CAP_MEM:-4G}" CAP_CPU_PCT="${CAP_CPU_PCT:-20}"
 
 "${pre[@]}" scripts/build_android.sh profile gradle \
-    :app:testDebugUnitTest --tests '*RateWindowTest' --tests '*PaceGateTest' --tests '*FlightsTest'
+    :app:testDebugUnitTest --tests '*RateWindowTest' --tests '*PaceGateTest' --tests '*FlightsTest' --tests '*ExtDispatcherTest'

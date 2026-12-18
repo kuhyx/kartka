@@ -19,6 +19,7 @@ class NetworkHelper(context: Context) {
         Pace.init(context)
         OkHttpClient.Builder()
             .cookieJar(cookieJar)
+            .dispatcher(extDispatcher())
             .connectTimeout(30.seconds)
             .readTimeout(30.seconds)
             .callTimeout(2.minutes)
