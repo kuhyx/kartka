@@ -21,13 +21,13 @@ dependencies:
   crdt_sync:
     git:
       url: https://github.com/kuhyx/utils
-      ref: crdt_sync_dart-v0.14.2
+      ref: crdt_sync_dart-v0.14.3
       path: crdt_sync_dart
   # Keystore session, per-install device id and openSync for sync.
   crdt_sync_flutter:
     git:
       url: https://github.com/kuhyx/utils
-      ref: crdt_sync_flutter-v0.10.0
+      ref: crdt_sync_flutter-v0.10.2
       path: crdt_sync_flutter
   # SHA-1 for mangaKeyHash (RTDB-safe keys, DOCS-contracts §4).
   crypto: 3.0.8
@@ -41,14 +41,14 @@ dependencies:
       ref: design_system-v0.4.1
       path: design_system
   # CBZ / folder import (FilePicker seam); web and Android implementations.
-  file_picker: 13.4.1
+  file_picker: 13.6.3
   flutter:
     sdk: flutter
   flutter_js: 0.8.7
   # Credentials in the Android Keystore (KartkaPlatform.secrets on io).
   flutter_secure_storage: 11.2.0
   # Router (DOCS-contracts §10); lib/app/routes.dart builds and parses paths.
-  go_router: 18.2.0
+  go_router: 18.2.1
   # Google sign-in for the sync account. The web half renders the GIS button
   # (lib/sync/ui/gis_button_web.dart); Android goes through crdt_sync_flutter
   # and its google_account_token plugin (AccountManager).
@@ -61,25 +61,25 @@ dependencies:
   google_sign_in_web: 1.1.3
   # Only lib/platform/ may import this (enforced by
   # test/platform/import_boundaries_test.dart); sources go through KartkaHttp.
-  http: 1.6.0
+  http: 1.7.0
   # IndexedDB on web (KeyValueStore); the in-memory backend keeps tests fast.
   idb_shim: 2.11.5
   # Shared kuhy credit logo: tap opens a "Created by kuhy" panel.
   kuhy_credit:
     git:
       url: https://github.com/kuhyx/utils
-      ref: kuhy-credit-v0.3.4
+      ref: kuhy-credit-v0.3.7
       path: kuhy_credit/flutter
   # Flutter 3.50 moved the Material widgets out of the framework.
-  material_ui: 1.13.0
+  material_ui: 1.14.0
   path: 1.9.1
-  path_provider: 2.1.6
+  path_provider: 2.1.7
   scrollable_positioned_list: 0.3.8
   # The shared sign-in / sign-out screen body for the sync account page.
   sync_settings_ui:
     git:
       url: https://github.com/kuhyx/utils
-      ref: sync_settings_ui-v0.8.6
+      ref: sync_settings_ui-v0.8.9
       path: sync_settings_ui
   url_launcher: 6.3.3
   wakelock_plus: 1.8.2
@@ -90,16 +90,16 @@ dependencies:
   # ComicInfo.xml metadata in local CBZs and folders.
   xml: 7.2.0
 
-# crdt_sync_flutter 0.10.0 needs material_ui 1.13.0; design_system 0.4.1 and
-# sync_settings_ui 0.8.6 still pin 1.11.1 (no tag of either on 1.13.0 yet).
-# Drop this once both are released against 1.13.0.
+# design_system 0.4.1 (held: see dependency-freshness.allowlist.yaml) pins
+# material_ui 1.11.1 exactly; crdt_sync_flutter and sync_settings_ui need
+# 1.14.0. Drop this once design_system moves.
 dependency_overrides:
-  material_ui: 1.13.0
+  material_ui: 1.14.0
 
 dev_dependencies:
   fake_async: 1.3.3
   # Depended on directly so tests can swap in a fake file picker.
-  file_picker_platform_interface: 4.3.0
+  file_picker_platform_interface: 4.5.0
   # Generates the Android launcher icons from assets/icon/ (shared generator:
   # ~/src/testsAndMisc/python_pkg/app_icons).
   flutter_launcher_icons: 0.14.4
