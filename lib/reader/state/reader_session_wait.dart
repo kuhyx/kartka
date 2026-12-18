@@ -75,28 +75,20 @@ extension _Wait on ReaderSession {
   /// held in the source's limiter behind shown calls, given 400 ms before
   /// this, plus the host's own 0.5-0.9 s for the shown call put the page
   /// over 1 s (reader.pagewait `waited on prefetch`, 202997cb). The first
-  /// of the two calls to land serves it. Two such calls at most (the page
-  /// just left and the one shown): a third page reached meanwhile is sent
-  /// when one lands, if still not in.
+  /// of the two calls to land serves it. Only the page shown is sent, and
+  /// always: a page passed was sent when it was shown, and a cap of two
+  /// such calls out left a third page turned to faster than the host
+  /// serves on its held look-ahead until one landed (202997cb on 757).
   void _promoteShown() {
     final cache = _cache;
-    if (_disposed || _promoting >= 2 || cache == null || segments.isEmpty)
-      return;
+    if (_disposed || cache == null || segments.isEmpty) return;
     final current = strip.offsetOf(segment) + page;
     if (cache.peek(current) != null) return;
     _promotions.remove(current)?.complete();
   }
 
   /// The shown page's fetch of a look-ahead's page ([_promoteShown]).
-  Future<Uint8List> _sendShown(PageRef ref) async {
-    _promoting++;
-    try {
-      return await deps.loadImage(ref);
-    } finally {
-      _promoting--;
-      _promoteShown();
-    }
-  }
+  Future<Uint8List> _sendShown(PageRef ref) => deps.loadImage(ref);
 
   /// The page probe's report (28fffd0a): the shown page [flat] spun 1 s or
   /// more, mostly on [step]. Names the source and the image host's domain,

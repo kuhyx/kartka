@@ -72,8 +72,8 @@ void main() {
     held.complete();
   });
 
-  test('pages passed with their look-aheads held are sent again as shown '
-      'two at a time', () async {
+  test('a page reached while two passed pages are still out is sent as '
+      'shown at once and is in under 1 s (202997cb)', () async {
     final held = f.aheadGate = Completer();
     final s = f.make();
     await s.open();
@@ -83,6 +83,7 @@ void main() {
     expect(f.fetchedAhead, containsAll([url(1), url(2), url(3)]));
     int sent(int i) => f.fetched.where((x) => x == url(i)).length;
     final before = [for (var i = 0; i < 4; i++) sent(i)];
+    // Turns faster than the host serves: pages 1 and 2 stay out.
     final host1 = f.imageGates[url(1)] = Completer();
     final host2 = f.imageGates[url(2)] = Completer();
     for (final i in [1, 2]) {
@@ -91,15 +92,20 @@ void main() {
       await pumpEventQueue();
       expect(sent(i), before[i] + 1);
     }
+    f.clock = f.clock.add(const Duration(seconds: 2));
+    final asked = f.clock;
+    final host3 = f.imageGates[url(3)] = Completer();
     s.onItem(s.strip.itemForPage(3));
     final bytes3 = s.image(3);
     await pumpEventQueue();
-    // Pages 1 and 2 have their shown calls out: page 3 waits for one.
-    expect(sent(3), before[3]);
-    host1.complete();
-    await pumpEventQueue();
+    // Page 3 never waits for page 1 or 2 to land, nor on its look-ahead.
     expect(sent(3), before[3] + 1);
+    f.clock = asked.add(const Duration(milliseconds: 700));
+    host3.complete();
     expect(await bytes3, isNotEmpty);
+    await pumpEventQueue();
+    expect(await probes(), isEmpty);
+    host1.complete();
     host2.complete();
     held.complete();
   });
