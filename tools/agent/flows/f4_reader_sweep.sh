@@ -15,14 +15,16 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 readonly AGENT="$AGENT_DIR/kartka_agent.sh"
 readonly COUNT="${1:-3}"
 readonly LIMIT_MS="${2:-1000}"
-# The reader's full-screen tap zones (ready) or its Retry icon (failed fast).
-readonly OPENED='^#[0-9]+ button "Retry"|^#[0-9]+ button "" \[tap\] @0,0 '
+# The reader's full-screen tap zones (ready) or its Retry icon (failed fast,
+# labelled "Retry | Retry").
+readonly OPENED='^#[0-9]+ button "Retry( \| Retry)?"|^#[0-9]+ button "" \[tap\] @0,0 '
 
 now_ms() { date +%s%3N; }
 
-# The manga tiles on Updates: buttons after "Check for updates", by label.
+# The manga tiles on Updates: buttons after the "Check for updates" one
+# (its label: "Update | Check for updates"), by label.
 update_titles() {
-  drive tree | sed -n '/"Check for updates"/,$p' | tail -n +2 |
+  drive tree | sed -n '/Check for updates"/,$p' | tail -n +2 |
     sed -nE 's/^#[0-9]+ button "([^"]+)" \[tap\].*/\1/p' | head -n "$COUNT"
 }
 
@@ -30,7 +32,7 @@ update_titles() {
 time_open() {
   local start=$1 deadline=$(($1 + 10000))
   while (($(now_ms) < deadline)); do
-    if drive tree 2>/dev/null | grep -qE "$OPENED"; then
+    if grep -qE "$OPENED" < <(drive tree 2>/dev/null); then
       echo $(($(now_ms) - start))
       return 0
     fi
@@ -42,8 +44,8 @@ time_open() {
 to_tabs() {
   local i
   for ((i = 0; i < 4; i++)); do
-    if ! drive tree 2>/dev/null |
-      grep -qE '^#[0-9]+ (region "Dialog"|button "" \[tap\] @0,0 )'; then
+    if ! grep -qE '^#[0-9]+ (region "Dialog"|button "" \[tap\] @0,0 )' \
+      < <(drive tree 2>/dev/null); then
       on_tabs && return 0
     fi
     check drive key Escape >/dev/null
@@ -76,7 +78,7 @@ for ((n = 0; n < ${#titles[@]}; n++)); do
   check drive tap "$title" >/dev/null
   check drive wait "Open manga" --timeout 10 >/dev/null
   # The newest chapter: the first button under the sheet's "Open manga".
-  chapter="$(drive tree | sed -n '/"Open manga"/,$p' | tail -n +2 |
+  chapter="$(drive tree | sed -n '/Open manga"/,$p' | tail -n +2 |
     sed -nE 's/^#[0-9]+ button "([^"]+)" \[tap\].*/\1/p' | head -n 1)"
   [[ -n "$chapter" ]] || fail "no chapter listed for \"$title\""
   start="$(now_ms)"
