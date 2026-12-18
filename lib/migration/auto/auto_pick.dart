@@ -122,6 +122,20 @@ String autoMissSummary(Map<String, int> missed, int of) {
       '(${counts.join(', ')})';
 }
 
+final _rateLimited = RegExp(
+  r'Too many requests|HTTP error 429|KartkaHttpException\(429,',
+  caseSensitive: false,
+);
+
+/// Whether a search's [error] is an outage, not a fault: the environment
+/// ([isEnvironmentError]), a dropped or timed-out request (the finder's own
+/// timeout included: a phone that dozes holds a DNS lookup past it), or a
+/// rate limit. A later run gets through; a ticket could fix none of them.
+bool isSearchOutage(Object error) =>
+    isEnvironmentError(error) ||
+    isTransientNetworkError(error) ||
+    _rateLimited.hasMatch('$error');
+
 String _causeOf(EntryCandidates found, double bar) {
   if (found.lanes.isEmpty) return 'no healthy source to search';
   if (found.best.isEmpty) {
@@ -131,7 +145,7 @@ String _causeOf(EntryCandidates found, double bar) {
     // Every search failed on the environment (the phone offline, the server
     // down): no fault of ours, and the run is not a try to count (2209b3d8).
     final err = found.searchError;
-    return err != null && isEnvironmentError(err)
+    return err != null && isSearchOutage(err)
         ? offlineCause
         : 'every search failed';
   }
@@ -141,8 +155,8 @@ String _causeOf(EntryCandidates found, double bar) {
   return 'only weak matches';
 }
 
-/// The lanes, the best alternatives and what was known of the entry, for
-/// the report and the device log.
+/// The lanes, the best alternatives, what was known of the entry and the
+/// first search error, for the device log.
 String describe(EntryCandidates found) {
   final w = found.wanted;
   final lanes = [
@@ -156,9 +170,14 @@ String describe(EntryCandidates found) {
     if (w.chapters != null) 'chapters=${w.chapters}',
     if (w.readChapter != null) 'read=${w.readChapter}',
   ];
+  final err = found.searchError;
   return 'lanes: $lanes | best: ${best.isEmpty ? 'none' : best} | known: '
-      '${known.isEmpty ? 'title only' : known.join(',')}';
+      '${known.isEmpty ? 'title only' : known.join(',')}'
+      '${err == null ? '' : ' | error: ${_short('$err')}'}';
 }
+
+String _short(String text) =>
+    text.length <= 160 ? text : '${text.substring(0, 157)}...';
 
 String _hit(MigrationCandidate c) =>
     '${c.source.ref.name} "${c.manga.title}" '

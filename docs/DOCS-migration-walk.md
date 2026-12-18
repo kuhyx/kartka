@@ -92,6 +92,12 @@ The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
 - A run with only `no title match`, `only weak matches` or `no chapters` writes none.
 - It logs those entries as `migration.auto` lines.
 - The walk lists the weak ones for you.
+- It counts an `isSearchOutage` error as no fault.
+- It takes a lost net, a lost link, a slow call or a `rate limit`.
+- It gives that entry the cause `network or server unreachable`.
+- Then the next start runs it again.
+- It ends each miss line with the first search error.
+- So the phone log shows you why.
 - That `autoMissSummary` counts the failed entries by cause.
 - The text lists each cause, and a cause with no entries shows 0.
 - So the key stays the same, and the `board` keeps one `ticket`.

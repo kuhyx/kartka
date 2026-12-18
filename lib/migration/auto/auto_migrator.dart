@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/json_fields.dart';
 import 'package:kartka/core/models/models.dart';
-import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/redact.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/title_lookup.dart';
@@ -247,7 +246,7 @@ class AutoMigrator implements LibraryStartTask {
         await miss(
           e.key,
           what,
-          isEnvironmentError(err) ? offlineCause : 'error',
+          isSearchOutage(err) ? offlineCause : 'error',
           '$err',
         );
       }
