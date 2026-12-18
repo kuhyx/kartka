@@ -18,12 +18,18 @@ class SearchSlots {
   var _running = 0;
   final _waiting = Queue<Completer<void>>();
 
-  /// Runs [job] once a slot is free.
-  Future<T> run<T>(Future<T> Function() job) async {
+  /// Runs [job] once a slot is free, or at once without one when [skip]
+  /// completes first (its place in the queue goes).
+  Future<T> run<T>(Future<T> Function() job, {Future<void>? skip}) async {
     if (_running >= size) {
       final turn = Completer<void>();
       _waiting.add(turn);
-      await turn.future;
+      if (skip != null) {
+        await Future.any([turn.future, skip]);
+        if (!turn.isCompleted && _waiting.remove(turn)) return await job();
+      } else {
+        await turn.future;
+      }
     } else {
       _running++;
     }

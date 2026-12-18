@@ -86,7 +86,7 @@ class PageListCache {
   final KeyValueStore _kv;
   final DateTime Function() _now;
   final _kept = <String, ({List<PageRef> pages, DateTime at})>{};
-  final _inFlight = <String, Future<List<PageRef>>>{};
+  final _inFlight = <String, ({Future<List<PageRef>> pages, Lift lift})>{};
 
   /// The pages of [chapterUrl] on [source]: in flight, kept, or fetched.
   ///
@@ -108,14 +108,28 @@ class PageListCache {
       // and joining it was a 20 s reader.open on build 591 (971debc8).
       if (await _marked(source)) throw const SourceNeedsWebView();
       if (await _slowFailed(source)) throw const SourceTimedOutBefore();
-      if (_inFlight[id] case final running?) return await running;
+      if (_inFlight[id] case final running?) {
+        // A tapped chapter joining a warm: its call leaves the client's
+        // queue, where it waited behind other calls (4737fcec).
+        if (isShownCall) running.lift();
+        return await running.pages;
+      }
     }
-    return await (_inFlight[id] ??= _fetch(source, chapterUrl, id).whenComplete(
-      // A block: returning the removed future would make it wait on itself.
-      () {
-        unawaited(_inFlight.remove(id));
-      },
-    ));
+    final running = _inFlight[id] ??= _start(source, chapterUrl, id);
+    return await running.pages;
+  }
+
+  ({Future<List<PageRef>> pages, Lift lift}) _start(
+    MangaSource source,
+    String chapterUrl,
+    String id,
+  ) {
+    final lift = Lift();
+    if (isShownCall) lift();
+    final pages = runLiftable(lift, () => _fetch(source, chapterUrl, id));
+    // Removed when done; the entry's own future is never awaited here.
+    pages.whenComplete(() => _inFlight.remove(id)).ignore();
+    return (pages: pages, lift: lift);
   }
 
   /// Fetches [chapterUrl]'s page list as background work (a chapter row on

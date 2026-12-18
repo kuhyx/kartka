@@ -48,7 +48,11 @@ class SuwayomiClient {
   final int heavyCalls;
 
   /// Operations of one database read: they never wait for a free slot.
-  static const _light = {'KartkaStoredChapters', 'KartkaMangaId'};
+  static const _light = {
+    'KartkaStoredChapters',
+    'KartkaMangaId',
+    'KartkaChapterId',
+  };
 
   late final _heavySlots = SearchSlots(heavyCalls);
 
@@ -94,10 +98,16 @@ class SuwayomiClient {
     _busy++;
     try {
       final op = _operationName.firstMatch(document)?.group(1);
-      if (_light.contains(op) || isShownCall) {
+      final lift = currentLift;
+      if (_light.contains(op) || isShownCall || (lift?.isLifted ?? false)) {
         return await _retrying(document, variables);
       }
-      return await _heavySlots.run(() => _retrying(document, variables));
+      // A lifted call (a warmed page list the tapped chapter joined)
+      // leaves the queue and goes at once, like a shown one (4737fcec).
+      return await _heavySlots.run(
+        () => _retrying(document, variables),
+        skip: lift?.lifted,
+      );
     } finally {
       if (--_busy == 0) {
         _idle?.complete();

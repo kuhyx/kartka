@@ -77,4 +77,51 @@ void main() {
       expect(done, isTrue);
     });
   });
+
+  test('a lifted call leaves the queue at once (4737fcec)', () {
+    fakeAsync((async) {
+      for (final t in ['a', 'b', 'c']) {
+        unawaited(call(t));
+      }
+      final lift = Lift();
+      unawaited(runLiftable(lift, () => call('w')));
+      unawaited(call('d'));
+      async.flushMicrotasks();
+      expect(http.started, ['a', 'b', 'c']);
+      lift();
+      async.flushMicrotasks();
+      expect(http.started, ['a', 'b', 'c', 'w']);
+      http.gates['a']!.complete();
+      async.flushMicrotasks();
+      expect(http.started, ['a', 'b', 'c', 'w', 'd'], reason: 'w took no slot');
+    });
+  });
+
+  test('a call made after its lift goes at once', () {
+    fakeAsync((async) {
+      for (final t in ['a', 'b', 'c']) {
+        unawaited(call(t));
+      }
+      final lift = Lift()..call();
+      unawaited(runLiftable(lift, () => call('w')));
+      async.flushMicrotasks();
+      expect(http.started, ['a', 'b', 'c', 'w']);
+    });
+  });
+
+  test('a liftable call that got its slot first keeps it', () {
+    fakeAsync((async) {
+      final lift = Lift();
+      unawaited(runLiftable(lift, () => call('w')));
+      for (final t in ['a', 'b', 'c']) {
+        unawaited(call(t));
+      }
+      async.flushMicrotasks();
+      expect(http.started, ['w', 'a', 'b']);
+      lift();
+      http.gates['w']!.complete();
+      async.flushMicrotasks();
+      expect(http.started, ['w', 'a', 'b', 'c']);
+    });
+  });
 }

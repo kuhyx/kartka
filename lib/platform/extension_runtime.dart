@@ -83,6 +83,33 @@ T runAsShown<T>(T Function() body) =>
 /// Whether the current code runs inside [runAsShown].
 bool get isShownCall => Zone.current[_shown] == true;
 
+/// Turns the calls of a [runLiftable] body into shown ones once [call]ed:
+/// a warmed page list a tapped chapter then joins is still queued behind
+/// the client's other calls, and the open waited on it (4737fcec).
+class Lift {
+  final _lifted = Completer<void>();
+
+  /// Lifts the body's calls, queued and later ones.
+  void call() {
+    if (!_lifted.isCompleted) _lifted.complete();
+  }
+
+  /// Whether [call] ran.
+  bool get isLifted => _lifted.isCompleted;
+
+  /// Completes on [call].
+  Future<void> get lifted => _lifted.future;
+}
+
+final _lift = Object();
+
+/// Runs [body] so [lift] can make its calls shown ([runAsShown]) later.
+T runLiftable<T>(Lift lift, T Function() body) =>
+    runZoned(body, zoneValues: {_lift: lift});
+
+/// The [Lift] of the current [runLiftable] body, if any.
+Lift? get currentLift => Zone.current[_lift] as Lift?;
+
 final _ahead = Object();
 
 /// Runs [body] as the reader's look-ahead (later pages, the chapter list,

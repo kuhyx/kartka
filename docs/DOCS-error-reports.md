@@ -152,6 +152,19 @@ Updates headless and fails on any open over 1 s.
 The Suwayomi client sends that call at once, past its 3 slots.
 A cold start's queue of other calls put 20 sec on a `reader.open`.
 
+Some code gets a page list for you before you tap.
+That code (`ChapterWarmer`, `PageWarmSlot`) has no tier.
+Its call then takes its turn in those 3 slots.
+Slow chapter list calls held those slots first.
+A tap on that chapter took the same call and its wait (`4737fcec`).
+`PageListCache` now runs each call with a `Lift` (`runLiftable`).
+A shown open that takes such a call lifts it.
+The call then skips the slots and goes at once.
+`KartkaChapterId` reads the server's own data, so it skips the slots too.
+A `MangaFire` page list takes 0.1 sec on the server.
+The server lets 2 calls a second through for each source.
+So the next call in a row took 0.87 sec on 2026-12-18.
+
 Kartka now holds back its downloads.
 This note beats the old line that says it does not.
 
