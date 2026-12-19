@@ -43,7 +43,10 @@ readonly TARGET_PLATFORM="android-arm64"
 # file; a -D on the command line beats both. R8 runs in this JVM, so the heap
 # bounds it; 1.5 GiB leaves room under the 4 GiB scope for frontend_server /
 # gen_snapshot.
-readonly GRADLE_JVMARGS="-Xmx1536m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=192m"
+# C1 only (as android/gradle.properties asks, which this -D overrides): R8
+# is short-lived and C2 compiling it cost more than it saved. Same load,
+# alternating runs: R8 43-51 s with it, 55-61 s (twice past 60 s) without.
+readonly GRADLE_JVMARGS="-Xmx1536m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=192m -XX:TieredStopAtLevel=1"
 # The JDK flutter_tools hands Gradle (`flutter config --jdk-dir`); the system
 # default (27) fails AGP's jlink transform.
 readonly FLUTTER_SETTINGS="${HOME}/.config/flutter/settings"
