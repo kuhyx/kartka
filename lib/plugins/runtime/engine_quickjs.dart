@@ -98,10 +98,12 @@ class QuickJsEngine implements JsEngine {
       }
       final msg = m! as List<Object?>;
       switch (msg[0]) {
+        // An injected or out-of-band error may have failed start first; the
+        // isolate's own late answer must not complete it a second time.
         case 'ready':
-          ready.complete();
+          if (!ready.isCompleted) ready.complete();
         case 'fail':
-          ready.completeError(StateError('${msg[1]}'));
+          if (!ready.isCompleted) ready.completeError(StateError('${msg[1]}'));
         default:
           onMessage('${msg[1]}');
       }

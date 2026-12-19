@@ -83,6 +83,9 @@ function popular(p) {
     final check = expectLater(started, throwsA(isA<StateError>()));
     e.debugInjectError('early');
     await check;
+    // The isolate still starts and answers 'ready' after start has failed;
+    // that late answer must not complete start a second time.
+    await Future<void>.delayed(const Duration(milliseconds: 500));
     await e.dispose();
   });
 
