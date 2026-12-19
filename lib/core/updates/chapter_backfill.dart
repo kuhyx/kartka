@@ -8,6 +8,7 @@ import 'package:kartka/core/source/manga_gone_error.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/core/updates/check_all.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/key_value_store.dart';
 
 /// At most this many entries are fetched per [ChapterBackfill.fill].
@@ -71,7 +72,12 @@ class ChapterBackfill {
         return byTried != 0 ? byTried : a.addedAt.compareTo(b.addedAt);
       });
     final batch = [for (final e in order.take(backfillLimit)) e.key];
-    final results = await checkAll(batch, using.check, maxTotal: 2);
+    // Behind a tapped chapter's calls, as the update run (4737fcec).
+    final results = await checkAll(
+      batch,
+      (key) => runAsAhead(() => using.check(key), cancellable: false),
+      maxTotal: 2,
+    );
     final stored = <MangaKey>{};
     for (final result in results) {
       switch (result) {

@@ -9,6 +9,7 @@ import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/core/updates/check_all.dart';
 import 'package:kartka/library/data/lww.dart';
 import 'package:kartka/library/ports.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 
 /// Waits [duration] (the retry backoff; tests pass a no-op).
 typedef Delay = Future<void> Function(Duration duration);
@@ -118,7 +119,11 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
       if (run.missing.contains(sourceId)) {
         return UpdateFailed(key, const _Unavailable());
       }
-      final result = await check(key);
+      // Behind a tapped chapter's calls: sent as shown ones, the run's
+      // MangaFire chapter lists filled the extension's limiter and an open
+      // waited on its page list (4737fcec, 971debc8). Kept: leaving the
+      // reader must not fail a check.
+      final result = await runAsAhead(() => check(key), cancellable: false);
       if (result is UpdateFailed && result.error is UnknownSourceError) {
         run.missing.add(sourceId);
         return UpdateFailed(key, const _Unavailable());

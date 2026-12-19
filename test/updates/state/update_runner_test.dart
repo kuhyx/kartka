@@ -5,6 +5,7 @@ import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/library/ports.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 import 'package:kartka/updates/state/update_runner.dart';
 
@@ -106,5 +107,24 @@ void main() {
     );
     expect((await runner.updateAll()).message, 'No new chapters');
     expect(runner.progress, isNull);
+  });
+
+  test('checks run as kept look-aheads, behind a tapped chapter '
+      '(4737fcec, 971debc8)', () async {
+    final marks = <(bool, bool)>[];
+    final runner = UpdateRunner(
+      libraryKeys: () async => [mangaKeyOf('s', '/m')],
+      check: (key) async {
+        marks.add((isAheadCall, isAheadKept));
+        return UpdateFound(
+          key,
+          chapters: const [],
+          added: const [],
+          firstCheck: false,
+        );
+      },
+    );
+    await runner.updateAll();
+    expect(marks, [(true, true)]);
   });
 }
