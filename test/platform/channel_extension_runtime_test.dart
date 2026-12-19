@@ -107,6 +107,22 @@ void main() {
     expect(calls.single.arguments, {'id': '1', 'ahead': true, 'keep': true});
   });
 
+  test('a quiet call (the auto migration) goes as a kept look-ahead, never '
+      'as a shown one (4737fcec, 971debc8)', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    const runtime = ChannelExtensionRuntime();
+    await runAsQuiet(() => runtime.invoke('search', {'id': '1'}));
+    await runAsShown(() => runtime.invoke('pages', {'id': '1'}));
+    expect(calls.map((c) => c.arguments), [
+      {'id': '1', 'ahead': true, 'keep': true},
+      {'id': '1'},
+    ]);
+  });
+
   test('image URLs round-trip through loadExtImage', () async {
     final url = extImageUrl('42', index: 3, url: '/p/3', imageUrl: 'https://x');
     final plain = extImageUrl('42', index: 0);

@@ -21,6 +21,13 @@ class ChannelExtensionRuntime implements ExtensionRuntime {
             ? {...args, 'background': true}
             : isAheadCall
             ? {...args, 'ahead': true, if (isAheadKept) 'keep': true}
+            // The auto migration's searches (runAsQuiet) went as shown
+            // calls: the pace gate let them all through, and a tapped
+            // chapter's page list waited 4.6 s behind them in MangaFire's
+            // limiter (4737fcec, 971debc8). A look-ahead waits for shown
+            // calls; kept, as leaving the reader must not fail a search.
+            : isQuietCall
+            ? {...args, 'ahead': true, 'keep': true}
             : args,
       );
     } on PlatformException catch (e) {
