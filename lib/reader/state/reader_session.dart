@@ -5,6 +5,7 @@ import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/redact.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/stale_chapter_error.dart';
 import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/reader/data/page_list_cache.dart';
 import 'package:kartka/reader/data/page_source.dart';
@@ -104,6 +105,10 @@ class ReaderSession extends ChangeNotifier {
   /// Why the next chapter failed to load, redacted; null when it did not.
   String? nextError;
 
+  /// The URL the opened chapter loaded under: [chapterUrl], or the one the
+  /// fresh list gives it when the source no longer reads the stored one
+  /// (0f208fb6).
+  late String _openedUrl = chapterUrl;
   List<ChapterInfo> _chapters = const [];
   Future<void>? _listReady;
   MangaSource? _source;

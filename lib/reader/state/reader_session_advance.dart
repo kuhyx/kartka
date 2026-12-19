@@ -59,7 +59,10 @@ extension _Advance on ReaderSession {
         .watch(key)
         .first
         .timeout(const Duration(seconds: 2), onTimeout: () => null);
-    if (saved == null || saved.chapterUrl != chapterUrl) return 0;
+    if (saved == null) return 0;
+    if (saved.chapterUrl != chapterUrl && saved.chapterUrl != _openedUrl) {
+      return 0;
+    }
     return saved.page < last ? saved.page : 0;
   }
 

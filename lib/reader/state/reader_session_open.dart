@@ -53,17 +53,7 @@ extension _Open on ReaderSession {
     final ChapterPages loaded;
     try {
       // Shown: the page list goes past the client's queue of other calls.
-      loaded = await runAsShown(
-        () => loadChapterPages(
-          key: key,
-          chapterUrl: chapterUrl,
-          downloads: deps.downloads,
-          source: found,
-          cache: deps.pageLists,
-          fresh: fresh,
-          onStep: recordStep,
-        ),
-      );
+      loaded = await runAsShown(() => _loadOpened(found, recordStep));
     } on ChapterUnavailable catch (e) {
       return _fail(e.message);
     } on SourceKnownSlow {
@@ -95,7 +85,7 @@ extension _Open on ReaderSession {
       for (var i = page; i < page + 3 && i <= last; i++) i,
     ], _firstImagesFailed);
     _cache = PageCache(fetch: (i) => probe.watch(i, _fetchPage(i)));
-    _add(chapterUrl, loaded, landing: startAtEnd ? page : null);
+    _add(_openedUrl, loaded, landing: startAtEnd ? page : null);
     phase = ReaderPhase.ready;
     // Probe: log the single slowest step if the whole open up to ready
     // took >= 1 s.
@@ -182,6 +172,67 @@ extension _Open on ReaderSession {
       return const [];
     }
   }
+
+  /// The opened chapter's pages. A source that no longer reads the stored
+  /// URL (an extension update changed its chapter URLs: MangaFire answers
+  /// the old web paths with "Refresh manga", 0f208fb6) opens the chapter
+  /// with the same number from its fresh list, under that list's URL.
+  Future<ChapterPages> _loadOpened(
+    Future<MangaSource?> found,
+    void Function(String step) onStep,
+  ) async {
+    Future<ChapterPages> load(String url) => loadChapterPages(
+      key: key,
+      chapterUrl: url,
+      downloads: deps.downloads,
+      source: found,
+      cache: deps.pageLists,
+      fresh: fresh,
+      onStep: onStep,
+    );
+    try {
+      return await load(chapterUrl);
+    } on StaleChapterError {
+      final moved = await _movedUrl(found);
+      if (moved == null) {
+        throw const ReaderLoadException(
+          'The source renamed its chapters and this one is not in its list.',
+        );
+      }
+      onStep('relist');
+      _openedUrl = moved;
+      return await load(moved);
+    }
+  }
+
+  /// The fresh list's URL of the chapter stored as [chapterUrl], matched
+  /// by number (the stored list's, else the old URL's `chapter-<n>`).
+  Future<String?> _movedUrl(Future<MangaSource?> found) async {
+    final source = await found;
+    final number = await _storedNumber() ?? _urlNumber(chapterUrl);
+    if (source == null || number == null) return null;
+    for (final c in await source.chapters(mangaUrl)) {
+      if (c.number == number && c.url != chapterUrl) return c.url;
+    }
+    return null;
+  }
+
+  Future<double?> _storedNumber() async {
+    try {
+      final stored = await deps.storedChapters?.stored(key);
+      return neighboursOf(stored ?? const [], chapterUrl).current?.number;
+    } on Object {
+      return null;
+    }
+  }
+
+  static final _chapterNumber = RegExp(r'chapter-(\d+(?:\.\d+)?)');
+
+  static double? _urlNumber(String url) =>
+      switch (_chapterNumber.firstMatch(url)) {
+        final m? => double.parse(m.group(1)!),
+        null => null,
+      };
 
   static void _no(Object _) {}
 }

@@ -35,8 +35,8 @@ extension _Ahead on ReaderSession {
   /// [fresh] unless it lacks the opened chapter and the stored list in use
   /// has it (offline, the fallback list did not know it).
   List<ChapterInfo> _fresher(List<ChapterInfo> fresh) {
-    final kept = neighboursOf(_chapters, chapterUrl).current != null;
-    final known = neighboursOf(fresh, chapterUrl).current != null;
+    final kept = neighboursOf(_chapters, _openedUrl).current != null;
+    final known = neighboursOf(fresh, _openedUrl).current != null;
     return kept && !known ? _chapters : fresh;
   }
 
@@ -52,7 +52,7 @@ extension _Ahead on ReaderSession {
     }
     await firstPage;
     if (_disposed || !_listPending || stored == null) return;
-    if (neighboursOf(stored, chapterUrl).current == null) return;
+    if (neighboursOf(stored, _openedUrl).current == null) return;
     _chapters = stored;
     _storedInUse = true;
     _reneighbour();

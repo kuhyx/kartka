@@ -2,6 +2,7 @@ import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/background_paced.dart';
 import 'package:kartka/core/source/manga_gone_error.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/stale_chapter_error.dart';
 import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/sources/device_ext/device_ext_api.dart';
 import 'package:kartka/sources/suwayomi/legacy_urls.dart';
@@ -138,9 +139,17 @@ class DeviceExtSource implements MangaSource, BackgroundPaced {
 
   @override
   Future<List<PageRef>> pages(String chapterUrl) async {
-    final list =
-        (await runtime.invoke('pages', _args({'url': chapterUrl})))!
-            as List<Object?>;
+    final List<Object?> list;
+    try {
+      list =
+          (await runtime.invoke('pages', _args({'url': chapterUrl})))!
+              as List<Object?>;
+    } on ExtensionRuntimeException catch (e) {
+      // The keiyoushi idiom for a chapter URL an older version stored
+      // (MangaFire, 0f208fb6): the fresh chapter list has the new one.
+      if (e.message == 'Refresh manga') throw DeviceExtStaleChapter(ref.id, e);
+      rethrow;
+    }
     return [
       for (final (i, e) in list.indexed)
         if (e case final Map<Object?, Object?> p)
@@ -178,4 +187,19 @@ class DeviceExtMangaGone implements MangaGoneError {
 
   @override
   String toString() => '$cause: gone from $sourceId';
+}
+
+/// The extension no longer reads the stored chapter URL ("Refresh manga").
+class DeviceExtStaleChapter implements StaleChapterError {
+  /// Creates the error for [sourceId] from the runtime's [cause].
+  const new(this.sourceId, this.cause);
+
+  /// Kartka source id.
+  final String sourceId;
+
+  /// What the extension reported.
+  final ExtensionRuntimeException cause;
+
+  @override
+  String toString() => '$cause: stale chapter URL on $sourceId';
 }

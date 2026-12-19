@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_gone_error.dart';
+import 'package:kartka/core/source/stale_chapter_error.dart';
 import 'package:kartka/platform/memory/memory_extension_runtime.dart';
 import 'package:kartka/platform/memory/memory_fakes.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
@@ -145,4 +146,24 @@ void main() {
       throwsA(isA<ExtensionRuntimeException>()),
     );
   });
+
+  test(
+    '"Refresh manga" from pages is a stale chapter URL (0f208fb6)',
+    () async {
+      final stale = DeviceExtSource(
+        info: info,
+        runtime: FakeExtensionRuntime(
+          handler: (m, a) => throw ExtensionRuntimeException(
+            a['url'] == '/old' ? 'Refresh manga' : 'HTTP error 500',
+          ),
+        ),
+      );
+      final e = await stale
+          .pages('/old')
+          .then<Object?>((_) => null, onError: (Object e) => e);
+      expect(e, isA<StaleChapterError>());
+      expect('$e', contains('stale chapter URL on suwayomi:${info.id}'));
+      expect(stale.pages('new'), throwsA(isA<ExtensionRuntimeException>()));
+    },
+  );
 }
