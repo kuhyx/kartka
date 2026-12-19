@@ -47,6 +47,9 @@ main() {
 		"unit runs the server under a private Xvfb"
 	expect "${UNIT}" 'UnsetEnvironment=DISPLAY XAUTHORITY WAYLAND_DISPLAY' \
 		"unit still hides the desktop session from the server"
+	# A JVM that exits 0 (CEF lost its X display, 2026-12-18) comes back too.
+	expect "${UNIT}" 'Restart=always' "unit restarts the server after any exit"
+	reject "${UNIT}" 'Restart=on-failure' "unit no longer restarts on failure only"
 	expect "${COMMON}" 'readonly KCEF_PKGS=(xorg-server-xvfb xorg-xauth nss nspr ' \
 		"installer lists the packages KCEF needs"
 	# shellcheck disable=SC2016 # the literal source text is what is grepped

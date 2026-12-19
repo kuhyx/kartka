@@ -48,7 +48,11 @@ ExecStart=/usr/bin/xvfb-run -n 99 -s "-nolisten tcp -nolisten local -screen 0 12
 	-jar %h/services/suwayomi/app/current/bin/Suwayomi-Server.jar
 # The JVM exits 143 on SIGTERM; that is a clean stop, not a failure.
 SuccessExitStatus=143
-Restart=on-failure
+# always, not on-failure: when CEF's Chromium lost its X connection on
+# 2026-12-18 10:58 the JVM exited 0, on-failure left the server down for a
+# day and every phone open waited on an unreachable server (4737fcec,
+# 971debc8). A `systemctl --user stop` still stays stopped.
+Restart=always
 RestartSec=10s
 NoNewPrivileges=true
 PrivateTmp=true
