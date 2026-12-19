@@ -12,6 +12,10 @@
 #   aot      gen_snapshot + Flutter assets (Gradle compileFlutterBuild<Mode>)
 #   java     plugin + app JVM sources (Gradle; the app's R class needs the
 #            Flutter assets, hence after aot)
+#   res      manifests + linked resources + generated keep rules (Gradle
+#            process<Mode>Resources, merge<Mode>GeneratedProguardFiles): the
+#            rest of what R8 waits on, so `r8` is R8 alone (on a loaded
+#            machine the two together ran past 60 s)
 #   r8       shrink + dex (Gradle minify<Mode>WithR8; release only)
 #   apk      package + sign (Gradle :app:assemble<Mode>); the default step.
 #            It runs whatever earlier step is out of date, so on a warm tree
@@ -148,6 +152,11 @@ run_step() {
         kernel) kernel ;;
         aot) gradle ":app:compileFlutterBuild${CAP_MODE}" ;;
         java) gradle ":app:compile${CAP_MODE}JavaWithJavac" ;;
+        res)
+            gradle ":app:process${CAP_MODE}Resources" \
+                ":app:process${CAP_MODE}ManifestForPackage" \
+                ":app:merge${CAP_MODE}GeneratedProguardFiles"
+            ;;
         r8)
             # Flutter enables minify on the release build type only.
             if [[ "$MODE" == release ]]; then gradle ":app:minify${CAP_MODE}WithR8"; fi
