@@ -68,7 +68,8 @@ class SuwayomiClient {
   /// (A slow upstream is not retried here: callers such as the download
   /// engine already retry it, and each try can take 20 s.)
   static final _retryable = RegExp(
-    'connection abort|Connection reset|Connection closed|Read failed',
+    'connection abort|Connection reset|Connection closed|Read failed|'
+    'Write failed',
     caseSensitive: false,
   );
 

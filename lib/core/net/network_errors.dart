@@ -10,7 +10,8 @@
 /// `timeout` its socket timeout (07626036: the phone's network dropping
 /// mid-check). A bare `Read failed` is dart:io's socket read failing
 /// (ECONNRESET, ETIMEDOUT) after the request went out: the HTTP client keeps
-/// only that message, not the OS error (9f5d99f4).
+/// only that message, not the OS error (9f5d99f4). `Write failed` is the same
+/// for the request side (EPIPE on a connection the peer closed, 3df29d71).
 library;
 
 import 'dart:async';
@@ -18,7 +19,7 @@ import 'dart:async';
 final _transient = RegExp(
   'Failed host lookup|Unable to resolve host|Network is unreachable|'
   'No route to host|Connection reset|connection abort|Connection closed|'
-  'Connection refused|Read failed|'
+  'Connection refused|Read failed|Write failed|'
   r'Connection timed out|timed out|: timeout\b|^timeout$|HandshakeException',
   caseSensitive: false,
 );
@@ -42,7 +43,8 @@ final _environment = RegExp(
   'Failed host lookup|Unable to resolve host|Network is unreachable|'
   'No route to host|'
   'Name or service not known|connection abort|Connection reset|'
-  'Connection refused|Read failed|Timed out waiting for WebView|'
+  'Connection refused|Read failed|Write failed|'
+  'Timed out waiting for WebView|'
   r'KartkaHttpException\(50[0234],|not on the server for |gone from |'
   r'^timeout$',
   caseSensitive: false,

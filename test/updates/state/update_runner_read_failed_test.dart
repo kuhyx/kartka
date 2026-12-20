@@ -78,6 +78,27 @@ void main() {
     expect(isEnvironmentError(stored), isTrue);
   });
 
+  // 3df29d71: the same for the request side, `ClientException: Write failed`.
+  test('"Write failed" is a dropped connection too: environment, and the '
+      'request is sent again', () async {
+    const stored = 'ClientException: Write failed, uri=<url>';
+    expect(isTransientNetworkError(Exception(stored)), isTrue);
+    expect(isOfflineError(Exception(stored)), isFalse);
+    expect(isEnvironmentError(stored), isTrue);
+    final (c, calls) = client([
+      (
+        0,
+        http.ClientException(
+          'Write failed',
+          Uri.parse('http://s.test/api/graphql'),
+        ),
+      ),
+      _ok,
+    ]);
+    expect(await c.testConnection(), 'S 1');
+    expect(calls, hasLength(2));
+  });
+
   test('a body cut by "Read failed" is fetched again', () async {
     final (c, calls) = client([(9, readFailed), _ok]);
     expect(await c.testConnection(), 'S 1');
