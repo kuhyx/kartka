@@ -63,11 +63,12 @@ class SuwayomiClient {
 
   static final _operationName = RegExp(r'^\w+ (\w+)');
 
-  /// A dropped connection: it usually passes on a second try. (A slow
-  /// upstream is not retried here: callers such as the download engine
-  /// already retry it, and each try can take 20 s.)
+  /// A dropped connection, `Read failed` included (dart:io's socket read
+  /// failing mid-response, 9f5d99f4): it usually passes on a second try.
+  /// (A slow upstream is not retried here: callers such as the download
+  /// engine already retry it, and each try can take 20 s.)
   static final _retryable = RegExp(
-    'connection abort|Connection reset|Connection closed',
+    'connection abort|Connection reset|Connection closed|Read failed',
     caseSensitive: false,
   );
 

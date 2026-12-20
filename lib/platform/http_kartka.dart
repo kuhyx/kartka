@@ -44,9 +44,10 @@ class DirectKartkaHttp extends KartkaHttp {
 
   /// A pooled keep-alive connection the server had already closed: the
   /// request never reached it, so a fresh connection usually succeeds
-  /// ("Connection closed before full header was received").
+  /// ("Connection closed before full header was received"), or one
+  /// dropped mid-response ("Read failed": the socket read failed, 9f5d99f4).
   static final _dropped = RegExp(
-    'Connection closed|Connection reset|connection abort',
+    'Connection closed|Connection reset|connection abort|Read failed',
     caseSensitive: false,
   );
 

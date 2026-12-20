@@ -8,7 +8,9 @@
 /// back (`ExtensionRuntimeException`), so Java's texts are matched too:
 /// `Unable to resolve host "<h>"` is its failed DNS lookup, and a bare
 /// `timeout` its socket timeout (07626036: the phone's network dropping
-/// mid-check).
+/// mid-check). A bare `Read failed` is dart:io's socket read failing
+/// (ECONNRESET, ETIMEDOUT) after the request went out: the HTTP client keeps
+/// only that message, not the OS error (9f5d99f4).
 library;
 
 import 'dart:async';
@@ -16,7 +18,7 @@ import 'dart:async';
 final _transient = RegExp(
   'Failed host lookup|Unable to resolve host|Network is unreachable|'
   'No route to host|Connection reset|connection abort|Connection closed|'
-  'Connection refused|'
+  'Connection refused|Read failed|'
   r'Connection timed out|timed out|: timeout\b|^timeout$|HandshakeException',
   caseSensitive: false,
 );
@@ -40,7 +42,7 @@ final _environment = RegExp(
   'Failed host lookup|Unable to resolve host|Network is unreachable|'
   'No route to host|'
   'Name or service not known|connection abort|Connection reset|'
-  'Connection refused|Timed out waiting for WebView|'
+  'Connection refused|Read failed|Timed out waiting for WebView|'
   r'KartkaHttpException\(50[0234],|not on the server for |gone from |'
   r'^timeout$',
   caseSensitive: false,
