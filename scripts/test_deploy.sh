@@ -106,6 +106,11 @@ git -C "${W}/src" push -q origin HEAD 2>/dev/null
 git -C "${W}/src" reset -q --hard HEAD~1
 expect "C5 verify-only after newer push" 1 --verify-only || :
 
+setup 11
+rm "$FAKE/phone/present"
+expect "build-only with no phone" 0 --build-only && check "build-only built" test -e "$FAKE/built" &&
+    check "build-only installed nothing" not_installed && check "build-only no desktop" port_free
+
 setup 2
 printf 'org.signal' > "$FAKE/phone/focus"
 expect "C3 phone in use" 0 && check "C3 not launched" bash -c "! grep -q monkey '$FAKE/adb.log'"

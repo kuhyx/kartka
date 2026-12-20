@@ -7,6 +7,8 @@
 #   scripts/deploy.sh                 pull ~/src/kartka (ff-only), build the web
 #                                     bundle and the release APK there, install
 #                                     both, then run the health checks
+#   scripts/deploy.sh --build-only    the same builds with no phone needed (warms
+#                                     the caches for the next full deploy)
 #   scripts/deploy.sh --verify-only   fetch origin, build nothing, run the
 #                                     health checks against origin/main
 #
@@ -64,7 +66,7 @@ capped() {
 # the weekly source-eval job's output (kartka-source-eval-full.timer rewrites
 # tools/source_eval/data/ in place; no build reads it).
 readonly GENERATED=':(exclude)tools/source_eval/data'
-preflight() {
+preflight_tree() {
     [[ -f "${OAUTH}" ]] || die "OAuth defines missing: ${OAUTH}"
     [[ -f "${KEYSTORE}" ]] || die "signing key missing: ${KEYSTORE}"
     # The shared release key (gitignored; build_android.sh signs with it plus
@@ -77,6 +79,10 @@ preflight() {
     fi
     log "git pull --ff-only in ${SRC}"
     git -C "${SRC}" pull --ff-only --quiet || die "${SRC} cannot fast-forward"
+}
+
+preflight() {
+    preflight_tree
     phone_present
     phone_whitelisted
 }
@@ -111,6 +117,15 @@ deploy() {
     log "deployed ${SHA}"
 }
 
+# Builds what deploy would, with no phone: the build steps cache on their
+# inputs, so the deploy that follows on the same commit only installs.
+build_only() {
+    preflight_tree
+    target HEAD
+    build
+    log "built ${SHA}; deploy.sh on this commit reuses it"
+}
+
 verify_only() {
     git -C "${SRC}" fetch --quiet origin || die "git fetch failed in ${SRC}"
     target origin/main
@@ -124,7 +139,8 @@ main() {
     case "${1:-}" in
         "") deploy ;;
         --verify-only) verify_only ;;
-        -h|--help) sed -n '5,28p' "$0" ;;
+        --build-only) build_only ;;
+        -h|--help) sed -n '5,30p' "$0" ;;
         *) die "unknown argument: $1" ;;
     esac
 }
