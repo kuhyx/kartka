@@ -66,6 +66,17 @@ class PageListCache {
   /// [slowFail] or more; `<prefix><sourceId>` = when, UTC ISO-8601.
   static const slowFailPrefix = 'reader.slowFail.';
 
+  /// Key prefix of the sources whose last page-list fetch succeeded after
+  /// [slowFail] or more; `<prefix><sourceId>` = when, UTC ISO-8601.
+  static const slowOkPrefix = 'reader.slowOk.';
+
+  /// How long a slow success is remembered. The host's wait is the
+  /// source's own (allmanga.to answered nothing for 20 s on 2026-12-20
+  /// and the extension then served the list), so the opens that follow
+  /// wait the same: the reader shows that wait as a plain spinner, not a
+  /// reported one (971debc8). A quick fetch clears it.
+  static const slowOkKeep = Duration(days: 7);
+
   /// A failed fetch that took this long marks its source for
   /// [slowFailKeep] (the 20 s upstream timeouts of 971debc8 that no
   /// WebView text names).
@@ -151,6 +162,7 @@ class PageListCache {
     try {
       final pages = await runAsBackground(() => source.pages(chapterUrl));
       _kept[id] = (pages: pages, at: _now());
+      await _markSuccess(source, started);
       return true;
     } on ExtensionCallCancelled {
       return false;
@@ -179,6 +191,7 @@ class PageListCache {
       _kept[id] = (pages: pages, at: _now());
       await _kv.remove(mark);
       await _kv.remove(slowMark);
+      await _markSuccess(source, started);
       if (source.ref.origin == SourceOrigin.suwayomi &&
           knownBroken.contains(source.ref.name)) {
         await _kv.set(
@@ -191,6 +204,24 @@ class PageListCache {
       await _markFailure(source, e, started);
       rethrow;
     }
+  }
+
+  Future<void> _markSuccess(MangaSource source, DateTime started) async {
+    final key = '$slowOkPrefix${source.ref.id}';
+    if (_now().difference(started) >= slowFail) {
+      await _kv.set(key, _now().toUtc().toIso8601String());
+    } else {
+      await _kv.remove(key);
+    }
+  }
+
+  /// Whether [source]'s last page-list fetch succeeded only after
+  /// [slowFail] or more: an open of it waits that long again, which is the
+  /// source's own and no bug of the open (971debc8).
+  Future<bool> knownSlow(MangaSource source) async {
+    final raw = await _kv.get('$slowOkPrefix${source.ref.id}');
+    final at = raw == null ? null : DateTime.tryParse(raw);
+    return at != null && _now().difference(at) < slowOkKeep;
   }
 
   Future<void> _markFailure(

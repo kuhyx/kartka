@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
+import 'package:kartka/reader/data/page_list_cache.dart';
 import 'package:kartka/reader/data/reader_prefs.dart';
 import 'package:kartka/reader/state/reader_deps.dart';
 import 'package:kartka/reader/ui/reader_screen.dart';
@@ -18,7 +19,7 @@ const harnessChapters = [
 
 /// A reader on chapter 2 (4 pages) with every collaborator faked.
 class ReaderHarness {
-  new({FakeSource? source}) {
+  new({FakeSource? source, this.pageLists}) {
     this.source =
         source ??
         FakeSource(
@@ -28,6 +29,9 @@ class ReaderHarness {
   }
 
   late final FakeSource source;
+
+  /// The page-list cache the reader opens through, when a test needs one.
+  final PageListCache? pageLists;
   final kv = MemoryKeyValueStore();
   final progress = FakeProgress();
   final system = FakeReaderSystem();
@@ -57,6 +61,7 @@ class ReaderHarness {
             findSource: (id) async => id == source.id ? source : null,
             progress: progress,
             prefs: prefs,
+            pageLists: pageLists,
             diagnostics: diagnostics,
             loadImage: (p) async {
               loaded.add(p.imageUrl);

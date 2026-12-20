@@ -99,6 +99,10 @@ class ReaderSession extends ChangeNotifier {
   /// Index into [segments] of the chapter being read.
   int segment = 0;
 
+  /// The opened chapter's source is known to take 20 s over a page list
+  /// that then arrives (971debc8): its spinner is not a reported wait.
+  bool slowSource = false;
+
   /// Current page within that chapter, 0-based.
   int page = 0;
 

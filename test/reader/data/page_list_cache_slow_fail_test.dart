@@ -73,6 +73,8 @@ void main() {
     expect(src.pageCalls, hasLength(2));
   });
 
+  group('a slow success', slowSuccessTests);
+
   test(
     'a slow background prefetch failure marks, so the open is at once',
     () async {
@@ -84,4 +86,43 @@ void main() {
       expect(src.pageCalls, ['/c/1']);
     },
   );
+}
+
+/// reader.open waited 20 s on a source whose page list then came
+/// (allmanga.to answered nothing and the extension served it, 971debc8).
+void slowSuccessTests() {
+  late MemoryKeyValueStore kv;
+  late DateTime now;
+  late PageListCache cache;
+  late _SlowSource src;
+
+  setUp(() {
+    kv = MemoryKeyValueStore();
+    now = DateTime.utc(2026, 12, 20, 12);
+    cache = PageListCache(kv, now: () => now);
+    src = _SlowSource(advance: (d) => now = now.add(d))..error = null;
+  });
+
+  test('a 20 s success marks the source as slow, for a week', () async {
+    expect(await cache.knownSlow(src), isFalse);
+    expect(await cache.pages(src, '/c/1'), hasLength(2));
+    expect(await cache.knownSlow(src), isTrue);
+    // It is no failure: the next chapters are still fetched.
+    expect(await cache.pages(src, '/c/2'), hasLength(2));
+    expect(src.pageCalls, ['/c/1', '/c/2']);
+    now = now.add(PageListCache.slowOkKeep + const Duration(seconds: 1));
+    expect(await cache.knownSlow(src), isFalse);
+  });
+
+  test('a quick fetch clears the mark', () async {
+    await cache.pages(src, '/c/1');
+    src.takes = const Duration(seconds: 1);
+    await cache.pages(src, '/c/2');
+    expect(await cache.knownSlow(src), isFalse);
+  });
+
+  test('a slow background prefetch marks it too', () async {
+    expect(await cache.prefetch(src, '/c/1'), isTrue);
+    expect(await cache.knownSlow(src), isTrue);
+  });
 }

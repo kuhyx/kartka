@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart' show WaitWatch;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/platform/memory/memory_stores.dart';
+import 'package:kartka/reader/data/page_list_cache.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/spoken_icon.dart';
@@ -44,5 +46,20 @@ void main() {
     final h = ReaderHarness(source: src);
     await h.pump(tester);
     expect(find.byType(WaitWatch), findsOneWidget);
+  });
+
+  // A source that took 20 s over a page list that then came waits the same
+  // again: its own wait (971debc8), so its spinner is not a reported one.
+  testWidgets('a known slow source opens on a plain spinner', (tester) async {
+    final src = _FailsThenHangs()..pageCalls.add('earlier');
+    final kv = MemoryKeyValueStore();
+    await kv.set(
+      '${PageListCache.slowOkPrefix}${src.ref.id}',
+      DateTime.now().toUtc().toIso8601String(),
+    );
+    final h = ReaderHarness(source: src, pageLists: PageListCache(kv));
+    await h.pump(tester);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(WaitWatch), findsNothing);
   });
 }

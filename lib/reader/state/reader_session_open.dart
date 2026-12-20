@@ -30,6 +30,7 @@ extension _Open on ReaderSession {
     // every open on the web build (971debc8).
     final prefs = (deps.prefs.settings(), deps.prefs.modeFor(key)).wait;
     final found = deps.findSource(sourceId).then((s) => _source = s);
+    unawaited(_markSlow(found));
     var arrived = false;
     // The list starts once page 1 has arrived or failed: beside the open,
     // Suwayomi's list refresh (same rate-limited source) slowed the page
@@ -124,6 +125,22 @@ extension _Open on ReaderSession {
     }
     _maybeLoadNext();
     notifyListeners();
+  }
+
+  /// Tells the screen that the source's page list is a known slow success,
+  /// so the spinner waiting on it is no reported wait (971debc8).
+  Future<void> _markSlow(Future<MangaSource?> found) async {
+    try {
+      final source = await found;
+      if (source == null || await deps.pageLists?.knownSlow(source) != true) {
+        return;
+      }
+      if (_disposed || phase != ReaderPhase.loading) return;
+      slowSource = true;
+      notifyListeners();
+    } on Object {
+      // The open itself reports a failed lookup.
+    }
   }
 
   /// The open probe's report: [what] (the open up to its page list, or
