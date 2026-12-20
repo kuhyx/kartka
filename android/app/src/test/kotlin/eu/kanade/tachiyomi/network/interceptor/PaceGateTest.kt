@@ -197,4 +197,58 @@ class PaceGateTest {
         assertEquals(900, g.tryAdmit(Tier.Ahead))
         assertEquals(0, g.tryAdmit(Tier.Shown))
     }
+
+    /**
+     * 4737fcec / 971debc8 as seen on the phone: the auto migration (and a
+     * library update run) sends 9 MangaFire calls at once, and a tapped
+     * chapter's page list comes 200 ms later. MangaFire's own limiter
+     * (learned 3 per 1000 ms) serves first come first served. Returns how
+     * long the page list waited inside that limiter.
+     */
+    private fun pageListWaitBehind(otherTier: Tier): Long {
+        val g = gate(PaceGate.Limit(3, 1000))
+        val start = now
+        val leftAt = ArrayList<Long>()
+        // (tier, entered, is the tapped page list)
+        val limiter = ArrayDeque<Triple<Tier, Long, Boolean>>()
+        var others = 9
+        var nextAsk = start
+        var tapped = false
+        var shownWait = -1L
+        while (now < start + 10_000 && shownWait < 0) {
+            if (!tapped && now >= start + 200) {
+                assertEquals(0, g.tryAdmit(Tier.Shown))
+                limiter.addLast(Triple(Tier.Shown, now, true))
+                tapped = true
+            }
+            while (others > 0 && now >= nextAsk) {
+                val wait = g.tryAdmit(otherTier)
+                if (wait == 0L) {
+                    limiter.addLast(Triple(otherTier, now, false))
+                    others--
+                } else {
+                    nextAsk = now + wait
+                }
+            }
+            while (limiter.isNotEmpty() && leftAt.count { it > now - 1000 } < 3) {
+                val (tier, at, isTap) = limiter.removeFirst()
+                leftAt.add(now)
+                g.dispatched(tier, first = true, waitedMs = now - at)
+                if (isTap) shownWait = now - at
+            }
+            now++
+        }
+        return shownWait
+    }
+
+    @Test
+    fun aTappedPageListNoLongerWaitsBehindMigrationOrUpdateCalls() {
+        // Before f7901d2/84f9ee8 these calls reached the gate as shown ones.
+        val before = pageListWaitBehind(Tier.Shown)
+        // Now they come as kept look-aheads ('ahead' + 'keep').
+        val after = pageListWaitBehind(Tier.Ahead)
+        println("page list wait in the extension limiter: before $before ms, after $after ms")
+        assertEquals(2800, before)
+        assertEquals(0, after)
+    }
 }
