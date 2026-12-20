@@ -17,12 +17,15 @@ import 'package:kartka/platform/http_kartka.dart';
 import 'package:kartka/platform/io/channel_extension_runtime.dart';
 import 'package:kartka/platform/io/directory_files.dart';
 import 'package:kartka/platform/io/file_stores.dart';
+import 'package:kartka/platform/io/image_shrink_channel.dart';
 import 'package:kartka/platform/io/keep_storage_io.dart';
+import 'package:kartka/platform/io/oversized_sweep.dart';
 import 'package:kartka/platform/io/secure_key_value_store.dart';
 import 'package:kartka/platform/io/webview_browser.dart';
 import 'package:kartka/platform/oauth_impls.dart';
 import 'package:kartka/platform/platform.dart';
 import 'package:kartka/platform/plugin_file_picker.dart';
+import 'package:kartka/platform/size_cap.dart';
 import 'package:kartka/platform/split_key_value_store.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -65,13 +68,31 @@ Future<KartkaPlatform> createPlatform() async {
   // Held by the binding for the app's lifetime: pause/detach writes kv/.
   flushOnBackground(kv.flush);
   final hosts = WebViewHosts(kv);
+  // No file kartka downloads is stored over 10 MB (size_cap.dart); pages
+  // and covers stored before the cap are shrunk once, well after the first
+  // paint, with the result in the external dir (adb-pullable).
+  final pages = p.join(docs.path, 'blobs');
+  final covers = p.join(cacheDir.path, 'blobs');
+  Timer(const Duration(seconds: 30), () {
+    final dir = external ?? support;
+    sweepOversizedOnce(
+      roots: [pages, covers],
+      shrink: shrinkImageNative,
+      done: File(p.join(support.path, 'oversized-sweep-v1.done')),
+      report: File(p.join(dir.path, 'diagnostics', 'oversized-sweep.json')),
+    ).ignore();
+  });
+  final keep = Platform.isAndroid ? await openKeepStore() : null;
   return KartkaPlatform(
     http: CookieKartkaHttp(
       DirectKartkaHttp(http.Client()),
       hosts,
       cookieFor: webViewCookieFor,
     ),
-    blobs: FileBlobStore(Directory(p.join(docs.path, 'blobs'))),
+    blobs: SizeCappedBlobStore(
+      FileBlobStore(Directory(pages)),
+      shrinkImageNative,
+    ),
     diagnostics: FileBlobStore(external ?? support),
     kv: kv,
     // One Keystore read per key per launch; the app's writes keep it current.
@@ -93,7 +114,10 @@ Future<KartkaPlatform> createPlatform() async {
     browser: WebViewBrowser(hosts),
     extensions: const ChannelExtensionRuntime(),
     // Covers: the OS may clear this dir, and then they are fetched again.
-    cache: FileBlobStore(Directory(p.join(cacheDir.path, 'blobs'))),
-    keep: Platform.isAndroid ? await openKeepStore() : null,
+    cache: SizeCappedBlobStore(
+      FileBlobStore(Directory(covers)),
+      shrinkImageNative,
+    ),
+    keep: keep == null ? null : SizeCappedBlobStore(keep, shrinkImageNative),
   );
 }

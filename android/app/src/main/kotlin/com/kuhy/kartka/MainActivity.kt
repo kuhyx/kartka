@@ -20,6 +20,8 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         // In-app Keiyoushi extensions: no Suwayomi server needed on Android.
         ExtChannel(application, flutterEngine.dartExecutor.binaryMessenger)
+        // Downloads over the 10 MB file cap are re-encoded (ImageShrink.kt).
+        ImageShrinkChannel(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kartka/webview_cookies")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
