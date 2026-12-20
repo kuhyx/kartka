@@ -102,6 +102,19 @@ void main() {
     expect(isUploadedEntry((await log.entries()).last), isTrue);
   });
 
+  test('a Cloudflare challenge on an extension chapter stays on the device: '
+      'kuhy solves it in the WebView, it is no bug (3c3d4b7b)', () async {
+    report(
+      _task('ext:atsu', 1),
+      const ExtensionRuntimeException(
+        'Cloudflare challenge: open the source in WebView once',
+      ),
+      StackTrace.empty,
+    );
+    expect(await kinds(), [('downloads.failed', 'ext:atsu')]);
+    expect(isUploadedEntry((await log.entries()).single), isFalse);
+  });
+
   test('a source nothing lists (server down, or uninstalled) is not '
       'reported: the chapter shows it failed (486ce453)', () async {
     report(

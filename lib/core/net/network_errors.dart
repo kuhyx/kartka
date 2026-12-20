@@ -45,6 +45,7 @@ final _environment = RegExp(
   'Name or service not known|connection abort|Connection reset|'
   'Connection refused|Read failed|Write failed|'
   'Timed out waiting for WebView|'
+  'Cloudflare challenge: open the source in WebView|'
   r'KartkaHttpException\(50[0234],|not on the server for |gone from |'
   r'^timeout$',
   caseSensitive: false,
@@ -53,7 +54,8 @@ final _environment = RegExp(
 /// Whether [error] (an error or its logged text) is the environment's
 /// state, not a bug: no network or DNS, a dropped connection, our server
 /// down (5xx), its upstream site down or slow, a manga the server no
-/// longer has. The screens show these (Retry, "not checked", cached
+/// longer has, a site's Cloudflare challenge (kuhy solves it once in the
+/// WebView, 3c3d4b7b). The screens show these (Retry, "not checked", cached
 /// data); they stay in the device log and never become a PC ticket.
 bool isEnvironmentError(Object error) => _environment.hasMatch('$error');
 
