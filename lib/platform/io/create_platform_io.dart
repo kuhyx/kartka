@@ -4,11 +4,13 @@
 // phone-slot: not-shared-storage (getExternalStorageDirectory is per-package).
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:app_links/app_links.dart';
 import 'package:file_picker/file_picker.dart' as fp;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:kartka/core/diagnostics/diagnostics_log.dart';
 import 'package:kartka/core/diagnostics/startup_marks.dart';
 import 'package:kartka/platform/caching_key_value_store.dart';
 import 'package:kartka/platform/coalescing_saver.dart';
@@ -23,6 +25,7 @@ import 'package:kartka/platform/io/oversized_sweep.dart';
 import 'package:kartka/platform/io/secure_key_value_store.dart';
 import 'package:kartka/platform/io/webview_browser.dart';
 import 'package:kartka/platform/oauth_impls.dart';
+import 'package:kartka/platform/oversize_report.dart';
 import 'package:kartka/platform/platform.dart';
 import 'package:kartka/platform/plugin_file_picker.dart';
 import 'package:kartka/platform/size_cap.dart';
@@ -71,6 +74,21 @@ Future<KartkaPlatform> createPlatform() async {
   // No file kartka downloads is stored over 10 MB (size_cap.dart); pages
   // and covers stored before the cap are shrunk once, well after the first
   // paint, with the result in the external dir (adb-pullable).
+  // The one diagnostics store: DiagnosticsLog.of keys its log by instance,
+  // so a kept-oversized report joins the log main uploads from, and the
+  // ingest turns it into a board ticket.
+  final diagnostics = FileBlobStore(external ?? support);
+  void kept(String key, Uint8List bytes, String reason) =>
+      DiagnosticsLog.of(diagnostics)
+          .append(
+            oversizeEntry(
+              at: DateTime.now().toUtc(),
+              key: key,
+              bytes: bytes,
+              reason: reason,
+            ),
+          )
+          .ignore();
   final pages = p.join(docs.path, 'blobs');
   final covers = p.join(cacheDir.path, 'blobs');
   Timer(const Duration(seconds: 30), () {
@@ -80,6 +98,7 @@ Future<KartkaPlatform> createPlatform() async {
       shrink: shrinkImageNative,
       done: File(p.join(support.path, 'oversized-sweep-v1.done')),
       report: File(p.join(dir.path, 'diagnostics', 'oversized-sweep.json')),
+      onKept: kept,
     ).ignore();
   });
   final keep = Platform.isAndroid ? await openKeepStore() : null;
@@ -92,8 +111,9 @@ Future<KartkaPlatform> createPlatform() async {
     blobs: SizeCappedBlobStore(
       FileBlobStore(Directory(pages)),
       shrinkImageNative,
+      onKept: kept,
     ),
-    diagnostics: FileBlobStore(external ?? support),
+    diagnostics: diagnostics,
     kv: kv,
     // One Keystore read per key per launch; the app's writes keep it current.
     secrets: CachingKeyValueStore(
@@ -117,7 +137,10 @@ Future<KartkaPlatform> createPlatform() async {
     cache: SizeCappedBlobStore(
       FileBlobStore(Directory(covers)),
       shrinkImageNative,
+      onKept: kept,
     ),
-    keep: keep == null ? null : SizeCappedBlobStore(keep, shrinkImageNative),
+    keep: keep == null
+        ? null
+        : SizeCappedBlobStore(keep, shrinkImageNative, onKept: kept),
   );
 }

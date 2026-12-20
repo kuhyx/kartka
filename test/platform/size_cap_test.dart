@@ -65,4 +65,37 @@ void main() {
     expect(await inner.list(''), ['p/1']);
     expect(store.maxBytes, 5);
   });
+
+  test('a file kept over the cap is told with its key and reason', () async {
+    final kept = <String>[];
+    final store = SizeCappedBlobStore(
+      MemoryBlobStore(),
+      (b, m) async => throw StateError('cannot_shrink'),
+      maxBytes: 5,
+      onKept: (key, bytes, reason) => kept.add('$key ${bytes.length} $reason'),
+    );
+    await store.put('p/0', _bytes(4));
+    await store.put('p/1', _bytes(9));
+    expect(kept, ['p/1 9 Bad state: cannot_shrink']);
+  });
+
+  test('capBytes names why it kept the original', () async {
+    final reasons = <String>[];
+    await capBytes(
+      _bytes(11),
+      (b, m) async => null,
+      maxBytes: 10,
+      onKept: reasons.add,
+    );
+    await capBytes(
+      _bytes(11),
+      (b, m) async => _bytes(12),
+      maxBytes: 10,
+      onKept: reasons.add,
+    );
+    expect(reasons, [
+      'the shrinker gave nothing back',
+      'the shrinker gave back 12 bytes, still over',
+    ]);
+  });
 }

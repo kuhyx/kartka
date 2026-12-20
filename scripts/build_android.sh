@@ -10,6 +10,9 @@
 # `CAP_MEM=4G CAP_CPU_PCT=20 ~/.claude/scripts/capped.sh`):
 #   kernel   Dart front end (`flutter assemble kernel_snapshot_program`)
 #   aot      gen_snapshot + Flutter assets (Gradle compileFlutterBuild<Mode>)
+#   kotlin   plugin + app Kotlin sources (Gradle compile<Mode>Kotlin), the
+#            larger half of `java` (on a loaded machine the two together
+#            ran past 60 s after an app .kt change)
 #   java     plugin + app JVM sources (Gradle; the app's R class needs the
 #            Flutter assets, hence after aot)
 #   res      manifests + linked resources + generated keep rules (Gradle
@@ -57,7 +60,7 @@ source "${SCRIPT_DIR}/lib/signing.sh"
 log() { printf '==> %s\n' "$1"; }
 die() { printf 'error: %s\n' "$1" >&2; exit 1; }
 
-usage() { sed -n '4,27p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '4,29p' "$0"; exit "${1:-0}"; }
 
 # pub get + gradlew + local.properties, only when missing or stale.
 # local.properties carries versionName/versionCode from pubspec.yaml.
@@ -154,6 +157,7 @@ run_step() {
     case "$1" in
         kernel) kernel ;;
         aot) gradle ":app:compileFlutterBuild${CAP_MODE}" ;;
+        kotlin) gradle ":app:compile${CAP_MODE}Kotlin" ;;
         java) gradle ":app:compile${CAP_MODE}JavaWithJavac" ;;
         res)
             gradle ":app:process${CAP_MODE}Resources" \

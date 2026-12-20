@@ -47,13 +47,19 @@ Future<SweepReport> shrinkOversizedFiles(
   List<String> roots,
   ImageShrinker shrink, {
   int maxBytes = maxStoredFileBytes,
+  OversizeKept? onKept,
 }) async {
   final found = await findOversizedFiles(roots, maxBytes: maxBytes);
   final left = <String>[];
   for (final path in found) {
     final file = File(path);
     final bytes = await file.readAsBytes();
-    final capped = await capBytes(bytes, shrink, maxBytes: maxBytes);
+    final capped = await capBytes(
+      bytes,
+      shrink,
+      maxBytes: maxBytes,
+      onKept: (reason) => onKept?.call(path, bytes, reason),
+    );
     if (identical(capped, bytes)) {
       left.add(path);
       continue;
@@ -71,15 +77,16 @@ Future<SweepReport> shrinkOversizedFiles(
 
 /// Runs [shrinkOversizedFiles] once per install: [done] marks a finished
 /// sweep (an interrupted one runs again next launch), [report] receives the
-/// result as JSON.
+/// result as JSON and [onKept] hears of each file left over the cap.
 Future<void> sweepOversizedOnce({
   required List<String> roots,
   required ImageShrinker shrink,
   required File done,
   required File report,
+  OversizeKept? onKept,
 }) async {
   if (done.existsSync()) return;
-  final result = await shrinkOversizedFiles(roots, shrink);
+  final result = await shrinkOversizedFiles(roots, shrink, onKept: onKept);
   await report.parent.create(recursive: true);
   await report.writeAsString(result.toJson());
   await done.writeAsString(DateTime.now().toUtc().toIso8601String());
