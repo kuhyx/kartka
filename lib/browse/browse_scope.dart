@@ -55,7 +55,7 @@ class BrowseDeps {
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now,
        prefetch = prefetch ?? DetailPrefetch(),
-       updates = updates ?? StoreChapterUpdateChecker(chapters),
+       updates = updates ?? StoreChapterUpdateChecker(chapters, sources),
        chapterSort = chapterSort ?? ChapterSortStore(null),
        shown = shown ?? BrowseShownStore(null),
        contentType = contentType ?? BrowseContentTypeStore(null);

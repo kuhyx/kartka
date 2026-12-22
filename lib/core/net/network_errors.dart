@@ -39,13 +39,29 @@ bool isTransientNetworkError(Object error) =>
 /// answer, no route): checking more of its manga would fail the same way.
 bool isOfflineError(Object error) => _offline.hasMatch('$error');
 
+final _blocked = RegExp(
+  'Cloudflare challenge: open the source in WebView|blocks this network',
+  caseSensitive: false,
+);
+
+/// Whether [error] is a site's protection refusing this device: a
+/// challenge, or a block of the network's address (MangaFire blocked the
+/// home one, bcf6a474). Every other request to the site gets the same.
+bool isBlockedError(Object error) => _blocked.hasMatch('$error');
+
+final _blockingSite = RegExp(r'(\S+) blocks this network');
+
+/// The site that blocks the network, as [error] names it.
+String? blockingSite(Object error) =>
+    _blockingSite.firstMatch('$error')?.group(1);
+
 final _environment = RegExp(
   'Failed host lookup|Unable to resolve host|Network is unreachable|'
   'No route to host|'
   'Name or service not known|connection abort|Connection reset|'
   'Connection refused|Read failed|Write failed|'
   'Timed out waiting for WebView|'
-  'Cloudflare challenge: open the source in WebView|'
+  'Cloudflare challenge: open the source in WebView|blocks this network|'
   r'KartkaHttpException\(50[0234],|not on the server for |gone from |'
   r'^timeout$',
   caseSensitive: false,
@@ -55,8 +71,9 @@ final _environment = RegExp(
 /// state, not a bug: no network or DNS, a dropped connection, our server
 /// down (5xx), its upstream site down or slow, a manga the server no
 /// longer has, a site's Cloudflare challenge (kuhy solves it once in the
-/// WebView, 3c3d4b7b). The screens show these (Retry, "not checked", cached
-/// data); they stay in the device log and never become a PC ticket.
+/// WebView, 3c3d4b7b) or block ([isBlockedError]). The screens show these
+/// (Retry, "not checked", cached data); they stay in the device log and
+/// never become a PC ticket.
 bool isEnvironmentError(Object error) => _environment.hasMatch('$error');
 
 /// The server a source's requests go to: every `suwayomi:*` source is one

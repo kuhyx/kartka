@@ -2,13 +2,28 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/title_lookup.dart';
+import 'package:kartka/core/source/unknown_source_error.dart';
+import 'package:kartka/migration/auto/auto_lookup.dart' show lookupTitleScore;
+import 'package:kartka/migration/same_manga.dart' show titleSimilarity;
 import 'package:kartka/platform/cover_cache.dart';
 import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/key_value_store.dart';
 
 /// Loads the bytes of an image url.
 typedef ImageLoad = Future<Uint8List> Function(String url);
+
+/// The name in a manga's address: `/title/<id>-<name>` (MangaFire) or
+/// `/manga/<id>/<name>` (AllManga).
+final _urlName = RegExp('^/(?:title/[^/-]+-|manga/[^/]+/)([^/]+)\$');
+
+/// What a site put in a title that is no part of the name.
+final _noise = RegExp(
+  r'^\w+ flag icon | Project dj(?= - )| \(Doujinshi\)$',
+  caseSensitive: false,
+);
 
 final _serverThumbnail = RegExp(r'/api/v1/manga/\d+/thumbnail(\?|$)');
 
@@ -29,6 +44,8 @@ class CoverFinder {
     required this.entries,
     required this.source,
     required this.hasExtensions,
+    required this.lookup,
+    this.now = DateTime.now,
   });
 
   /// Fetches an image url.
@@ -47,6 +64,17 @@ class CoverFinder {
   /// Whether this device runs extensions itself (the phone).
   final bool hasExtensions;
 
+  /// Knows a series by any of its names (MangaDex); null: not there.
+  final TitleLookup? Function() lookup;
+
+  /// The clock [rest] is measured with.
+  final DateTime Function() now;
+
+  /// How long a source that blocks this device is not asked again.
+  static const rest = Duration(minutes: 30);
+
+  final _resting = <String, (DateTime, Object)>{};
+
   /// Key prefix in [kv]; the manga key follows.
   static const prefix = 'library.cover.';
 
@@ -64,8 +92,9 @@ class CoverFinder {
   ];
 
   /// The cover stored as [url]: from [url] itself, else the url found
-  /// before, else the one the source gives now, else the one MangaDex has
-  /// for the same title. Throws the first error when none loads.
+  /// before, else the one the source gives now, else the one of the same
+  /// title in [lookup] or in another source of the library. Throws the
+  /// first error when none loads.
   Future<Uint8List> get(String url) async {
     (Object, StackTrace)? first;
     Uint8List? page;
@@ -88,16 +117,17 @@ class CoverFinder {
   }
 
   Future<Uint8List> _find(String url) async {
-    final entry = (await entries())
-        .where((e) => !e.removed && e.coverUrl == url)
-        .firstOrNull;
+    final live = (await entries()).where((e) => !e.removed).toList();
+    final entry = live.where((e) => e.coverUrl == url).firstOrNull;
     if (entry == null) throw StateError('no library entry has this cover');
     final key = '$prefix${entry.key}';
     (Object, StackTrace)? first;
     for (final (ask, own) in [
       (() => kv.get(key), false),
       (() => _ownCover(entry), true),
-      (() => _namesakeCover(entry), false),
+      (() => _lookedUp(entry), false),
+      for (final id in {for (final e in live) e.sourceId})
+        if (id != entry.sourceId) (() => _searched(entry, id), false),
     ]) {
       try {
         final found = await ask();
@@ -118,23 +148,57 @@ class CoverFinder {
   }
 
   Future<String?> _ownCover(LibraryEntry e) async =>
-      (await (await source(e.sourceId)).details(e.mangaUrl)).coverUrl;
+      (await _ask(e.sourceId, (s) => s.details(e.mangaUrl))).coverUrl;
 
-  /// The cover MangaDex has for the very same title: for an entry whose
-  /// site is dead or has no extension. A near match is not used, as it
-  /// would show another manga's cover.
-  Future<String?> _namesakeCover(LibraryEntry e) async {
-    final title = _plain(e.title);
-    if (title.isEmpty) return null;
-    final found = await (await source('mangadex')).search(e.title, 1);
-    return found.items
-        .where((m) => _plain(m.title) == title)
-        .firstOrNull
-        ?.coverUrl;
+  /// The cover of the series one of whose names is this title, for an
+  /// entry whose site is dead, blocks this device or has no extension. A
+  /// near match is not used, as it would show another manga's cover. The
+  /// address of the manga can have a second name, which MangaDex may know.
+  Future<String?> _lookedUp(LibraryEntry e) async {
+    final inUrl = _urlName.firstMatch(e.mangaUrl)?.group(1);
+    for (final name in {e.title, ?inUrl?.replaceAll('-', ' ')}.map(_clean)) {
+      final series = await lookup()?.lookup(name) ?? const [];
+      final cover = series
+          .where(
+            (s) => [s.title, ...s.altTitles].any((t) => _same(_clean(t), name)),
+          )
+          .map((s) => s.coverUrl)
+          .nonNulls
+          .firstOrNull;
+      if (cover != null) return cover;
+    }
+    return null;
   }
 
-  static String _plain(String title) => title
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
-      .trim();
+  Future<String?> _searched(LibraryEntry e, String sourceId) async {
+    final page = await _ask(sourceId, (s) => s.search(e.title, 1));
+    return page.items
+        .where((m) => _same(m.title, e.title))
+        .map((m) => m.coverUrl)
+        .nonNulls
+        .firstOrNull;
+  }
+
+  /// [call] on a source, unless it blocked this device or was not
+  /// installed less than [rest] ago: asked for each of its 522 manga, a
+  /// site that blocks only gets more to block (bcf6a474).
+  Future<T> _ask<T>(String id, Future<T> Function(MangaSource) call) async {
+    if (_resting[id] case (final until, final error)
+        when now().isBefore(until)) {
+      Error.throwWithStackTrace(error, StackTrace.current);
+    }
+    try {
+      return await call(await source(id));
+    } on Object catch (e) {
+      if (e is UnknownSourceError || isBlockedError(e)) {
+        _resting[id] = (now().add(rest), e);
+      }
+      rethrow;
+    }
+  }
+
+  static String _clean(String title) => title.replaceAll(_noise, '');
+
+  static bool _same(String a, String b) =>
+      titleSimilarity(a, b) >= lookupTitleScore;
 }

@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/library/ports.dart';
 import 'package:kartka/platform/extension_runtime.dart';
+import 'package:kartka/platform/memory/memory_stores.dart';
 import 'package:kartka/updates/state/update_runner.dart';
 
 /// One dropped lookup skipped 662 of 684 manga (bcf6a474).
@@ -41,6 +43,30 @@ void main() {
     final summary = await runner.updateAll();
     expect(summary.notChecked, many.length);
     expect(summary.failed, 0);
+  });
+
+  test('a site that blocks the network is left alone after three refusals '
+      'in a row, and none of its manga failed', () async {
+    const wall = ExtensionRuntimeException(
+      'mangafire.to blocks this network (Cloudflare)',
+    );
+    var checks = 0;
+    final log = DiagnosticsLog(MemoryBlobStore());
+    final runner = UpdateRunner(
+      libraryKeys: () async => many,
+      // The third answer is a success: the count starts again.
+      check: (k) async => ++checks == 3 ? _found(k) : UpdateFailed(k, wall),
+      diagnostics: log,
+      delay: (_) async {},
+    );
+    final summary = await runner.updateAll();
+    expect(checks, 6);
+    expect(summary.failed, 0);
+    expect(summary.notChecked, many.length - 1);
+    expect(summary.blockedBy, ['mangafire.to']);
+    final entry = (await log.entries()).single;
+    expect(entry.kind, 'updates.offline');
+    expect(entry.error, contains('blocks this network (Cloudflare) · 19'));
   });
 
   test('off screen the run pauses, and goes on when it is back', () async {

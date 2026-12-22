@@ -231,4 +231,8 @@ A network failure (lookup, reset/abort, timeout) is retried twice (1 s,
 On the phone, `UpdateRunner` counts each source as its own server.
 It tests a dead server for 2 min, then drops it.
 It tries each hung manga once more at the end.
+The run gives each `MangaSource` `30 s` to load.
+A site can block the network of the phone (`isBlockedError`).
+If a site does this three times in a row, the run drops it.
+`UpdateSummary.blockedBy` has the name of that site.
 It holds the run while you use some other app.

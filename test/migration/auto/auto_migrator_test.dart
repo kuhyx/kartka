@@ -247,6 +247,7 @@ void main() {
           altTitles: const ['Fake Senpai'],
           authors: const ['Oda'],
           description: _about,
+          coverUrl: null,
         ),
       ],
     });

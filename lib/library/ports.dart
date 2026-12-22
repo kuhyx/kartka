@@ -125,14 +125,16 @@ class UpdateProgress {
 @immutable
 class UpdateSummary {
   /// [newChapters] across [manga]; [failed] manga could not be checked,
-  /// [notChecked] were skipped because their server was unreachable and
-  /// [unavailable] because their source is not installed.
+  /// [notChecked] were skipped because their server was unreachable or
+  /// blocks this network ([blockedBy]), and [unavailable] because their
+  /// source is not installed.
   const new({
     this.newChapters = 0,
     this.manga = 0,
     this.failed = 0,
     this.notChecked = 0,
     this.unavailable = 0,
+    this.blockedBy = const [],
   });
 
   /// New chapters found.
@@ -150,6 +152,10 @@ class UpdateSummary {
   /// Manga skipped because no installed source owns them.
   final int unavailable;
 
+  /// Sites that block this network's address: no run can check their manga
+  /// from here, another network may.
+  final List<String> blockedBy;
+
   /// The snackbar line.
   String get message => [
     if (newChapters == 0)
@@ -158,6 +164,7 @@ class UpdateSummary {
       '$newChapters new chapter${newChapters == 1 ? '' : 's'} in $manga manga',
     if (failed > 0) '$failed failed',
     if (notChecked > 0) 'offline: $notChecked not checked',
+    for (final site in blockedBy) '$site blocks this network',
     if (unavailable > 0) '$unavailable from sources not installed',
   ].join(' · ');
 }

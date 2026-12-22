@@ -9,6 +9,7 @@ import 'package:kartka/core/diagnostics/startup_marks.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/source_provider.dart';
+import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/core/updates/chapter_backfill.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
@@ -44,6 +45,7 @@ KartkaFeature libraryFeature(KartkaEnv env) {
     entries: () => repos.library.watch().first,
     source: (id) => _listedSource(env, id),
     hasExtensions: platform.extensions != null,
+    lookup: () => env.registry.maybe<TitleLookup>(),
   );
   final covers = CoverCache(load: finder.get, store: platform.cache);
   final fill = CoverBackfill(

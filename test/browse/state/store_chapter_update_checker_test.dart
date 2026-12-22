@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartka/browse/source_registry.dart';
 import 'package:kartka/browse/state/chapter_store.dart';
 import 'package:kartka/browse/state/store_chapter_update_checker.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 
@@ -84,6 +86,24 @@ void main() {
   test('an unknown source is an UpdateFailed, never a throw', () async {
     final r = await checker.check(mangaKeyOf('nope', '/x'));
     expect((r as UpdateFailed).error, isA<StateError>());
+  });
+
+  test('a check right after the launch waits until the sources are listed '
+      '(bcf6a474)', () async {
+    final late = FakeSourceProvider();
+    final sources = SourceRegistry([late]);
+    final early = StoreChapterUpdateChecker(
+      ChapterStore(sources.byId, kv: kv),
+      sources,
+    );
+    final checks = [early.check(key), early.check(mangaKeyOf('gone', '/x'))];
+    await pumpEventQueue();
+    late.controller.add([src]);
+    final [found, gone] = await Future.wait(checks);
+    expect(found, isA<UpdateFound>());
+    expect((gone as UpdateFailed).error, isA<UnknownSourceError>());
+    // Listed now: nothing to wait for.
+    expect(await early.check(key), isA<UpdateFound>());
   });
 
   test('concurrent checks of one manga share one fetch', () async {

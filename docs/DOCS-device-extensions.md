@@ -136,7 +136,11 @@ with no runtime (web) rejects the scheme.
 
 The desktop app can send a `coverUrl` that the phone can't load.
 So `CoverFinder` asks the source of the manga for a new link.
-If the source is dead, it asks `MangaDex` for the same name.
+If the source has no link, it asks `MangaDex` for the same name.
+`TitleLookup` checks all the names of a manga.
+It also checks the name in the link of the manga.
+Then it asks each other `MangaSource` for the same name.
+It does not ask a source that blocks the phone again for 30 min.
 It keeps the link from the source in `library.cover.<key>`.
 The app does not sync that key.
 `CoverBackfill` loads these at launch.
@@ -172,6 +176,11 @@ If all of this fails, `CachedCover` draws the name.
   page into a clear error. Cookies are shared with
   the WebView cookie store, so a challenge solved in kartka's in-app
   WebView ("Open in WebView") applies to the extensions too.
+- `Cloudflare` can also block your network.
+  Then the app shows `<host> blocks this network (Cloudflare)`.
+  You can not fix this in the `WebView`.
+  The app does not try to get past a block.
+  On 2026-12-22, `mangafire.to` blocks the home network.
 - `NetworkHelper` sends kartka's honest User-Agent by default (CLAUDE.md).
   Extensions that set their own header keep it.
 - Search uses the source's default filters. The type filters the Suwayomi

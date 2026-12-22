@@ -27,6 +27,7 @@ void main() {
       failed: 1,
       notChecked: 4,
       unavailable: 5,
+      blockedBy: ['mangafire.to'],
     );
     await _show(t, const UpdateSummaryMark(s));
     for (final (icon, n) in [
@@ -34,6 +35,7 @@ void main() {
       (Icons.collections_bookmark_outlined, '2'),
       (Icons.error_outline, '1'),
       (Icons.cloud_off_outlined, '4'),
+      (Icons.block, 'mangafire.to'),
     ]) {
       expect(find.byIcon(icon), findsOneWidget);
       expect(find.text(n), findsOneWidget);

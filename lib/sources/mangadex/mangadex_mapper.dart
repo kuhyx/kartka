@@ -77,6 +77,7 @@ class MangadexMapper {
         ...relNames(item, 'artist'),
       }.toList(),
       description: pickDescription(attrs, settings.languages),
+      coverUrl: _cover(item),
     );
   }
 

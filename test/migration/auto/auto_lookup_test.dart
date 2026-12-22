@@ -19,6 +19,7 @@ TitleInfo _info(String title, [List<String> alts = const []]) => (
   altTitles: alts,
   authors: const ['Kashiwai'],
   description: null,
+  coverUrl: null,
 );
 
 void main() {

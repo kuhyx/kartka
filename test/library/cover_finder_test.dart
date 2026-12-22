@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/library/cover_finder.dart';
 import 'package:kartka/platform/key_value_store.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
@@ -14,7 +15,8 @@ const _ext = 'kartka-ext://source/1?i=0&u&img=x';
 const _site = 'https://a/1.jpg';
 
 class _Source extends Fake implements MangaSource {
-  new({this.cover, this.found = const []});
+  new({this.cover, this.found = const [], this.error});
+  Object? error;
   String? cover;
   List<MangaSummary> found;
   int asked = 0;
@@ -22,6 +24,7 @@ class _Source extends Fake implements MangaSource {
   @override
   Future<MangaDetails> details(String url) async {
     asked++;
+    if (error case final e?) throw e;
     return MangaDetails(
       sourceId: 's',
       url: url,
@@ -38,29 +41,49 @@ class _Source extends Fake implements MangaSource {
       SearchPage(items: found, hasNext: false);
 }
 
-MangaSummary _dex(String title, String cover) => MangaSummary(
-  sourceId: 'mangadex',
-  url: title,
-  title: title,
-  coverUrl: cover,
-);
+class _Lookup implements TitleLookup {
+  List<TitleInfo> series = [];
+  final asked = <String>[];
+
+  @override
+  Future<List<TitleInfo>> lookup(String title) async {
+    asked.add(title);
+    return series;
+  }
+}
+
+TitleInfo _series(String title, String? cover, [List<String> alt = const []]) =>
+    (
+      title: title,
+      altTitles: alt,
+      authors: const [],
+      description: null,
+      coverUrl: cover,
+    );
+
+MangaSummary _hit(String title, String cover) =>
+    MangaSummary(sourceId: 'o', url: title, title: title, coverUrl: cover);
 
 void main() {
   final loaded = <String>[];
   final dead = <String>{};
   final parked = <String>{};
   late KeyValueStore kv;
+  late _Lookup names;
+  var now = DateTime.utc(2026);
   setUp(() {
     loaded.clear();
     dead.clear();
     parked.clear();
     kv = MemoryKeyValueStore();
+    names = _Lookup();
   });
 
   CoverFinder finder(
     Map<String, MangaSource> sources, {
     String url = _server,
     String title = 'My Manga!',
+    String path = '/m',
     bool phone = true,
   }) {
     final at = DateTime.utc(2026);
@@ -73,17 +96,29 @@ void main() {
       kv: kv,
       entries: () async => [
         LibraryEntry(
-          key: 's|/m',
+          key: 's|$path',
           sourceId: 's',
-          mangaUrl: '/m',
+          mangaUrl: path,
           title: title,
           coverUrl: url,
           addedAt: at,
           updatedAt: at,
         ),
+        for (final id in sources.keys)
+          if (id != 's')
+            LibraryEntry(
+              key: '$id|/x',
+              sourceId: id,
+              mangaUrl: '/x',
+              title: 'X',
+              addedAt: at,
+              updatedAt: at,
+            ),
       ],
       source: (id) async => sources[id] ?? (throw StateError('no $id')),
       hasExtensions: phone,
+      lookup: () => names,
+      now: () => now,
     );
   }
 
@@ -125,42 +160,86 @@ void main() {
     expect(await kv.get('${CoverFinder.prefix}s|/m'), 'https://a/3.jpg');
   });
 
-  test('a dead site: the same title on MangaDex, never a near one', () async {
+  test('a dead site: the series of one of whose names is the title, never '
+      'a near one', () async {
     dead.add(_site);
-    final md = _Source(
-      found: [_dex('My Manga 2', 'no'), _dex('my manga', 'yes')],
-    );
-    final f = finder({'mangadex': md}, url: _site);
+    names.series = [
+      _series('My Manga 2', 'no'),
+      _series('My Manga', null),
+      _series('Ore no Manga', 'yes', ['my manga']),
+    ];
+    final f = finder({}, url: _site);
     await f.get(_site);
     expect(loaded, [_site, 'yes']);
     // Not kept as the entry's own cover.
     expect(await kv.get('${CoverFinder.prefix}s|/m'), isNull);
-    md.found = [_dex('My Manga 2', 'no')];
+    names.series = [_series('My Manga 2', 'no')];
     await expectLater(
       f.get(_site),
       throwsA(isA<StateError>().having((e) => e.message, 'm', 'dead $_site')),
     );
-    md.found = [_dex('?', 'no')];
-    await expectLater(
-      finder({'mangadex': md}, url: _site, title: '!!').get(_site),
-      throwsStateError,
-    );
     expect(loaded, isNot(contains('no')));
+  });
+
+  test("the name in the manga's address counts, a site's own words in a "
+      'title do not (bcf6a474)', () async {
+    names.series = [_series('Kommunismus – Full Color Edition', 'yes')];
+    await finder(
+      {},
+      title: 'Communism',
+      path: '/title/mv5r8-kommunismus-full-color-edition',
+    ).get(_server);
+    expect(names.asked, ['Communism', 'kommunismus full color edition']);
+    names.series = [_series('Touhou - Kaisouroku (Doujinshi)', 'yes')];
+    final title = 'Touhou Project dj - Kaisouroku';
+    await finder({}, title: title).get(_server);
+    names.series = [_series('Tonari no Seki', 'yes')];
+    await finder(
+      {},
+      title: 'Japanese flag icon Tonari no Seki',
+      path: '/manga/BqeY/japanese-flag-icon-tonari-no-seki',
+    ).get(_server);
+    expect(names.asked.last, 'Tonari no Seki');
+    expect(loaded, ['yes', 'yes', 'yes']);
+  });
+
+  test('else the same title in another source of the library', () async {
+    final o = _Source(found: [_hit('My Manga 2', 'no'), _hit('My Manga', 'o')]);
+    await finder({'o': o}).get(_server);
+    expect(loaded, ['o']);
+  });
+
+  test('a source that blocks this device is asked again after a rest, not '
+      'for each cover (bcf6a474)', () async {
+    final s = _Source(error: StateError('a.to blocks this network'));
+    final f = finder({'s': s});
+    for (var i = 0; i < 3; i++) {
+      await expectLater(f.get(_server), throwsStateError);
+    }
+    expect(s.asked, 1);
+    now = now.add(CoverFinder.rest);
+    s
+      ..error = null
+      ..cover = _ext;
+    await f.get(_server);
+    expect(s.asked, 2);
+    expect(loaded, [_ext]);
   });
 
   test("a page that is no image is not a cover, but the browse grid's bytes "
       'pass through', () async {
     parked.addAll([_site, 'https://a/2.jpg']);
-    final md = _Source(found: [_dex('My Manga', 'yes')]);
+    names.series = [_series('My Manga', 'yes')];
     final own = _Source(cover: 'https://a/2.jpg');
-    final f = finder({'s': own, 'mangadex': md}, url: _site);
+    final f = finder({'s': own}, url: _site);
     expect(await f.get(_site), onePixelPng);
     expect(loaded, [_site, 'https://a/2.jpg', 'yes']);
     // In no library entry: nothing to ask.
     parked.add('https://b/1.jpg');
     expect(await f.get('https://b/1.jpg'), hasLength(4));
+    names.series = [];
     await expectLater(
-      finder({'s': _Source(), 'mangadex': _Source()}).get(_server),
+      finder({'s': _Source(), 'o': _Source()}).get(_server),
       throwsStateError,
     );
   });

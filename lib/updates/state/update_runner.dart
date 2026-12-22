@@ -39,10 +39,13 @@ final class _Unavailable {
 /// When a server still cannot be reached (`isOfflineError`), it is probed
 /// for the time in [outage]; then its remaining manga are not checked: one
 /// `updates.offline` entry per server, counted as `notChecked`, not
-/// `failed`. A source nothing is registered for (`UnknownSourceError`) is
-/// skipped the same way, its manga counted as `unavailable` and not logged
-/// (a known state). New chapters reach the updates feed through
-/// `ChapterAdditionSink`, not from here: each is written once.
+/// `failed`. A site that blocks this device (`isBlockedError`) is not asked
+/// for the rest of its manga after [refusals] such answers in a row, and
+/// they are counted the same way. A source nothing is registered for
+/// (`UnknownSourceError`) is skipped the same way, its manga counted as
+/// `unavailable` and not logged (a known state). New chapters reach the
+/// updates feed through `ChapterAdditionSink`, not from here: each is
+/// written once.
 class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
   /// Creates the runner.
   new({
@@ -55,6 +58,7 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
     this.delay = _wait,
     this.hostOf = serverOf,
     this.outage = const [2, 4, 8, 15, 30, 60],
+    this.refusals = 3,
     this.foreground,
   });
 
@@ -86,6 +90,10 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
   /// Seconds between the probes of an unreachable server before its manga
   /// are given up on. One dropped lookup skipped 662 manga (bcf6a474).
   final List<int> outage;
+
+  /// Blocked answers in a row after which a server is left alone: MangaFire
+  /// blocked the home network, for all of its 522 manga (bcf6a474).
+  final int refusals;
 
   /// Completes once the app is on screen: Android cuts the network of an
   /// app that is not, and a check would fail for that alone.
@@ -141,7 +149,7 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
     final host = hostOf(sourceId);
     for (var attempt = 0; ; attempt++) {
       await foreground?.call();
-      if (run.down.containsKey(host)) {
+      if (run.down.contains(host)) {
         return UpdateFailed(key, const _NotChecked());
       }
       if (run.missing.contains(sourceId)) {
@@ -156,6 +164,13 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
         run.missing.add(sourceId);
         return UpdateFailed(key, const _Unavailable());
       }
+      if (result is UpdateFailed && isBlockedError(result.error)) {
+        final count = run.blocks[host] = (run.blocks[host] ?? 0) + 1;
+        run.why[host] ??= result.error;
+        if (count >= refusals) run.down.add(host);
+        return UpdateFailed(key, const _NotChecked());
+      }
+      run.blocks.remove(host);
       if (result is! UpdateFailed || !isTransientNetworkError(result.error)) {
         return result;
       }
@@ -166,7 +181,8 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
           await delay(Duration(seconds: outage[probe]));
           continue;
         }
-        run.down[host] ??= result.error;
+        run.why[host] ??= result.error;
+        run.down.add(host);
         return UpdateFailed(key, const _NotChecked());
       }
       await delay(backoff * (1 << attempt));
@@ -220,7 +236,7 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
           failed++;
       }
     }
-    for (final MapEntry(key: host, value: error) in run.down.entries) {
+    for (final MapEntry(key: host, value: error) in run.why.entries) {
       final n = skipped[host] ?? 0;
       run.logs.add(
         _log('updates.offline', '$error · $n not checked', null, host),
@@ -233,14 +249,21 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
       failed: failed,
       notChecked: skipped.values.fold(0, (a, b) => a + b),
       unavailable: unavailable,
+      blockedBy: run.why.values.map(blockingSite).nonNulls.toList(),
     );
   }
 }
 
 /// What one run shares between its checks.
 class _Run {
-  /// Servers found unreachable, with the first error that showed it.
-  final down = <String, Object>{};
+  /// Servers found unreachable, or blocking this device.
+  final down = <String>{};
+
+  /// The first error of each server with manga not checked for it.
+  final why = <String, Object>{};
+
+  /// Blocked answers in a row, by server.
+  final blocks = <String, int>{};
 
   /// Source ids found not installed.
   final missing = <String>{};

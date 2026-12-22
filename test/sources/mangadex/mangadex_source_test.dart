@@ -49,6 +49,18 @@ void main() {
     expect(ref.origin, SourceOrigin.native);
   });
 
+  test('a title lookup asks for any rating and gives the cover', () async {
+    final http = fixtureHttp({
+      '/manga': [Canned.file('popular.json')],
+    });
+    final found = await sourceOver(http).lookup('Solo Leveling');
+    expect(found.first.title, 'Solo Leveling');
+    expect(found.first.coverUrl, endsWith('.jpg.512.jpg'));
+    final asked = http.requests.single.url.queryParametersAll;
+    expect(asked['includes[]'], contains('cover_art'));
+    expect(asked['contentRating[]'], contains('erotica'));
+  });
+
   test('popular maps the recorded list and sends the User-Agent', () async {
     final http = fixtureHttp({
       '/manga': [Canned.file('popular.json')],

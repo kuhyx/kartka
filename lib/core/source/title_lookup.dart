@@ -1,10 +1,11 @@
 /// A series as a metadata service knows it: every name, the people who
-/// made it and its synopsis.
+/// made it, its synopsis and its cover's url.
 typedef TitleInfo = ({
   String title,
   List<String> altTitles,
   List<String> authors,
   String? description,
+  String? coverUrl,
 });
 
 /// Finds a series by one of its names in a metadata service (MangaDex),
