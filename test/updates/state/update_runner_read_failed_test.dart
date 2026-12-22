@@ -108,7 +108,7 @@ void main() {
   test('the update run retries it a bounded number of times, then counts '
       'it failed without a ticket', () async {
     final log = DiagnosticsLog(MemoryBlobStore());
-    final (c, calls) = client([for (var i = 0; i < 6; i++) (9, readFailed)]);
+    final (c, calls) = client([for (var i = 0; i < 8; i++) (9, readFailed)]);
     final waits = <Duration>[];
     final key = mangaKeyOf('suwayomi:1', '/a');
     final runner = UpdateRunner(
@@ -130,8 +130,9 @@ void main() {
       delay: (d) async => waits.add(d),
     );
     final summary = await runner.updateAll();
-    // 3 checks (1 + 2 retries), each sent twice by the client: then it stops.
-    expect(calls, hasLength(6));
+    // 4 checks (1 + 2 retries + 1 after the rest), each sent twice by the
+    // client: then it stops.
+    expect(calls, hasLength(8));
     expect(waits, const [Duration(seconds: 1), Duration(seconds: 2)]);
     expect(summary.failed, 1);
     expect(summary.notChecked, 0);

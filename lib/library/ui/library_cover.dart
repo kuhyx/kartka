@@ -7,14 +7,18 @@ import 'package:material_ui/material_ui.dart';
 /// drawn at once when the loader's cache has it).
 class LibraryCover extends StatelessWidget {
   /// Creates a cover for [url] loaded with [loader].
-  const new({required this.url, required this.loader, super.key});
+  const new({required this.url, required this.loader, this.title, super.key});
 
   /// Cover url.
   final String? url;
+
+  /// Drawn as the cover when no image loads.
+  final String? title;
 
   /// Byte loader (network or offline blob).
   final CoverLoader? loader;
 
   @override
-  Widget build(BuildContext context) => CachedCover(url: url, loader: loader);
+  Widget build(BuildContext context) =>
+      CachedCover(url: url, loader: loader, title: title);
 }

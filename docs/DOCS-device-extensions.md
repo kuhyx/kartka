@@ -134,6 +134,14 @@ so the bytes come through the extension's own OkHttp client, with its
 headers and interceptors (MangaFire descrambles images there). A loader
 with no runtime (web) rejects the scheme.
 
+The desktop app can send a `coverUrl` that the phone can't load.
+So `CoverFinder` asks the source of the manga for a new link.
+If the source is dead, it asks `MangaDex` for the same name.
+It keeps the link from the source in `library.cover.<key>`.
+The app does not sync that key.
+`CoverBackfill` loads these at launch.
+If all of this fails, `CachedCover` draws the name.
+
 ## Store and trust
 
 - Index: `https://github.com/keiyoushi/extensions/raw/repo/index.pb`, a

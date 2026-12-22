@@ -1,9 +1,12 @@
 import 'package:kartka/app/feature.dart';
+import 'package:kartka/app/until_foreground.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/chapter_warmer.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/library/library_repositories.dart';
+import 'package:kartka/platform/cover_cache.dart';
 import 'package:kartka/platform/platform.dart';
 import 'package:kartka/updates/data/update_feed.dart';
 import 'package:kartka/updates/state/library_keys.dart';
@@ -28,6 +31,10 @@ KartkaFeature updatesFeature(KartkaEnv env) {
                 (throw StateError('updates needs a ChapterUpdateChecker')))
             .check(key),
     diagnostics: DiagnosticsLog.of(env.platform.diagnostics),
+    // The phone's extensions each ask their own site, and Android cuts its
+    // network off screen; the web build asks the one Suwayomi server.
+    hostOf: env.platform.extensions == null ? serverOf : (id) => id,
+    foreground: env.platform.extensions == null ? null : untilForeground,
   );
   UpdatesDeps? deps;
   UpdatesDeps build() {
@@ -42,7 +49,10 @@ KartkaFeature updatesFeature(KartkaEnv env) {
       library: repos().library,
       progress: repos().progress,
       updater: runner,
-      coverLoader: (url) => images.load(PageRef(index: 0, imageUrl: url)),
+      // The library's cache: it also finds covers this device cannot load.
+      coverLoader:
+          env.registry.maybe<CoverCache>()?.get ??
+          (url) => images.load(PageRef(index: 0, imageUrl: url)),
       warmChapter: (key, url) =>
           env.registry.maybe<ChapterWarmer>()?.warmChapter(key, url),
     );

@@ -84,6 +84,34 @@ void main() {
     expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
   });
 
+  testWidgets('a failed load draws the title and is tried again', (
+    tester,
+  ) async {
+    var up = false;
+    final loader = CoverCache(
+      load: (_) async => up ? onePixelPng : throw StateError('offline'),
+    ).get;
+    final tile = _tile(CachedCover(url: 'a', loader: loader, title: 'Name'));
+    await tester.pumpWidget(tile);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Name'), findsOneWidget);
+    await tester.pump(CachedCover.retries.first);
+    await tester.pump();
+    expect(find.text('Name'), findsOneWidget);
+    up = true;
+    await tester.pump(CachedCover.retries[1]);
+    await tester.pump();
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('a manga without a cover url draws its title', (tester) async {
+    await tester.pumpWidget(
+      _tile(CachedCover(url: null, loader: cache.get, title: 'Name')),
+    );
+    expect(find.text('Name'), findsOneWidget);
+  });
+
   testWidgets('an unbounded width decodes at full size', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

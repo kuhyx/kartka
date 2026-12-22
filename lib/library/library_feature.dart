@@ -3,12 +3,17 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/feature.dart';
 import 'package:kartka/app/settings_stores.dart';
+import 'package:kartka/app/until_foreground.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/diagnostics/startup_marks.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/source_provider.dart';
+import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/core/updates/chapter_backfill.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
+import 'package:kartka/library/cover_backfill.dart';
+import 'package:kartka/library/cover_finder.dart';
 import 'package:kartka/library/data/lww.dart';
 import 'package:kartka/library/library_repositories.dart';
 import 'package:kartka/library/library_routes.dart';
@@ -32,10 +37,19 @@ KartkaFeature libraryFeature(KartkaEnv env) {
   );
   PageImageLoader? images;
   // One cover cache for the Library and Browse grids (and their remounts).
-  final covers = CoverCache(
+  final finder = CoverFinder(
     load: (url) =>
         (images ??= _images(env)).load(PageRef(index: 0, imageUrl: url)),
-    store: platform.cache,
+    kv: platform.kv,
+    entries: () => repos.library.watch().first,
+    source: (id) => _listedSource(env, id),
+    hasExtensions: platform.extensions != null,
+  );
+  final covers = CoverCache(load: finder.get, store: platform.cache);
+  final fill = CoverBackfill(
+    missing: finder.missing,
+    fetch: covers.get,
+    foreground: finder.hasExtensions ? untilForeground : null,
   );
   // Shared by auto-shelving and duplicate merging (audit 53c9b0fa, 5a + 6).
   final backfill = ChapterBackfill(
@@ -63,7 +77,7 @@ KartkaFeature libraryFeature(KartkaEnv env) {
   LibraryDeps deps() => cached ??= _deps(env, repos, covers, shelver, probe);
   return KartkaFeature(
     id: 'library',
-    services: [repos, covers, shelver, backfill],
+    services: [repos, covers, shelver, backfill, fill],
     tabs: {KartkaTab.library: (_) => LibraryScreen(deps: deps())},
     routes: [
       GoRoute(
@@ -72,6 +86,36 @@ KartkaFeature libraryFeature(KartkaEnv env) {
       ),
     ],
   );
+}
+
+/// The source [id] once a provider lists it; throws when none does in 30 s
+/// (a cold start lists the extensions after the first covers are asked for).
+Future<MangaSource> _listedSource(KartkaEnv env, String id) {
+  final found = Completer<MangaSource>();
+  final subs = <StreamSubscription<void>>[];
+  void stop() {
+    for (final s in subs) {
+      s.cancel().ignore();
+    }
+  }
+
+  final timer = Timer(const Duration(seconds: 30), () {
+    if (!found.isCompleted) found.completeError(UnknownSourceError(id));
+    stop();
+  });
+  for (final p in env.registry.all<SourceProvider>()) {
+    subs.add(
+      p.watch().listen((sources) {
+        final hit = sources.where((s) => s.ref.id == id).firstOrNull;
+        if (hit == null || found.isCompleted) return;
+        found.complete(hit);
+        timer.cancel();
+        stop();
+      }, onError: (Object _) {}),
+    );
+  }
+  if (found.isCompleted) stop(); // A provider that answered inside listen.
+  return found.future;
 }
 
 /// Read lazily: the image headers come from the finished registry.

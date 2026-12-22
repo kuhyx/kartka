@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:kartka/browse/state/refresh_outcome.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
@@ -34,15 +35,14 @@ final class _Unavailable {
 /// source id only: no manga url, URLs stripped from the message.
 ///
 /// A network failure (`isTransientNetworkError`) is retried [retries]
-/// times, waiting [backoff], then twice that. When a server still cannot be
-/// reached (`isOfflineError`), its remaining manga are not checked: one
+/// times, waiting [backoff], then twice that, and once more after the rest.
+/// When a server still cannot be reached (`isOfflineError`), it is probed
+/// for the time in [outage]; then its remaining manga are not checked: one
 /// `updates.offline` entry per server, counted as `notChecked`, not
 /// `failed`. A source nothing is registered for (`UnknownSourceError`) is
-/// skipped the same way, its manga counted as `unavailable` and not
-/// logged: the summary already names them, and a report per run of a
-/// known state is noise. New chapters reach the updates feed
-/// through `ChapterAdditionSink`, not from here, so a run writes each
-/// chapter once.
+/// skipped the same way, its manga counted as `unavailable` and not logged
+/// (a known state). New chapters reach the updates feed through
+/// `ChapterAdditionSink`, not from here: each is written once.
 class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
   /// Creates the runner.
   new({
@@ -53,6 +53,9 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
     this.retries = 2,
     this.backoff = const Duration(seconds: 1),
     this.delay = _wait,
+    this.hostOf = serverOf,
+    this.outage = const [2, 4, 8, 15, 30, 60],
+    this.foreground,
   });
 
   /// Keys of every manga in the library, read when a run starts.
@@ -76,6 +79,18 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
   /// How the backoff is waited.
   final Delay delay;
 
+  /// The server a source's requests go to. On the phone each extension
+  /// asks its own site, so one site down says nothing about the others.
+  final String Function(String sourceId) hostOf;
+
+  /// Seconds between the probes of an unreachable server before its manga
+  /// are given up on. One dropped lookup skipped 662 manga (bcf6a474).
+  final List<int> outage;
+
+  /// Completes once the app is on screen: Android cuts the network of an
+  /// app that is not, and a check would fail for that alone.
+  final Future<void> Function()? foreground;
+
   Future<UpdateSummary>? _run;
   UpdateProgress? _progress;
 
@@ -90,17 +105,29 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
     try {
       final keys = await libraryKeys();
       _publish(keys.isEmpty ? null : UpdateProgress(0, keys.length));
-      final results = await checkAll(
+      var done = 0;
+      void settle(UpdateResult result) {
+        _publish(UpdateProgress(++done, keys.length));
+        if (result is UpdateFailed && !_isSkip(result.error)) {
+          run.logs.add(_log('updates.check', result.error, result, null));
+        }
+      }
+
+      final first = await checkAll(
         keys,
-        (key) => _guarded(key, run),
-        onResult: (result, done) {
-          _publish(UpdateProgress(done, keys.length));
-          if (result is UpdateFailed && !_isSkip(result.error)) {
-            run.logs.add(_log('updates.check', result.error, result, null));
-          }
-        },
+        (key) => _guarded(key, run, retries),
+        hostOf: hostOf,
+        onResult: (r, _) => _isPassing(r) ? null : settle(r),
       );
-      return await _summarise(results, run);
+      // A site that hung may answer now: one more try each.
+      final hung = first.where(_isPassing).map((r) => r.key).toList();
+      final again = await checkAll(
+        hung,
+        (key) => _guarded(key, run, 0),
+        hostOf: hostOf,
+        onResult: (r, _) => settle(r),
+      );
+      return await _summarise([...first.whereNot(_isPassing), ...again], run);
     } finally {
       _run = null;
       _publish(null);
@@ -109,10 +136,11 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
 
   /// [check] with retries; a key of a server already found down is not
   /// checked, and one that finds it down marks it.
-  Future<UpdateResult> _guarded(MangaKey key, _Run run) async {
-    final host = serverOf(splitMangaKey(key).$1);
+  Future<UpdateResult> _guarded(MangaKey key, _Run run, int retries) async {
     final sourceId = splitMangaKey(key).$1;
+    final host = hostOf(sourceId);
     for (var attempt = 0; ; attempt++) {
+      await foreground?.call();
       if (run.down.containsKey(host)) {
         return UpdateFailed(key, const _NotChecked());
       }
@@ -133,6 +161,11 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
       }
       if (attempt >= retries) {
         if (!isOfflineError(result.error)) return result;
+        final probe = attempt - retries;
+        if (probe < outage.length) {
+          await delay(Duration(seconds: outage[probe]));
+          continue;
+        }
         run.down[host] ??= result.error;
         return UpdateFailed(key, const _NotChecked());
       }
@@ -158,6 +191,9 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
   static bool _isSkip(Object error) =>
       error is _NotChecked || error is _Unavailable || error is MangaGoneError;
 
+  static bool _isPassing(UpdateResult r) =>
+      r is UpdateFailed && isTransientNetworkError(r.error);
+
   void _publish(UpdateProgress? p) {
     if (p == _progress) return;
     _progress = p;
@@ -176,7 +212,7 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
           chapters += added.length;
           if (added.isNotEmpty) manga++;
         case UpdateFailed(error: _NotChecked()):
-          final host = serverOf(splitMangaKey(r.key).$1);
+          final host = hostOf(splitMangaKey(r.key).$1);
           skipped[host] = (skipped[host] ?? 0) + 1;
         case UpdateFailed(error: _Unavailable()):
           unavailable++;

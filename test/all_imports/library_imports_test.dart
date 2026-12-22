@@ -2,6 +2,8 @@
 // file on the VM so `flutter test --coverage` reports it.
 // ignore_for_file: unused_import
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartka/library/cover_backfill.dart';
+import 'package:kartka/library/cover_finder.dart';
 import 'package:kartka/library/data/kv_table.dart';
 import 'package:kartka/library/data/local_category_repository.dart';
 import 'package:kartka/library/data/local_library_repository.dart';

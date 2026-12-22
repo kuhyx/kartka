@@ -79,7 +79,10 @@ void main() {
       migrationFeature,
       (_) => KartkaFeature(id: 'browse', services: [facts]),
     ]);
-    final deduper = registry.maybe<LibraryStartTask>()! as LibraryDeduper;
+    final deduper = registry
+        .all<LibraryStartTask>()
+        .whereType<LibraryDeduper>()
+        .single;
     expect(deduper.facts(), same(facts));
     expect(deduper.updater(), isNull);
     expect(deduper.backfill(), same(registry.maybe<ChapterBackfill>()));

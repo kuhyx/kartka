@@ -227,3 +227,8 @@ failure as it happens as `updates.check` (source id only, URLs stripped).
 A network failure (lookup, reset/abort, timeout) is retried twice (1 s,
 2 s); a server still unresolvable is not checked further: one
 `updates.offline` entry, counted as "offline: N not checked", not failed.
+
+On the phone, `UpdateRunner` counts each source as its own server.
+It tests a dead server for 2 min, then drops it.
+It tries each hung manga once more at the end.
+It holds the run while you use some other app.

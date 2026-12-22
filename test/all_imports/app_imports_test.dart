@@ -16,6 +16,7 @@ import 'package:kartka/app/screen_observer.dart';
 import 'package:kartka/app/settings_stores.dart';
 import 'package:kartka/app/shell.dart';
 import 'package:kartka/app/shown_wait_watch.dart';
+import 'package:kartka/app/until_foreground.dart';
 
 void main() {
   test('every lib/app file loads', () {});

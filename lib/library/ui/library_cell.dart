@@ -86,6 +86,7 @@ class _LibraryCellState extends State<LibraryCell> {
                   children: [
                     LibraryCover(
                       url: item.coverUrl,
+                      title: item.title,
                       loader: widget.coverLoader,
                     ),
                     if (item.unreadCount > 0)

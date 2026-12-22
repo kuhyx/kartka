@@ -34,11 +34,12 @@ void main() {
       (Icons.collections_bookmark_outlined, '2'),
       (Icons.error_outline, '1'),
       (Icons.cloud_off_outlined, '4'),
-      (Icons.extension_off_outlined, '5'),
     ]) {
       expect(find.byIcon(icon), findsOneWidget);
       expect(find.text(n), findsOneWidget);
     }
+    // No source exists for these: said, not drawn (bcf6a474).
+    expect(find.text('5'), findsNothing);
     expect(find.bySemanticsLabel(s.message), findsOneWidget);
   });
 

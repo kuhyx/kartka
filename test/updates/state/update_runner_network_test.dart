@@ -170,9 +170,10 @@ void main() {
       delay: (_) async {},
     );
     final summary = await runner.updateAll();
-    // Only the two in flight (2 per server) were tried, 3 times each.
+    // Only the two in flight (2 per server) were tried: 3 times each, then
+    // once per probe of the outage.
     expect(tried, hasLength(2));
-    expect(calls, 6);
+    expect(calls, 2 * (3 + runner.outage.length));
     expect(summary.failed, 0);
     expect(summary.notChecked, 6);
     expect(summary.message, 'No new chapters · offline: 6 not checked');

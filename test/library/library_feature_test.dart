@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/feature.dart';
@@ -18,6 +16,7 @@ import 'package:kartka/platform/http_client.dart';
 import 'package:kartka/platform/memory/memory_platform.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../browse/ui/harness.dart' show onePixelPng;
 import 'support/fakes.dart';
 
 class _Counting implements RepositoryDecorator {
@@ -58,7 +57,7 @@ void main() {
     decorator = _Counting();
     task = _Task();
     http = FakeKartkaHttp(
-      (_) => KartkaResponse(statusCode: 200, bodyBytes: Uint8List(0)),
+      (_) => KartkaResponse(statusCode: 200, bodyBytes: onePixelPng),
     );
     registry = KartkaRegistry.build(memoryPlatform(http: http), [
       libraryFeature,
