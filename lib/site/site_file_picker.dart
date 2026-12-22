@@ -29,7 +29,7 @@ class SiteFilePicker implements FilePicker {
 
   @override
   Future<List<PickedFile>> pickDirectory() async {
-    if (!touch) return files.pickDirectory();
+    if (!touch) return await files.pickDirectory();
     final picked = await files.pickFiles(
       extensions: imageExtensions,
       multiple: true,

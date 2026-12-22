@@ -5,10 +5,8 @@
 // pieces are tested on their own.
 import 'dart:async';
 import 'dart:developer' show log;
-import 'dart:js_interop';
 
 import 'package:flutter/widgets.dart';
-import 'package:idb_shim/idb_browser.dart';
 import 'package:kartka/app/app.dart';
 import 'package:kartka/app/registry.dart';
 import 'package:kartka/browse/browse_feature.dart';
@@ -17,17 +15,17 @@ import 'package:kartka/library/library_repositories.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 import 'package:kartka/platform/platform.dart';
 import 'package:kartka/platform/plugin_file_picker.dart';
+import 'package:kartka/platform/web/idb_blob_store.dart';
 import 'package:kartka/platform/web/idb_key_value_store.dart';
+import 'package:kartka/platform/web/site_window.dart';
 import 'package:kartka/platform/web/web_directory_picker.dart';
 import 'package:kartka/reader/reader_feature.dart';
-import 'package:kartka/site/idb_blob_store.dart';
 import 'package:kartka/site/sample_pages.dart';
 import 'package:kartka/site/shelve_imports.dart';
 import 'package:kartka/site/site_file_picker.dart';
 import 'package:kartka/site/site_stubs.dart';
 import 'package:kartka/sources/local/local_feature.dart';
 import 'package:kartka/sources/local/local_library.dart';
-import 'package:web/web.dart' as web;
 
 /// Set once the sample has been offered, so deleting it sticks.
 const _seededKey = 'site.seeded';
@@ -43,7 +41,7 @@ Future<void> main() async {
     secrets: MemoryKeyValueStore(),
     filePicker: SiteFilePicker(
       PluginFilePicker(pickDirectory: pickWebDirectory),
-      touch: web.window.matchMedia('(pointer: coarse)').matches,
+      touch: hasTouchPointer,
     ),
     oauth: const NoOAuth(),
   );
@@ -55,13 +53,7 @@ Future<void> main() async {
   ]);
   await _prepareShelf(registry, platform);
   runApp(KartkaApp(registry: registry, platform: platform));
-  // Ask the browser not to evict the visitor's library; refusal is fine.
-  unawaited(
-    web.window.navigator.storage.persist().toDart.then<void>(
-      (_) {},
-      onError: (Object e) => log('storage not persisted', error: e),
-    ),
-  );
+  keepStorage();
 }
 
 Future<void> _prepareShelf(
