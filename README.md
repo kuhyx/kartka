@@ -13,6 +13,7 @@ The Polish word Kartka means a page.
 
 ```bash
 ./run.sh            # for the desktop, it builds web, starts the wrapper, and shows the app window
+                    # it skips the build when `build/web` is the build of this commit
 ./run.sh android    # it builds a `release` APK, runs `adb install -r`, and starts the app
 ```
 

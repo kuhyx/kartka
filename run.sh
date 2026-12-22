@@ -5,7 +5,9 @@
 #
 #   ./run.sh [desktop] [wrapper args]   web build + local wrapper + Chrome app
 #                                       window (default). `--no-browser`
-#                                       serves only (headless checks).
+#                                       serves only (headless checks). The
+#                                       build is skipped when build/web is
+#                                       this commit's (build_web.sh fresh).
 #   ./run.sh android                    arm64 release APK (scripts/
 #                                       build_android.sh), `adb install -r`,
 #                                       launch.
@@ -44,8 +46,12 @@ ensure_adb() {
 }
 
 run_desktop() {
-    log "building the web bundle (stamped with its build, scripts/build_web.sh)"
-    "${SCRIPT_DIR}/scripts/build_web.sh"
+    if "${SCRIPT_DIR}/scripts/build_web.sh" fresh; then
+        log "the web bundle is this build already: no rebuild"
+    else
+        log "building the web bundle (stamped with its build, scripts/build_web.sh)"
+        "${SCRIPT_DIR}/scripts/build_web.sh"
+    fi
     log "starting the wrapper (it prints its URL)"
     cd "${SCRIPT_DIR}/desktop"
     fvm dart pub get >/dev/null
@@ -70,7 +76,7 @@ main() {
     case "${1:-desktop}" in
         android) shift; run_android "$@" ;;
         desktop) [[ $# -gt 0 ]] && shift; run_desktop "$@" ;;
-        -h|--help) sed -n '3,17p' "$0" ;;
+        -h|--help) sed -n '3,19p' "$0" ;;
         *) run_desktop "$@" ;;
     esac
 }
