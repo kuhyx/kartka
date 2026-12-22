@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/feature.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
+import 'package:kartka/site_app.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Label and icon of each shell tab, in [KartkaTab] order (the destinations
@@ -34,13 +35,21 @@ class KartkaShell extends StatelessWidget {
   /// go_router's branch navigator.
   final StatefulNavigationShell shell;
 
-  void _go(int index) =>
-      shell.goBranch(index, initialLocation: index == shell.currentIndex);
+  void _go(int position) {
+    final index = shellTabs[position].index;
+    shell.goBranch(index, initialLocation: index == shell.currentIndex);
+  }
+
+  /// Where the current branch sits among [shellTabs].
+  int get _selected {
+    final position = shellTabs.indexOf(KartkaTab.values[shell.currentIndex]);
+    return position < 0 ? 0 : position;
+  }
 
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= railBreakpoint;
-    final tabs = [for (final t in KartkaTab.values) tabInfo[t]!];
+    final tabs = [for (final t in shellTabs) tabInfo[t]!];
     if (wide) {
       return Scaffold(
         body: SafeArea(
@@ -48,7 +57,7 @@ class KartkaShell extends StatelessWidget {
           child: Row(
             children: [
               NavigationRail(
-                selectedIndex: shell.currentIndex,
+                selectedIndex: _selected,
                 onDestinationSelected: _go,
                 // The rail keeps each label invisible, for semantics only.
                 labelType: NavigationRailLabelType.none,
@@ -71,7 +80,7 @@ class KartkaShell extends StatelessWidget {
       // The bar keeps the bottom inset; the tabs only lose the top one.
       body: SafeArea(bottom: false, child: shell),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
+        selectedIndex: _selected,
         onDestinationSelected: _go,
         // Labels stay spoken only: hidden, and no long-press tooltip.
         labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,

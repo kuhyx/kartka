@@ -1,0 +1,11 @@
+# [site_app]: the browser version served at kuhy.duckdns.org/apps
+# (rules: ~/src/utils/site_app/CLAUDE.md).
+
+[site_app]
+name = "kartka"
+title = "Kartka"
+summary = "Manga reader for your own CBZ, ZIP and image files, kept in your browser."
+kind = "tool"
+build = "scripts/build_site_app.sh"
+dist = "build/site"
+limits = "Your own CBZ, ZIP and images only (no CBR or PDF). No online sources, tracking or sync."
