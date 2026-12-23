@@ -3,6 +3,7 @@ package com.kuhy.kartka.ext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -14,6 +15,9 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class FlightsTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** The caller has joined, and waits, by the time `async` returns. */
+    private val joined = CoroutineStart.UNDISPATCHED
 
     @Test
     fun theCallRunsWithTheContextTheCallerHandsOver() = runBlocking {
@@ -33,9 +37,8 @@ class FlightsTest {
             gate.await()
             runs.incrementAndGet()
         }
-        val a = async(Dispatchers.Default) { flights.join("k", 1, CoroutineName("a"), body) }
-        val b = async(Dispatchers.Default) { flights.join("k", 1, CoroutineName("b"), body) }
-        Thread.sleep(100)
+        val a = async(start = joined) { flights.join("k", 1, CoroutineName("a"), body) }
+        val b = async(start = joined) { flights.join("k", 1, CoroutineName("b"), body) }
         gate.complete(Unit)
         assertEquals(1, a.await())
         assertEquals(1, b.await())
@@ -54,10 +57,8 @@ class FlightsTest {
             running.decrementAndGet()
             name
         }
-        val ahead = async(Dispatchers.Default) { flights.join("k", 1, CoroutineName("ahead")) { body("ahead") } }
-        Thread.sleep(100)
-        val shown = async(Dispatchers.Default) { flights.join("k", 0, CoroutineName("shown")) { body("shown") } }
-        Thread.sleep(100)
+        val ahead = async(start = joined) { flights.join("k", 1, CoroutineName("ahead")) { body("ahead") } }
+        val shown = async(start = joined) { flights.join("k", 0, CoroutineName("shown")) { body("shown") } }
         gate.complete(Unit)
         assertEquals("ahead", ahead.await())
         assertEquals("ahead", shown.await())
@@ -68,10 +69,8 @@ class FlightsTest {
     fun aLessUrgentCallerJoinsAnUrgentOne() = runBlocking {
         val flights = Flights<String>(scope)
         val gate = CompletableDeferred<Unit>()
-        val shown = async(Dispatchers.Default) { flights.join("k", 0, CoroutineName("shown")) { gate.await(); "shown" } }
-        Thread.sleep(100)
-        val ahead = async(Dispatchers.Default) { flights.join("k", 1, CoroutineName("ahead")) { "ahead" } }
-        Thread.sleep(100)
+        val shown = async(start = joined) { flights.join("k", 0, CoroutineName("shown")) { gate.await(); "shown" } }
+        val ahead = async(start = joined) { flights.join("k", 1, CoroutineName("ahead")) { "ahead" } }
         gate.complete(Unit)
         assertEquals("shown", shown.await())
         assertEquals("shown", ahead.await())
