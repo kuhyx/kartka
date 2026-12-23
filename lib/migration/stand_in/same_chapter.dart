@@ -7,7 +7,7 @@ final _numberInUrl = RegExp(r'chapter-(\d+(?:\.\d+)?)');
 double? chapterNumber(String url, List<ChapterInfo> own, double? number) =>
     own.where((c) => c.url == url).firstOrNull?.number ??
     double.tryParse(_numberInUrl.firstMatch(url)?.group(1) ?? '') ??
-    number;
+    (number == null ? null : cleanChapterNumber(number));
 
 /// The urls in [list] (another source's) of the chapter [url] is in [own]:
 /// the ones with its [chapterNumber], or the only chapter when both have one,

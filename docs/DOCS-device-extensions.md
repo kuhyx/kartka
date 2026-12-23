@@ -57,6 +57,9 @@ The extension gets the chapter from that list.
 The app leaves `.swf` chapters out of the list.
 The app opens the next chapter instead.
 
+The host sends 6.1 as 6.0999999.
+The app turns that back into 6.1.
+
 Downloads run inside `runAsBackground`, so each of their calls carries
 `background: true`. A shown page that starts loading sends
 `cancelBackground`; each cancelled call fails with code `cancelled`

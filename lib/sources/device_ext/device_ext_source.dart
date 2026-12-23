@@ -125,7 +125,7 @@ class DeviceExtSource implements MangaSource, BackgroundPaced, PageAddressed {
             url: url,
             name: c['name']! as String,
             number: switch (c['number']) {
-              final num n when n >= 0 => n.toDouble(),
+              final num n when n >= 0 => cleanChapterNumber(n.toDouble()),
               _ => null,
             },
             uploadedAt: switch (c['dateUpload']) {

@@ -20,6 +20,14 @@ void main() {
     expect(find(13.2, [13.1, 13.2], [13.3, 13.4]), ['/x/chapter-13.4']);
   });
 
+  test('a saved position of an Android extension has a clean number', () {
+    const saved = 6.099999904632568;
+    final list = _list('x', [6, 6.1]);
+    expect(sameChapter('/m/9', const [], list, number: saved), [
+      '/x/chapter-6.1',
+    ]);
+  });
+
   test('a part is in the whole chapter of a site that does not split it', () {
     expect(find(47.2, [46, 47.1, 47.2], [46, 47]), ['/x/chapter-47.0']);
   });

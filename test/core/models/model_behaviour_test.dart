@@ -68,6 +68,14 @@ void main() {
       final c = ChapterInfo.fromJson({'url': 'u', 'name': 'n', 'number': 7});
       expect(c.number, 7.0);
     });
+    test('a chapter number stored from a 32-bit float is clean', () {
+      double? read(num? n) =>
+          ChapterInfo.fromJson({'url': 'u', 'name': 'n', 'number': n}).number;
+      expect(read(6.099999904632568), 6.1);
+      expect(read(1024.0999755859375), 1024.1);
+      expect(read(13.55), 13.55);
+      expect(read(null), isNull);
+    });
     test('absent optional fields take their defaults', () {
       final d = MangaDetails.fromJson({
         'sourceId': 's',

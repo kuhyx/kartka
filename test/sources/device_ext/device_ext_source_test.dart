@@ -40,6 +40,7 @@ Object? answer(String m, Map<String, Object?> a) => switch (m) {
   'chapters' => [
     {'url': '/c/2', 'name': 'Ch 2', 'number': 2.0, 'dateUpload': 1000},
     {'url': '/c/x', 'name': 'Extra', 'number': -1.0, 'dateUpload': 0},
+    {'url': '/c/1', 'name': 'Ch 1.1', 'number': 1.100000023841858},
     {'url': '/c/f#https://i/f.swf', 'name': 'Flash', 'number': 3.0},
   ],
   'pages' => [
@@ -89,8 +90,9 @@ void main() {
     final chapters = await source.chapters('/m/1');
     expect(chapters.first.number, 2);
     expect(chapters.first.uploadedAt!.millisecondsSinceEpoch, 1000);
-    expect(chapters.last.number, isNull);
-    expect(chapters.last.uploadedAt, isNull);
+    expect(chapters[1].number, isNull);
+    expect(chapters[1].uploadedAt, isNull);
+    expect(chapters.last.number, 1.1);
     final pages = await source.pages('/c/2');
     expect(pages.map((p) => p.index), [0, 1]);
     final loader = PageImageLoader(

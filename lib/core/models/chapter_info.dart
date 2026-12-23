@@ -4,6 +4,11 @@ import 'package:kartka/core/models/json_fields.dart';
 /// Cyanide & Happiness can be one, and no reader shows a .swf (bcf6a474).
 bool isFlashChapter(String url) => url.toLowerCase().endsWith('.swf');
 
+/// [n] without the error of a 32-bit float: an Android extension counts in
+/// those, so its 6.1 comes as 6.099999904632568 and equals no other site's
+/// (bcf6a474).
+double cleanChapterNumber(double n) => (n * 1000).roundToDouble() / 1000;
+
 /// One chapter of a manga (DOCS-contracts §1).
 class ChapterInfo {
   /// Creates chapter info.
@@ -19,7 +24,10 @@ class ChapterInfo {
   factory fromJson(Map<String, Object?> json) => ChapterInfo(
     url: readString(json, 'url'),
     name: readString(json, 'name'),
-    number: readOptDouble(json, 'number'),
+    number: switch (readOptDouble(json, 'number')) {
+      final n? => cleanChapterNumber(n),
+      null => null,
+    },
     uploadedAt: readOptDate(json, 'uploadedAt'),
     scanlator: readOptString(json, 'scanlator'),
   );
