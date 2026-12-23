@@ -80,6 +80,7 @@ void main() {
   final loaded = <String>[];
   final dead = <String>{};
   final parked = <String>{};
+  var deadWith = 'dead';
   late KeyValueStore kv;
   late _Lookup names;
   late _Lookup others;
@@ -88,6 +89,7 @@ void main() {
     loaded.clear();
     dead.clear();
     parked.clear();
+    deadWith = 'dead';
     kv = MemoryKeyValueStore();
     names = _Lookup();
     others = _Lookup();
@@ -106,7 +108,7 @@ void main() {
       timeout: timeout,
       load: (u) async {
         loaded.add(u);
-        if (dead.contains(u)) throw StateError('dead $u');
+        if (dead.contains(u)) throw StateError('$deadWith $u');
         return parked.contains(u) ? Uint8List(4) : onePixelPng;
       },
       kv: kv,
@@ -251,6 +253,20 @@ void main() {
     ).get(_server);
     expect(names.asked.last, 'Tonari no Seki');
     expect(loaded, ['yes', 'yes', 'yes']);
+  });
+
+  test('a cover whose site is gone comes from the Internet Archive last, one '
+      'whose site only refuses does not (bcf6a474)', () async {
+    dead.add(_site);
+    await expectLater(finder({}, url: _site).get(_site), throwsStateError);
+    expect(loaded, [_site]);
+    deadWith = "SocketException: Failed host lookup: 'a'";
+    names.series = [_series('My Manga', 'yes')];
+    await finder({}, url: _site).get(_site);
+    expect(loaded.skip(1), [_site, 'yes']);
+    names.series = [];
+    await finder({}, url: _site).get(_site);
+    expect(loaded.last, 'https://web.archive.org/web/2id_/$_site');
   });
 
   test('a letter doubled at the end of the address is left out first '

@@ -39,6 +39,16 @@ bool isTransientNetworkError(Object error) =>
 /// answer, no route): checking more of its manga would fail the same way.
 bool isOfflineError(Object error) => _offline.hasMatch('$error');
 
+final _noAddress = RegExp(
+  'Failed host lookup|Unable to resolve host',
+  caseSensitive: false,
+);
+
+/// Whether [error] is a host name without an address: the site is gone (or
+/// this device is offline). A site blocked on this device is not one: the
+/// block gives it an address that refuses the connection.
+bool isUnresolvedHostError(Object error) => _noAddress.hasMatch('$error');
+
 final _blocked = RegExp(
   'Cloudflare challenge: open the source in WebView|blocks this network',
   caseSensitive: false,

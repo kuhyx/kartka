@@ -29,6 +29,9 @@ final _noise = RegExp(
   caseSensitive: false,
 );
 
+/// The Internet Archive's newest copy of the url that follows, unchanged.
+const _archive = 'https://web.archive.org/web/2id_/';
+
 /// How many words of a name are looked up when the whole finds nothing.
 const _queryWords = 5;
 
@@ -105,8 +108,9 @@ class CoverFinder {
 
   /// The cover stored as [url]: from [url] itself, else the url found
   /// before, else the one the source gives now, else the one of the same
-  /// title in [lookups] or in another source of the library. Throws the
-  /// first error when none loads.
+  /// title in [lookups] or in another source of the library, else the
+  /// archived one when its site is gone. Throws the first error when none
+  /// loads.
   Future<Uint8List> get(String url) async {
     (Object, StackTrace)? first;
     Uint8List? page;
@@ -120,7 +124,10 @@ class CoverFinder {
       }
     }
     try {
-      return await _find(url);
+      return await _find(
+        url,
+        gone: first != null && isUnresolvedHostError(first.$1),
+      );
     } on Object catch (e, s) {
       if (page != null) return page;
       final (error, stack) = first ?? (e, s);
@@ -128,7 +135,7 @@ class CoverFinder {
     }
   }
 
-  Future<Uint8List> _find(String url) async {
+  Future<Uint8List> _find(String url, {required bool gone}) async {
     final live = (await entries()).where((e) => !e.removed).toList();
     final entry = live.where((e) => e.coverUrl == url).firstOrNull;
     if (entry == null) throw StateError('no library entry has this cover');
@@ -140,6 +147,7 @@ class CoverFinder {
       for (final l in lookups()) (() => _lookedUp(entry, l), false),
       for (final id in {for (final e in live) e.sourceId})
         if (id != entry.sourceId) (() => _searched(entry, id), false),
+      if (gone) (() async => '$_archive$url', false),
     ]) {
       try {
         final found = await ask();
