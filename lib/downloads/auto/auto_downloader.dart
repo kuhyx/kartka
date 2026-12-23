@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/downloads/engine/download_engine.dart';
 import 'package:kartka/downloads/keys.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/key_value_store.dart';
 
 /// Queues chapters that appeared since the last check, for library manga,
@@ -70,7 +71,11 @@ class AutoDownloader {
       if (source == null) continue;
       final List<ChapterInfo> chapters;
       try {
-        chapters = await source.chapters(entry.mangaUrl);
+        // Behind the covers and pages on screen (bcf6a474).
+        chapters = await runAsAhead(
+          () => source.chapters(entry.mangaUrl),
+          cancellable: false,
+        );
       } on Object {
         continue; // a source that is down is retried at the next check
       }

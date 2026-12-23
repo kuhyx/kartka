@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/downloads/auto/auto_downloader.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/memory/memory_platform.dart';
 
 import '../fakes.dart';
@@ -16,6 +17,19 @@ LibraryEntry _entry(String url, {bool removed = false}) => LibraryEntry(
 );
 
 ChapterInfo _ch(String url) => ChapterInfo(url: url, name: url);
+
+/// Notes how its chapter lists are asked for.
+class _Marked extends FakeSource {
+  new({super.chapterList});
+
+  final marks = <(bool, bool)>[];
+
+  @override
+  Future<List<ChapterInfo>> chapters(String mangaUrl) {
+    marks.add((isAheadCall, isAheadKept));
+    return super.chapters(mangaUrl);
+  }
+}
 
 void main() {
   late MemoryKeyValueStore kv;
@@ -108,5 +122,22 @@ void main() {
     now = now.add(const Duration(hours: 6));
     expect(await a.checkIfDue(), isTrue);
     expect(source.chapterCalls, 2);
+  });
+
+  test('asks for lists as look-ahead calls, and queues outside them', () async {
+    final marked = source = _Marked(chapterList: [_ch('/c1')]);
+    final enqueued = <bool>[];
+    final a = AutoDownloader(
+      kv: kv,
+      library: () => Stream.value(library),
+      findSource: (_) async => source,
+      enqueue: (_, _) async => enqueued.add(isAheadCall),
+    );
+    await a.setEnabled(enabled: true);
+    await a.check();
+    source.chapterList = [_ch('/c1'), _ch('/c2')];
+    await a.check();
+    expect(marked.marks, [(true, true), (true, true)]);
+    expect(enqueued, [false]);
   });
 }

@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:kartka/browse/state/chapter_order.dart';
 import 'package:kartka/browse/state/chapter_store.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 
 /// Tracking's `ChapterUrlResolver` port: chapter number → chapter url.
 ///
@@ -35,7 +36,10 @@ class BrowseChapterUrlResolver {
       _fetching++;
     }
     try {
-      return await _store.load(key);
+      // Nobody waits on these: sent as shown calls, two at a time for the
+      // whole library, they held the covers on screen back for 2 min
+      // (bcf6a474).
+      return await runAsAhead(() => _store.load(key), cancellable: false);
     } finally {
       // Hand the slot straight to the next waiter (the count stays).
       if (_waiting.isEmpty) {
