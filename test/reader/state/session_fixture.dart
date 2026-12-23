@@ -5,6 +5,7 @@ import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/repositories/repositories.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 import 'package:kartka/reader/data/page_image_warmer.dart';
@@ -66,6 +67,7 @@ class SessionFixture {
     StoredChapterLists? stored,
     PageStart? Function(PageRef page)? imageStarted,
     ShownPageWait? shownPages,
+    StandInPages? standIns,
   }) {
     progress = FakeProgress(initial: saved);
     final src =
@@ -83,6 +85,7 @@ class SessionFixture {
       fresh: fresh,
       deps: ReaderDeps(
         pageLists: pageLists,
+        standIns: standIns,
         storedChapters: stored,
         imageStarted: imageStarted,
         shownPages: shownPages,

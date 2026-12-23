@@ -100,7 +100,8 @@ class ReaderSession extends ChangeNotifier {
   int segment = 0;
 
   /// The opened chapter's source is known to take 20 s over a page list
-  /// that then arrives (971debc8): its spinner is not a reported wait.
+  /// that then arrives (971debc8), or blocks this device and another one is
+  /// looked for: its spinner is not a reported wait.
   bool slowSource = false;
 
   /// Current page within that chapter, 0-based.
@@ -123,6 +124,8 @@ class ReaderSession extends ChangeNotifier {
   bool _landing = true;
   // Covers were on the source's limiter when the open began (d4a6f1c5).
   bool _openShared = false;
+  // The opened chapter comes from another source (bcf6a474).
+  bool _standIn = false;
   bool _listPending = false;
   // The stored list names the neighbours while the fresh one is due: its
   // end is shown as the end, not as a wait (19643be5).

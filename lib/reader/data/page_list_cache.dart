@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/key_value_store.dart';
@@ -229,6 +230,8 @@ class PageListCache {
     Object error,
     DateTime started,
   ) async {
+    // A mark would hide the block from the search for another source.
+    if (isBlockedError(error)) return;
     if ('$error'.contains('Timed out waiting for WebView')) {
       await _kv.set(
         '$markPrefix${source.ref.id}',

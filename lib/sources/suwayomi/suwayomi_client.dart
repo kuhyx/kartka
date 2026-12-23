@@ -179,7 +179,11 @@ class SuwayomiClient {
     if (errors is List && errors.isNotEmpty) {
       final first = errors.first;
       final message = first is Map ? '${first['message']}' : '$first';
-      throw SuwayomiException(message.split(RegExp(r'[\r\n]')).first);
+      final line = message.split(RegExp(r'[\r\n]')).first;
+      if (line.endsWith(': Refresh manga')) {
+        throw SuwayomiStaleChapterException(line);
+      }
+      throw SuwayomiException(line);
     }
     final data = decoded['data'];
     if (data is! Map<String, Object?>) {

@@ -47,7 +47,7 @@ class ScriptedSource implements MangaSource {
   Completer<void>? gate;
 
   /// Thrown by [chapters] when set.
-  Error? chaptersError;
+  Object? chaptersError;
 
   /// Thrown by [pages] when set.
   Error? pagesError;

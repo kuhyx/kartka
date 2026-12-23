@@ -181,6 +181,9 @@ If all of this fails, `CachedCover` draws the name.
   You can not fix this in the `WebView`.
   The app does not try to get past a block.
   On 2026-12-22, `mangafire.to` blocks the home network.
+  The app then reads the same chapter from a new source.
+  `StandInReader` does this.
+  The app keeps your place on the old source.
 - `NetworkHelper` sends kartka's honest User-Agent by default (CLAUDE.md).
   Extensions that set their own header keep it.
 - Search uses the source's default filters. The type filters the Suwayomi

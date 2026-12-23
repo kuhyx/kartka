@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartka/core/net/network_errors.dart';
+import 'package:kartka/core/source/stale_chapter_error.dart';
 import 'package:kartka/platform/http_client.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_client.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_exceptions.dart';
@@ -53,6 +55,29 @@ void main() {
         isA<SuwayomiException>().having((e) => e.message, 'message', 'flat'),
       ),
     );
+  });
+
+  test('"Refresh manga" is a stale chapter URL (0f208fb6)', () {
+    expect(
+      () => client(
+        cannedHttp(
+          200,
+          '{"errors":[{"message":"Exception (/fetchChapterPages) : '
+          r'Refresh manga\r\n\r\njava.lang.IllegalStateException"}]}',
+        ),
+      ).run(SuwayomiQueries.about),
+      throwsA(isA<StaleChapterError>()),
+    );
+  });
+
+  test('a site that blocks the server is a block, still reported', () {
+    const e = SuwayomiException(
+      'Exception while fetching data (/fetchMangaAndChapters) : '
+      'Cloudflare bypass currently disabled',
+    );
+    expect(isBlockedError(e), isTrue);
+    expect(isEnvironmentError(e), isFalse);
+    expect(isBlockedError(const SuwayomiException('boom')), isFalse);
   });
 
   test('non-2xx, non-JSON and data-less answers fail', () {

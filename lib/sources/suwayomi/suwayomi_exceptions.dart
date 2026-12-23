@@ -1,4 +1,5 @@
 import 'package:kartka/core/source/manga_gone_error.dart';
+import 'package:kartka/core/source/stale_chapter_error.dart';
 
 /// Base class of everything the Suwayomi client throws on purpose.
 class SuwayomiException implements Exception {
@@ -22,6 +23,14 @@ class SuwayomiNotConfiguredException extends SuwayomiException {
 class SuwayomiAuthException extends SuwayomiException {
   /// Creates the exception.
   const new() : super('wrong username or password');
+}
+
+/// The extension no longer reads the stored chapter URL ("Refresh manga",
+/// 0f208fb6): the manga's fresh chapter list has the new one.
+class SuwayomiStaleChapterException extends SuwayomiException
+    implements StaleChapterError {
+  /// Creates the exception with the server's message.
+  const new(super.message);
 }
 
 /// The server has never seen this manga or chapter and a title search did

@@ -59,6 +59,7 @@ class CandidateFinder {
     this.targets, {
     this.timeout = const Duration(seconds: 15),
     this.detailedHits = defaultDetailedHits,
+    this.onError,
   });
 
   /// Target sources, best first ([migrationTargets]).
@@ -70,6 +71,9 @@ class CandidateFinder {
   /// Hits per entry whose details are fetched (a hit without them cannot
   /// reach [strongMatch] once the entry's own are known).
   final int detailedHits;
+
+  /// Hears every failed request, also those a score is made without.
+  final void Function(Object error)? onError;
 
   /// Sources searched at once.
   static const concurrency = 2;
@@ -249,6 +253,7 @@ class CandidateFinder {
       return await call().timeout(timeout);
     } on Object catch (e) {
       if (isBlockedError(e)) _blocked[s.ref.id] = e;
+      onError?.call(e);
       rethrow;
     }
   }

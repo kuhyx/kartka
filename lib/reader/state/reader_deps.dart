@@ -4,6 +4,7 @@ import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/repositories/repositories.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/reader/data/page_image_warmer.dart';
 import 'package:kartka/reader/data/page_list_cache.dart';
 import 'package:kartka/reader/data/reader_prefs.dart';
@@ -24,6 +25,7 @@ class ReaderDeps {
     this.advanceTimeout = const Duration(seconds: 30),
     this.precache = precacheQuietly,
     this.pageLists,
+    this.standIns,
     this.storedChapters,
     this.imageStarted,
     this.shownPages,
@@ -61,6 +63,10 @@ class ReaderDeps {
   /// Page lists fetched ahead and sources marked as needing a WebView;
   /// one per app run, so it outlives a reader route.
   final PageListCache? pageLists;
+
+  /// Brings a chapter from another source when its own blocks this device
+  /// (the migration part's). Null: the block fails the open.
+  final StandInPages? standIns;
 
   /// The chapter list this device stored for a manga (browse's
   /// [StoredChapterLists]); it names the next chapter before the source's

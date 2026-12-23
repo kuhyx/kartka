@@ -8,6 +8,7 @@ import 'package:kartka/core/source/background_paced.dart';
 import 'package:kartka/core/source/chapter_warmer.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/shown_page_gate.dart';
+import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/reader/data/page_image_warmer.dart';
 import 'package:kartka/reader/data/page_list_cache.dart';
 
@@ -29,6 +30,7 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
     required this.progress,
     required this.downloads,
     required this.images,
+    this.standIns = _none,
     this.cancelPause = const Duration(seconds: 3),
     this.maxHold = const Duration(seconds: 40),
     DateTime Function() now = DateTime.now,
@@ -48,6 +50,9 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
 
   /// Where the chapter's first page images go (28fffd0a).
   final PageImageWarmer images;
+
+  /// Brings a chapter from another source when its own blocks this device.
+  final StandInPages? Function() standIns;
 
   /// How long the row prefetch waits after the host cancelled it for a
   /// shown page, before it goes on with the same row.
@@ -105,6 +110,8 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
     try {
       final source = await findSource(splitMangaKey(key).$1);
       if (source == null || source is! BackgroundPaced) return;
+      // It would refuse every row; a tapped one asks its stand-in.
+      if (standIns()?.blocked(source.ref.id) ?? false) return;
       _rowsDone = done;
       _rowsAt = _now();
       var cancels = 0;
@@ -153,11 +160,15 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
     if (offline != null && offline.isNotEmpty) return;
     final source = await findSource(splitMangaKey(key).$1);
     if (source == null) return;
-    final pages = await cache.pages(source, url);
+    final pages =
+        await (standIns()?.pages(key, source, url, cache.pages) ??
+            cache.pages(source, url));
     await images.warm(pages, from: from < pages.length ? from : 0);
   }
 
   @override
   Widget build(BuildContext context, MangaKey key, MangaDetails details) =>
       const SizedBox.shrink();
+
+  static StandInPages? _none() => null;
 }

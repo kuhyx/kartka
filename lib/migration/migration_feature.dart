@@ -11,6 +11,7 @@ import 'package:kartka/migration/auto/auto_wiring.dart';
 import 'package:kartka/migration/better/better_wiring.dart';
 import 'package:kartka/migration/dedupe/dedupe_wiring.dart';
 import 'package:kartka/migration/migration_deps.dart';
+import 'package:kartka/migration/stand_in/stand_in_wiring.dart';
 import 'package:kartka/migration/walk/page_previews.dart';
 import 'package:kartka/platform/image_headers.dart';
 import 'package:kartka/platform/page_image.dart';
@@ -32,8 +33,9 @@ String migrateRouteFor(Iterable<MangaKey> keys) => Uri(
 /// library) and a manga-detail slot (that one entry); plus "Migrate to
 /// better sources" (route and More tile: the entries that should move),
 /// the review of the automatic run's weak misses (route and More tile),
-/// and two library start tasks: automatic duplicate merging and the
-/// automatic move off bad sources.
+/// two library start tasks: automatic duplicate merging and the automatic
+/// move off bad sources, and the stand-ins the reader and the downloads
+/// read when a source blocks this device.
 KartkaFeature migrationFeature(KartkaEnv env) => KartkaFeature(
   id: 'migration',
   routes: [
@@ -78,6 +80,7 @@ KartkaFeature migrationFeature(KartkaEnv env) => KartkaFeature(
     _MigrateSlot(env),
     libraryDeduper(env, () => _deps(env)),
     autoMigrator(env, () => _deps(env)),
+    standInReader(env),
   ],
 );
 

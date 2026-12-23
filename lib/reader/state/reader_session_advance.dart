@@ -166,6 +166,7 @@ extension _Advance on ReaderSession {
         downloads: deps.downloads,
         source: _source,
         cache: deps.pageLists,
+        standIns: deps.standIns,
         timeout: deps.advanceTimeout,
       );
       // A look-ahead call waits in the source's limiter behind the image

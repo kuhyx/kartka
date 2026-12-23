@@ -50,13 +50,15 @@ final _noAddress = RegExp(
 bool isUnresolvedHostError(Object error) => _noAddress.hasMatch('$error');
 
 final _blocked = RegExp(
-  'Cloudflare challenge: open the source in WebView|blocks this network',
+  'Cloudflare challenge: open the source in WebView|blocks this network|'
+  'Cloudflare bypass currently disabled',
   caseSensitive: false,
 );
 
 /// Whether [error] is a site's protection refusing this device: a
 /// challenge, or a block of the network's address (MangaFire blocked the
-/// home one, bcf6a474). Every other request to the site gets the same.
+/// home one, bcf6a474), or the same in Suwayomi's words ("Cloudflare bypass
+/// currently disabled"). Every other request to the site gets the same.
 bool isBlockedError(Object error) => _blocked.hasMatch('$error');
 
 final _blockingSite = RegExp(r'(\S+) blocks this network');
@@ -83,7 +85,8 @@ final _environment = RegExp(
 /// longer has, a site's Cloudflare challenge (kuhy solves it once in the
 /// WebView, 3c3d4b7b) or block ([isBlockedError]). The screens show these
 /// (Retry, "not checked", cached data); they stay in the device log and
-/// never become a PC ticket.
+/// never become a PC ticket. Suwayomi's own words for a block are not here:
+/// the server's setup may be at fault, so they are still reported.
 bool isEnvironmentError(Object error) => _environment.hasMatch('$error');
 
 /// The server a source's requests go to: every `suwayomi:*` source is one

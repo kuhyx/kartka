@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/downloads/engine/host_limiter.dart';
 import 'package:kartka/downloads/engine/retry.dart';
@@ -23,9 +25,10 @@ class DownloadStopped implements Exception {
 }
 
 /// Whether a failed page is worth another attempt: network errors, 408,
-/// 429 and 5xx are; other 4xx and a stop request are not.
+/// 429 and 5xx are; other 4xx, a site blocking this device and a stop
+/// request are not.
 bool isRetryable(Object error) {
-  if (error is DownloadStopped) return false;
+  if (error is DownloadStopped || isBlockedError(error)) return false;
   if (error is KartkaHttpException) {
     final s = error.statusCode;
     return s == 408 || s == 429 || s >= 500;
@@ -47,6 +50,7 @@ class DownloadEngine {
     this.policy = const RetryPolicy(),
     this.sleep = realSleep,
     this.shownPageIdle = _nothing,
+    this.standIns = _noStandIns,
     DateTime Function()? now,
   }) : limiter = limiter ?? HostLimiter(),
        _now = now ?? DateTime.now;
@@ -74,6 +78,9 @@ class DownloadEngine {
   /// download never puts the page on screen behind its own (28fffd0a).
   final Future<void> Function() shownPageIdle;
 
+  /// Brings the chapter from another source when its own blocks this device.
+  final StandInPages? Function() standIns;
+
   final DateTime Function() _now;
 
   /// Downloads [task]'s chapter. Pages already in [blobs] (an interrupted
@@ -89,6 +96,7 @@ class DownloadEngine {
     // server that could not be reached, whose provider lists no sources.
     if (source == null) throw UnknownSourceError(task.sourceId);
     final url = task.chapter.url;
+    var standIn = false;
     final pages = await _guarded(
       'source:${task.sourceId}',
       shouldStop,
@@ -96,12 +104,20 @@ class DownloadEngine {
       // site, and a reader opening beside it waits for both (28fffd0a).
       () async {
         await shownPageIdle();
-        return await source.pages(url);
+        Future<List<PageRef>> fetch(MangaSource from, String url) =>
+            from.pages(url);
+        return await (standIns()?.pages(
+              task.mangaKey,
+              source,
+              url,
+              fetch,
+              onStandIn: () => standIn = true,
+            ) ??
+            fetch(source, url));
       },
     );
     if (pages.isEmpty) throw StateError('chapter $url has no pages');
-    final stored = (await blobs.list(chapterBlobPrefix(task.mangaKey, url)))
-        .toSet();
+    final stored = await _stored(task, standIn: standIn);
     var done = 0;
     var bytes = 0;
     void report() => onProgress(
@@ -126,6 +142,30 @@ class DownloadEngine {
       bytes: bytes,
       downloadedAt: _now(),
     );
+  }
+
+  /// The page blobs an earlier run left for [task]. Pages of a stand-in and
+  /// of the own source may be cut and numbered differently, so they never
+  /// mix: a stand-in's run drops what is there and leaves a mark, and the
+  /// next run drops what is under the mark.
+  Future<Set<String>> _stored(
+    DownloadTask task, {
+    required bool standIn,
+  }) async {
+    final prefix = chapterBlobPrefix(task.mangaKey, task.chapter.url);
+    final mark = '${prefix}stand-in';
+    final stored = {...await blobs.list(prefix)};
+    if (!standIn && !stored.contains(mark)) return stored;
+    // The mark goes last: a kill before that finds it again.
+    for (final key in stored.difference({mark})) {
+      await blobs.delete(key);
+    }
+    if (standIn) {
+      await blobs.put(mark, Uint8List(1));
+    } else {
+      await blobs.delete(mark);
+    }
+    return {};
   }
 
   /// Stores one page unless already stored; returns its size in bytes.
@@ -176,3 +216,5 @@ class DownloadEngine {
 bool _never() => false;
 
 Future<void> _nothing() async {}
+
+StandInPages? _noStandIns() => null;

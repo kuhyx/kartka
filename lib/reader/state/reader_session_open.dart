@@ -143,6 +143,14 @@ extension _Open on ReaderSession {
     }
   }
 
+  /// The source blocks this device: the first search for another one takes
+  /// seconds, so its spinner is no reported wait (bcf6a474).
+  void _searchStandIn() {
+    if (_disposed) return;
+    _standIn = slowSource = true;
+    notifyListeners();
+  }
+
   /// The open probe's report: [what] (the open up to its page list, or
   /// up to page 1's bytes) took 1 s or more, mostly on [step]. One text
   /// per kind, step and source keeps it to one board ticket each; the
@@ -150,8 +158,10 @@ extension _Open on ReaderSession {
   ///
   /// [shared]: covers were on the source's limiter when the open began, so
   /// a wait on its page list or page 1 is the limiter's window, not the
-  /// open's: nothing is reported (d4a6f1c5).
+  /// open's: nothing is reported (d4a6f1c5). Nor is the search for a
+  /// stand-in ([_searchStandIn]).
   void _openSlow(String step, {required bool shared, String what = 'open'}) {
+    if (_standIn) return;
     if (shared && (step == 'pages' || step == 'image')) return;
     _logOpen(
       ReaderLoadException('ReaderProbe: $sourceId $what waited on $step'),
@@ -204,8 +214,10 @@ extension _Open on ReaderSession {
       downloads: deps.downloads,
       source: found,
       cache: deps.pageLists,
+      standIns: deps.standIns,
       fresh: fresh,
       onStep: onStep,
+      onStandIn: _searchStandIn,
     );
     try {
       return await load(chapterUrl);
