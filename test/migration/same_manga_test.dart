@@ -46,6 +46,10 @@ void main() {
         ('Konya Bokura wa Otomari wo Suru', "Kon'ya Bokura wa Otomari o Suru"),
         ('Secchan', 'Setchan'),
         (
+          '20 nen de iroiro kawachatta hero to shounen',
+          '20-nen de Iroiro Kawacchatta Hero to Shounen',
+        ),
+        (
           'Aeon Mall de Gacha Gacha Shiteru Ko',
           'Aeon Mall de Gachagachashiteru Ko',
         ),

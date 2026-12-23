@@ -44,6 +44,21 @@ ScriptedSource _own({String? alt}) {
 
 void main() {
   _firstOfTests();
+  test('a source that blocks this network is asked once in a session, the '
+      'others go on (bcf6a474)', () async {
+    final blocks = ScriptedSource('a')
+      ..searchError = StateError('a.to blocks this network (Cloudflare)');
+    final down = ScriptedSource('b')..searchError = StateError('HTTP 500');
+    final finder = CandidateFinder([blocks, down]);
+    for (final title in ['One', 'Two', 'Three']) {
+      final found = await finder.find(_entry().copyWith(title: title));
+      expect(found.lanes.map((l) => l.state), everyElement(LaneState.failed));
+      expect('${found.searchError}', contains('blocks this network'));
+    }
+    expect(blocks.searched, ['One']);
+    expect(down.searched, ['One', 'Two', 'Three']);
+  });
+
   test('the same title by another author ranks below the real series, '
       'even from a better source and listed first', () async {
     final best = ScriptedSource('best', name: 'Best')

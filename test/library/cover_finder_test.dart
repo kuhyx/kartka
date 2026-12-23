@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -36,9 +37,15 @@ class _Source extends Fake implements MangaSource {
     );
   }
 
+  bool hangs = false;
+  int searched = 0;
+
   @override
-  Future<SearchPage> search(String query, int page) async =>
-      SearchPage(items: found, hasNext: false);
+  Future<SearchPage> search(String query, int page) {
+    searched++;
+    if (hangs) return Completer<SearchPage>().future;
+    return Future.value(SearchPage(items: found, hasNext: false));
+  }
 }
 
 class _Lookup implements TitleLookup {
@@ -85,9 +92,11 @@ void main() {
     String title = 'My Manga!',
     String path = '/m',
     bool phone = true,
+    Duration timeout = const Duration(seconds: 30),
   }) {
     final at = DateTime.utc(2026);
     return CoverFinder(
+      timeout: timeout,
       load: (u) async {
         loaded.add(u);
         if (dead.contains(u)) throw StateError('dead $u');
@@ -207,6 +216,19 @@ void main() {
     final o = _Source(found: [_hit('My Manga 2', 'no'), _hit('My Manga', 'o')]);
     await finder({'o': o}).get(_server);
     expect(loaded, ['o']);
+  });
+
+  test('a search that never ends is given up, for the next source and the '
+      'next covers too (bcf6a474)', () async {
+    final slow = _Source()..hangs = true;
+    final f = finder({
+      'a': slow,
+      'b': _Source(found: [_hit('My Manga', 'b')]),
+    }, timeout: const Duration(milliseconds: 5));
+    await f.get(_server).timeout(const Duration(seconds: 5));
+    await f.get(_server).timeout(const Duration(seconds: 5));
+    expect(loaded, ['b', 'b']);
+    expect(slow.searched, 1);
   });
 
   test('a source that blocks this device is asked again after a rest, not '

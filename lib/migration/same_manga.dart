@@ -98,9 +98,10 @@ const double _sameWordsScore = 0.9;
 
 /// [text] folded so two romaji spellings of one name meet: lower case,
 /// accents and apostrophes gone, long vowels short (`ou`, `oo`, `uu`), the
-/// particle `wo` as `o`, `du` as `zu` and `cch` as `tch`. Then spaces and
-/// punctuation go, so `Fujiyamasan` meets `Fujiyama-san` and
-/// `Shimatsuya Souji` meets `Shimatsuya Soji`.
+/// particle `wo` as `o`, `du` as `zu`, `cch` and `tch` as `ch` (an address
+/// has `kawachatta` for `Kawacchatta`). Then spaces and punctuation go, so
+/// `Fujiyamasan` meets `Fujiyama-san` and `Shimatsuya Souji` meets
+/// `Shimatsuya Soji`.
 String romajiKey(String text) => _romaji(text).replaceAll(_nonWord, '');
 
 final _apostrophe = RegExp("['\u2019`]");
@@ -115,7 +116,8 @@ String _romaji(String text) =>
         .replaceAll('oo', 'o')
         .replaceAll('uu', 'u')
         .replaceAll('du', 'zu')
-        .replaceAll('cch', 'tch');
+        .replaceAll('cch', 'ch')
+        .replaceAll('tch', 'ch');
 
 /// Scores hits against [wanted].
 class SameManga {

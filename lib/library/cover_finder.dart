@@ -46,6 +46,7 @@ class CoverFinder {
     required this.hasExtensions,
     required this.lookup,
     this.now = DateTime.now,
+    this.timeout = const Duration(seconds: 30),
   });
 
   /// Fetches an image url.
@@ -69,6 +70,10 @@ class CoverFinder {
 
   /// The clock [rest] is measured with.
   final DateTime Function() now;
+
+  /// Longest wait for one answer. A search that never ended kept a tile
+  /// blank for minutes, neither its cover nor its title (bcf6a474).
+  final Duration timeout;
 
   /// How long a source that blocks this device is not asked again.
   static const rest = Duration(minutes: 30);
@@ -157,7 +162,7 @@ class CoverFinder {
   Future<String?> _lookedUp(LibraryEntry e) async {
     final inUrl = _urlName.firstMatch(e.mangaUrl)?.group(1);
     for (final name in {e.title, ?inUrl?.replaceAll('-', ' ')}.map(_clean)) {
-      final series = await lookup()?.lookup(name) ?? const [];
+      final series = await lookup()?.lookup(name).timeout(timeout) ?? const [];
       final cover = series
           .where(
             (s) => [s.title, ...s.altTitles].any((t) => _same(_clean(t), name)),
@@ -171,7 +176,11 @@ class CoverFinder {
   }
 
   Future<String?> _searched(LibraryEntry e, String sourceId) async {
-    final page = await _ask(sourceId, (s) => s.search(e.title, 1));
+    final page = await _ask(
+      sourceId,
+      (s) => s.search(e.title, 1),
+      restWhenSlow: true,
+    );
     return page.items
         .where((m) => _same(m.title, e.title))
         .map((m) => m.coverUrl)
@@ -181,16 +190,23 @@ class CoverFinder {
 
   /// [call] on a source, unless it blocked this device or was not
   /// installed less than [rest] ago: asked for each of its 522 manga, a
-  /// site that blocks only gets more to block (bcf6a474).
-  Future<T> _ask<T>(String id, Future<T> Function(MangaSource) call) async {
+  /// site that blocks only gets more to block (bcf6a474). The same for a
+  /// search that ran out of time when [restWhenSlow].
+  Future<T> _ask<T>(
+    String id,
+    Future<T> Function(MangaSource) call, {
+    bool restWhenSlow = false,
+  }) async {
     if (_resting[id] case (final until, final error)
         when now().isBefore(until)) {
       Error.throwWithStackTrace(error, StackTrace.current);
     }
     try {
-      return await call(await source(id));
+      return await call(await source(id)).timeout(timeout);
     } on Object catch (e) {
-      if (e is UnknownSourceError || isBlockedError(e)) {
+      if (e is UnknownSourceError ||
+          isBlockedError(e) ||
+          (restWhenSlow && e is TimeoutException)) {
         _resting[id] = (now().add(rest), e);
       }
       rethrow;

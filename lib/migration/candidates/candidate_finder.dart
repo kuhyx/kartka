@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/migration/candidates/migration_candidate.dart';
 import 'package:kartka/migration/same_manga.dart';
@@ -48,7 +49,9 @@ class _Hit {
 
 /// Finds the alternatives of library entries on [targets] (best first).
 /// One finder is one session: searches, details and chapter lists are
-/// cached per source and query (or url), failures included.
+/// cached per source and query (or url), failures included, and a source
+/// that blocks this network is asked nothing more: a run sent MangaFire
+/// about a search a second while it refused every one (bcf6a474).
 class CandidateFinder {
   /// Creates the finder; [timeout] bounds each request and the best
   /// [detailedHits] hits of an entry get their details fetched.
@@ -74,6 +77,7 @@ class CandidateFinder {
   final _searches = <String, Future<List<MangaSummary>>>{};
   final _details = <String, Future<MangaDetails?>>{};
   final _chapters = <String, Future<List<ChapterInfo>?>>{};
+  final _blocked = <String, Object>{};
 
   /// The alternatives of [entry], whose own source is [own] (null when not
   /// installed) and whose progress is at [readChapter]. A [query] (manual
@@ -226,16 +230,28 @@ class CandidateFinder {
   static String _key(MangaSource s, String v) => '${s.ref.id}\u0000$v';
 
   Future<List<MangaSummary>> _search(MangaSource s, String q) =>
-      _searches[_key(s, q)] ??= s
-          .search(q, 1)
-          .timeout(timeout)
-          .then((p) => p.items);
+      _searches[_key(s, q)] ??= _ask(
+        s,
+        () => s.search(q, 1),
+      ).then((p) => p.items);
 
   Future<MangaDetails?> _detailsOf(MangaSource s, String url) =>
-      _details[_key(s, url)] ??= _orNull(s.details(url).timeout(timeout));
+      _details[_key(s, url)] ??= _orNull(_ask(s, () => s.details(url)));
 
   Future<List<ChapterInfo>?> _chaptersOf(MangaSource s, String url) =>
-      _chapters[_key(s, url)] ??= _orNull(s.chapters(url).timeout(timeout));
+      _chapters[_key(s, url)] ??= _orNull(_ask(s, () => s.chapters(url)));
+
+  Future<T> _ask<T>(MangaSource s, Future<T> Function() call) async {
+    if (_blocked[s.ref.id] case final error?) {
+      Error.throwWithStackTrace(error, StackTrace.current);
+    }
+    try {
+      return await call().timeout(timeout);
+    } on Object catch (e) {
+      if (isBlockedError(e)) _blocked[s.ref.id] = e;
+      rethrow;
+    }
+  }
 
   static Future<T?> _orNull<T>(Future<T> f) async {
     try {
