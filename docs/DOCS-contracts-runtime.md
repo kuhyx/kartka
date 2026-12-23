@@ -94,25 +94,6 @@ Continues [`DOCS-contracts.md`](DOCS-contracts.md) (§1-§9); same rules.
 
 ## 14. Foundation as built (agent/foundation @ 105b425, authoritative over §1-§3 sketches)
 
-- `lib/app/registry.dart`: `kartkaFeatureFactories` is a `List<KartkaFeatureFactory>`,
-  where `KartkaFeatureFactory = KartkaFeature Function(KartkaEnv env)`. `env.platform`
-  is a KartkaPlatform; `env.registry` is late and read lazily. Parts export
-  `KartkaFeature xFeature(KartkaEnv env) => KartkaFeature(...)` and append `xFeature,`.
-- `KartkaFeature{id, routes: List<RouteBase>, tabs: Map<KartkaTab, WidgetBuilder>
-  (library/browse/sources/more, first filler wins), settingsTiles, services}`.
-  There is no `sources` field. `registry.all<T>()` / `maybe<T>()` live in lib/app/feature.dart.
-- Dart 3.13 + very_good_analysis 11: constructors are declared `const new(...)` /
-  `factory fromJson(...)`, and callers are unchanged.
-- Use `hide Category` only on flutter/foundation.dart imports.
-- setMembership keeps a positional bool, so implementers add
-  `// ignore: avoid_positional_boolean_parameters`.
-- `MangaStatus` uses Tachiyomi codes 0-6 in order. `DownloadState{status: DownloadStatus
-  none|queued|downloading|done|failed, pagesDone, pagesTotal, error}`.
-  `ReadingProgress.chapterNumber` is a non-null double, and `isAheadOf(other)` is THE
-  never-decrease ordering. `mangaKeyHash()` also hashes chapterUrl and sourceId.
-- `KartkaPlatform{http, blobs, kv, secrets, filePicker, oauth}`.
-  `PageImageLoader(http, blobs, imageHeaders)`, `blobPageUrl(key)`, and
-  `kartkaUserAgent` (http_client.dart).
 - Repos: consumers NEVER use `registry.maybe<LibraryRepository>()`. They use
   library's accessor, which applies `RepositoryDecorator`s (§13).
 - Accessors: `env.registry.maybe<LibraryRepositories>()` from
@@ -156,12 +137,10 @@ Continues [`DOCS-contracts.md`](DOCS-contracts.md) (§1-§9); same rules.
   beside `Tracker`. The track sheet calls `showLogin(context)` when
   `tracker is CredentialsLogin`, else `tracker.login()`. MangaUpdates shows
   its username + password sheet; AniList and MAL stay OAuth (§9 unchanged).
-- **Android kv: two 64-shard stores, writes coalesced, off the UI isolate.**
-  `<support>/kv/shard-NN.json` (FNV-1a, fixed forever) holds all but `sync.` and `browse.chapters.`: those sit in `kv-deferred/`,
-  read only after `kv/` (`SplitKeyValueStore`; the first library paint parses 8, not 20 MB, a133bbb8), and 10 s in, older copies move
-  over, copy first. Changed keys leave the UI isolate at most once per 250 ms; an `Isolate.run` patches their shards.
-  First launch copies `kv.json` in, writes `kv/.migrated`, keeps it as `kv.json.migrated` (`.corrupt` if unreadable).
-  `flushOnBackground` flushes on every non-resumed lifecycle state.
+- **You find the Android store rules in `lib/platform/split_key_value_store.dart`.**
+  The app reads `kv/` first.
+  The app reads `kv-deferred/` next. It has the big keys.
+  `lib/platform/io/file_stores.dart` tells you how the app saves them.
 - **The wrapper never logs a /proxy target.** A query can carry a
   credential (RTDB `?auth=<token>`, forwarded byte-identical). A mid-body
   upstream cut is logged by error type only and no longer kills the

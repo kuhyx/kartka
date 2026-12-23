@@ -24,9 +24,10 @@ class _Decoding extends MemoryKeyValueStore implements OffUiDecodingStore {
   }
 }
 
-/// library.load a133bbb8: `sync.` and `browse.chapters.` (13 of the 20 MB
-/// the phone read before its first library paint) live in a second store,
-/// read after the first; nothing else moves.
+/// library.load a133bbb8, 04857fe4: the keys that grow with the library
+/// (sync state, chapter lists, read marks, download records: 13 of the
+/// 15 MB the phone read before its first library paint) live in a second
+/// store, read after the first; nothing else moves.
 void main() {
   late _Decoding fast;
   late _Decoding deferred;
@@ -48,8 +49,17 @@ void main() {
     );
   });
 
-  test('defers sync state and chapter lists only', () {
-    expect(kvDeferredPrefixes, ['sync.', 'browse.chapters.']);
+  test('defers sync state, chapter lists, read marks and downloads', () {
+    expect(kvDeferredPrefixes, [
+      'sync.',
+      'browse.chapters.',
+      'read/',
+      'downloads/',
+    ]);
+    expect(kv.isDeferred('read/m/c'), isTrue);
+    expect(kv.isDeferred('downloads/known/m'), isTrue);
+    expect(kv.isDeferred('reader.direction'), isFalse);
+    expect(kv.isDeferred('progress/m'), isFalse);
     expect(kv.isDeferred('sync.hlc'), isTrue);
     expect(kv.isDeferred('browse.chapters.h'), isTrue);
     expect(kv.isDeferred('browse.languages'), isFalse);
@@ -128,6 +138,40 @@ void main() {
     await kv.migrate();
     expect(await fast.entries(), {'library/a': 'L'});
     expect(await kv.get('browse.chapters.h1'), '[1]');
+  });
+
+  test('a key removed or set while migrate runs keeps that change', () async {
+    final gate = Completer<void>();
+    final moving = SplitKeyValueStore(
+      fast,
+      _Gated(deferred, gate.future, () {}),
+      deferredPrefixes: kvDeferredPrefixes,
+    );
+    // Migrate holds its copy of both keys and waits on the deferred store.
+    final migrated = moving.migrate();
+    await pumpEventQueue();
+    final removed = moving.remove('browse.chapters.h1');
+    final set = moving.set('sync.b.read/x', 'new');
+    gate.complete();
+    await (migrated, removed, set).wait;
+    expect(await moving.get('browse.chapters.h1'), isNull);
+    expect(await moving.get('sync.b.read/x'), 'new');
+    expect(await fast.entries(), {'library/a': 'L'});
+  });
+
+  test('a big move lets the event loop run between its batches', () async {
+    final many = SplitKeyValueStore(
+      MemoryKeyValueStore({for (var i = 0; i < 5000; i++) 'read/$i': '$i'}),
+      deferred,
+      deferredPrefixes: kvDeferredPrefixes,
+    );
+    var turns = 0;
+    final frames = Timer.periodic(Duration.zero, (_) => turns++);
+    await many.migrate();
+    frames.cancel();
+    expect(turns, greaterThan(10));
+    expect(await deferred.entries(prefix: 'read/'), hasLength(5000));
+    expect(await many.fast.entries(), isEmpty);
   });
 
   test('flush writes both stores', () async {

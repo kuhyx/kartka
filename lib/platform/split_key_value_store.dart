@@ -1,11 +1,16 @@
 import 'package:kartka/platform/key_value_store.dart';
 
 /// Key prefixes read after the library's keys on Android: the sync
-/// engine's mirror (`sync.`, ~7 MB of read-mark buckets) and the stored
-/// chapter lists (`browse.chapters.`, ~5 MB). Together they were 13 of the
-/// 20 MB the phone parsed before its first library paint (library.load
-/// a133bbb8); nothing on that paint reads them.
-const kvDeferredPrefixes = ['sync.', 'browse.chapters.'];
+/// engine's mirror (`sync.`, ~7 MB of read-mark buckets), the stored
+/// chapter lists (`browse.chapters.`, ~5 MB), the read marks (`read/`,
+/// 6 MB) and the download records (`downloads/`, 7 MB, mostly the known
+/// chapters of each manga). All of them grow with the library, and the
+/// phone parsed them before its first library paint (library.load
+/// a133bbb8, 04857fe4); nothing on that paint reads them.
+const kvDeferredPrefixes = ['sync.', 'browse.chapters.', 'read/', 'downloads/'];
+
+/// Keys [SplitKeyValueStore.migrate] moves before the event loop runs.
+const _moveBatch = 200;
 
 /// A [KeyValueStore] over two: keys under [deferredPrefixes] live in
 /// [deferred], every other key in [fast].
@@ -41,6 +46,10 @@ class SplitKeyValueStore implements OffUiDecodingStore {
   /// Writes [deferred]'s pending changes, if it buffers any.
   final Future<void> Function()? flushDeferred;
 
+  // Deferred keys set or removed this launch: [migrate] leaves them alone,
+  // since its copy of them is older.
+  final Set<String> _touched = {};
+
   // Any answer (or failure) of the fast store means its read is over.
   late final Future<void> _fastRead = fast
       .get('')
@@ -66,12 +75,16 @@ class SplitKeyValueStore implements OffUiDecodingStore {
   @override
   Future<void> set(String key, String value) async {
     if (!isDeferred(key)) return await fast.set(key, value);
+    _touched.add(key);
     await (await _late()).set(key, value);
   }
 
   @override
   Future<void> remove(String key) async {
-    if (isDeferred(key)) await (await _late()).remove(key);
+    if (isDeferred(key)) {
+      _touched.add(key);
+      await (await _late()).remove(key);
+    }
     await fast.remove(key);
   }
 
@@ -128,20 +141,26 @@ class SplitKeyValueStore implements OffUiDecodingStore {
   }
 
   /// Moves deferred keys still in [fast] over: copies each one [deferred]
-  /// lacks (a newer write there wins), flushes [deferred], and only then
+  /// lacks (a newer write there wins, and a key written or removed since the
+  /// launch is not copied: its old value would come back), flushes [deferred], and only then
   /// removes them from [fast] and flushes it. Cut short at any point, the
-  /// next run finishes it without losing a value.
+  /// next run finishes it without losing a value. It moves [_moveBatch] keys
+  /// at a time and lets frames draw in between: the first move is ~47000.
   Future<void> migrate() async {
     final moved = {
       for (final p in deferredPrefixes) ...await fast.entries(prefix: p),
     };
     if (moved.isEmpty) return;
     final late = await _late();
+    var n = 0;
     for (final MapEntry(:key, :value) in moved.entries) {
-      if (await late.get(key) == null) await late.set(key, value);
+      if (++n % _moveBatch == 0) await Future<void>.delayed(Duration.zero);
+      if (await late.get(key) != null || _touched.contains(key)) continue;
+      await late.set(key, value);
     }
     await flushDeferred?.call();
     for (final key in moved.keys) {
+      if (++n % _moveBatch == 0) await Future<void>.delayed(Duration.zero);
       await fast.remove(key);
     }
     await flushFast?.call();
