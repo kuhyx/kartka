@@ -21,6 +21,7 @@ void main() {
   late List<String> opened;
   late Map<String, List<Exception>> errors;
   late Completer<void>? gate;
+  late Completer<bool>? screen;
   late int most;
 
   setUp(() {
@@ -28,6 +29,7 @@ void main() {
     opened = [];
     errors = {};
     gate = null;
+    screen = null;
     most = 0;
   });
 
@@ -48,6 +50,7 @@ void main() {
       library: () async => ['a', 'b', 'c', 'd', 'e'].map(_entry).toList(),
       limit: limit,
       sleep: (_) async {},
+      onScreen: () => screen?.future ?? Future.syncValue(false),
       open: (entry, {newest = false}) async {
         opened.add(newest ? '${entry.mangaUrl} newest' : entry.mangaUrl);
         running++;
@@ -117,6 +120,33 @@ void main() {
     expect(of('own|b', 'try'), [1, 2]);
     expect(of('own|b', 'error').first, isNot(contains('key=1')));
   });
+
+  test(
+    'off screen the run waits, and a manga that failed then goes again',
+    () async {
+      await put(OpenCheck.requestKey, '{"id":"1","keys":["own|a","own|b"]}');
+      errors = {
+        'a': [Exception('no network')],
+      };
+      gate = Completer();
+      final done = run();
+      await pumpEventQueue();
+      expect(opened, ['a', 'b']);
+      screen = Completer();
+      gate!.complete();
+      await pumpEventQueue();
+      expect(opened, ['a', 'b']);
+      expect(await report(), hasLength(2));
+      final back = screen!;
+      screen = null;
+      back.complete(true);
+      await done;
+      expect(opened, ['a', 'b', 'a']);
+      final lines = (await report()).cast<Map<String, Object?>>();
+      expect(lines.where((l) => l.containsKey('stage')), isEmpty);
+      expect(lines, hasLength(4));
+    },
+  );
 
   test('keys and newest narrow the run', () async {
     await put(

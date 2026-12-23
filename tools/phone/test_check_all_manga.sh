@@ -39,6 +39,12 @@ case "$1 ${2:-}" in
     "shell mkdir") mkdir -p "$(local_path "$4")" ;;
     "shell chmod") chmod "$3" "$(local_path "$4")" ;;
     "shell settings") [[ "$3" == put ]] || echo 0 ;;
+    "shell dumpsys")
+        # The home screen is in front until the app is started once more.
+        if [[ -n "${STUB_HOME:-}" && "$(grep -c monkey "$STUB_DIR/calls")" == 1 ]]; then
+            echo "  mCurrentFocus=Window{1 u0 x/.NexusLauncherActivity}"
+        fi
+        ;;
     "shell monkey")
         dir="$STUB_DIR/files/open-check"
         id="$(sed -E 's/.*"id": "([^"]*)".*/\1/' "$dir/request.json")"
@@ -62,7 +68,7 @@ setup() {
 # Runs the script with the given options; output in $SANDBOX/log.
 run_script() {
     PATH="$SANDBOX/bin:$PATH" STUB_DIR="$SANDBOX" STUB_STATE="${STATE:-device}" \
-        KARTKA_CHECK_DEST="$SANDBOX/out" POLL_S=0.1 STALL_S=1 \
+        KARTKA_CHECK_DEST="$SANDBOX/out" POLL_S=0.1 STALL_S=1 HOME_S=0 \
         "$SCRIPT" "$@" >"$SANDBOX/log" 2>&1
 }
 
@@ -122,6 +128,15 @@ test_a_stuck_app() {
     expect_status 1 --resume
 }
 
+test_an_app_off_screen_is_brought_back() {
+    setup
+    echo "$OPENED" >"$SANDBOX/lines"
+    STUB_HOME=1 expect_status 2
+    says "the app was off screen: brought back"
+    [[ "$(grep -c monkey "$SANDBOX/calls")" == 2 ]] || fail "not brought back once"
+    [[ "$(grep -c force-stop "$SANDBOX/calls")" == 1 ]] || fail "restarted"
+}
+
 test_no_device_and_bad_option() {
     setup
     STATE=offline expect_status 2
@@ -134,6 +149,7 @@ main() {
     test_failed_are_listed_and_asked_again
     test_nothing_failed_before
     test_a_stuck_app
+    test_an_app_off_screen_is_brought_back
     test_no_device_and_bad_option
     if ((FAILS > 0)); then
         echo "$FAILS check(s) failed"

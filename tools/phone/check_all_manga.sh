@@ -8,6 +8,8 @@
 # request in the app's files dir, starts the app, and reads the report.
 # About 25 min for 700 manga (MangaDex allows 40 page lists a minute). It
 # restarts the app and keeps its screen on; reading marks do not change.
+# Off screen the app waits, as Android cuts its network there: left on the
+# home screen for HOME_S it is brought back, another app in front is let be.
 # A run cut off (cable, reboot) goes on when the app starts: use --resume.
 #
 # Usage: tools/phone/check_all_manga.sh [--newest] [--failed | --resume]
@@ -16,7 +18,8 @@
 #   --resume  watch the run already asked for
 # Env: ADB_SERIAL (default 23181JEGR08034), KARTKA_CHECK_DEST (reports, default
 #      ~/data/claude-scratch/kartka-open-check), POLL_S (default 15),
-#      STALL_S (no new line for this long = the app is stuck, default 300)
+#      STALL_S (no new line for this long = the app is stuck, default 300),
+#      HOME_S (default 45)
 # Exit: 0 every manga opened, 1 some did not, 2 the check could not run.
 # ============================================================================
 
@@ -26,12 +29,14 @@ readonly ADB_SERIAL="${ADB_SERIAL:-23181JEGR08034}"
 readonly DEST="${KARTKA_CHECK_DEST:-$HOME/data/claude-scratch/kartka-open-check}"
 readonly POLL_S="${POLL_S:-15}"
 readonly STALL_S="${STALL_S:-300}"
+readonly HOME_S="${HOME_S:-45}"
 readonly APP=com.kuhy.kartka
 readonly REMOTE="/sdcard/Android/data/$APP/files/open-check"
 readonly REPORT="$DEST/report.jsonl"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 readonly HERE
 STAY_ON=""
+HOME_SINCE=""
 
 die() {
     echo "check_all_manga: $*" >&2
@@ -59,8 +64,27 @@ start_app() {
     phone shell svc power stayon usb
     phone shell input keyevent KEYCODE_WAKEUP
     phone shell am force-stop "$APP"
-    phone shell monkey -p "$APP" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 ||
-        die "the app did not start"
+    show_app || die "the app did not start"
+}
+
+show_app() {
+    phone shell monkey -p "$APP" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+}
+
+# Brings the app back once the phone sat on its home screen for HOME_S.
+keep_in_front() {
+    local top
+    top="$(phone shell dumpsys window | grep mCurrentFocus || true)"
+    if [[ "$top" != *auncher* ]]; then
+        HOME_SINCE=""
+        return
+    fi
+    HOME_SINCE="${HOME_SINCE:-$SECONDS}"
+    if ((SECONDS - HOME_SINCE >= HOME_S)); then
+        echo "the app was off screen: brought back"
+        show_app || true
+        HOME_SINCE=""
+    fi
 }
 
 # Waits until the report of run $1 is complete, saying how far it is.
@@ -79,6 +103,7 @@ watch_run() {
         elif ((SECONDS - last > STALL_S)); then
             die "no news for ${STALL_S}s (screen locked, or the app was left?); --resume goes on"
         fi
+        keep_in_front
         sleep "$POLL_S"
     done
 }

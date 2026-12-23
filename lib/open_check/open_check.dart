@@ -22,13 +22,16 @@ import 'package:kartka/platform/blob_store.dart';
 ///   the end (`"try": 2`), as a dropped connection is no broken manga; the
 ///   later line counts.
 ///
-/// A run the app did not finish goes on at the next start.
+/// A run the app did not finish goes on at the next start, and one waits
+/// while the app is off screen: Android cuts its network there, and every
+/// manga would fail for that.
 class OpenCheck implements LibraryStartTask {
   /// A check over [files], the store shared with the PC.
   new({
     required this.files,
     required this.library,
     required this.open,
+    required this.onScreen,
     this.parallel = 3,
     this.pace = const Duration(seconds: 2),
     this.limit = const Duration(minutes: 1),
@@ -49,6 +52,9 @@ class OpenCheck implements LibraryStartTask {
 
   /// Opens one manga ([MangaOpener.open]).
   final Future<Opened> Function(LibraryEntry entry, {bool newest}) open;
+
+  /// Completes when the app is on screen: with true if it had to wait.
+  final Future<bool> Function() onScreen;
 
   /// Manga opened at once.
   final int parallel;
@@ -113,6 +119,7 @@ class OpenCheck implements LibraryStartTask {
       while (running.length >= parallel) {
         await Future.any(running);
       }
+      await onScreen();
       final one = _one(entry, attempt, newest: newest);
       running.add(one);
       unawaited(one.whenComplete(() => running.remove(one)));
@@ -142,6 +149,7 @@ class OpenCheck implements LibraryStartTask {
         'host': got.host,
       });
     } on Object catch (e) {
+      if (await onScreen()) return await _one(entry, attempt, newest: newest);
       final failure = e is OpenFailure ? e : null;
       line.addAll({
         'chapter': failure?.chapterUrl,

@@ -1,4 +1,5 @@
 import 'package:kartka/app/feature.dart';
+import 'package:kartka/app/until_foreground.dart';
 import 'package:kartka/core/repositories/repositories.dart';
 import 'package:kartka/core/source/source_provider.dart';
 import 'package:kartka/core/source/stand_in.dart';
@@ -28,6 +29,7 @@ KartkaFeature openCheckFeature(
       OpenCheck(
         files: env.platform.diagnostics,
         pace: pace,
+        onScreen: untilForeground,
         library: () => firstValue(repos().library.watch()),
         // Behind whatever kuhy opens meanwhile.
         open: (entry, {newest = false}) => runAsAhead(

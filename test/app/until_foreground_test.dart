@@ -7,18 +7,21 @@ void main() {
     final states = tester.binding.handleAppLifecycleStateChanged;
     var back = 0;
     states(AppLifecycleState.resumed);
-    await untilForeground().then((_) => back++);
-    expect(back, 1);
+    expect(await untilForeground(), isFalse);
+    expect(back, 0);
     states(AppLifecycleState.inactive);
     states(AppLifecycleState.hidden);
-    final wait = untilForeground().then((_) => back++);
+    final wait = untilForeground().then((waited) {
+      expect(waited, isTrue);
+      back++;
+    });
     states(AppLifecycleState.paused);
     await tester.pump();
-    expect(back, 1);
+    expect(back, 0);
     states(AppLifecycleState.hidden);
     states(AppLifecycleState.inactive);
     states(AppLifecycleState.resumed);
     await wait;
-    expect(back, 2);
+    expect(back, 1);
   });
 }

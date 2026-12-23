@@ -26,6 +26,8 @@ class _Source extends ScriptedSource {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('a request opens the library through the app services', () async {
     final platform = memoryPlatform(
       http: FakeKartkaHttp(
