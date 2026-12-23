@@ -7,6 +7,7 @@ import contextlib
 import io
 import json
 import os
+import signal
 import tempfile
 import unittest
 from pathlib import Path
@@ -22,6 +23,9 @@ echo "$*" >> calls
 [[ ! -f report ]] || cp report "${1#--file-reporter=json:}"
 exit "$(cat bundle.rc)"
 """
+
+
+DONE = '{"type": "done", "success": true}\n'
 
 
 def _done(number: int, name: str, result: str = "success", *, hidden: bool = False) -> str:
@@ -56,7 +60,7 @@ class BundleTest(unittest.TestCase):
 
     @staticmethod
     def _all_pass() -> str:
-        return "".join(_done(i, f"test/{n}_test.dart works") for i, n in enumerate("abc"))
+        return "".join(_done(i, f"test/{n}_test.dart works") for i, n in enumerate("abc")) + DONE
 
     def test_a_green_bundle_is_the_whole_run(self) -> None:
         self.assertEqual(self._run(self._all_pass(), 0), (0, []))
@@ -79,6 +83,27 @@ class BundleTest(unittest.TestCase):
         everything = ["test/a_test.dart test/b_test.dart test/c_test.dart"]
         self.assertEqual(self._run(self._all_pass(), 1), (0, everything))
 
+    def test_a_killed_bundle_vouches_for_all_but_its_latest_file(self) -> None:
+        files = [Path(f"test/{n}_test.dart") for n in "abc"]
+        two = _done(1, "test/a_test.dart x") + _done(2, "test/b_test.dart first of two")
+        self.assertEqual(test_bundle.passed_files(two, files), {files[0]})
+        self.assertEqual(test_bundle.passed_files(two + DONE, files), set(files[:2]))
+        Path("report").write_text(two, encoding="utf-8")
+        Path("flutter").write_text(FAKE.replace('exit "$(cat bundle.rc)"', "kill $PPID; sleep 5"))
+        kept: list[Path] = []
+        old = signal.signal(signal.SIGTERM, test_bundle.stop)
+        self.addCleanup(signal.signal, signal.SIGTERM, old)
+        with self.assertRaises(SystemExit) as end:
+            test_bundle.run_bundle("s", ["./flutter"], files, kept.extend)
+        self.assertEqual((end.exception.code, kept), (143, files[:1]))
+        # The cache is fine when tests ran on it, else dropped.
+        test_bundle.CACHE.mkdir(parents=True)
+        for report, left in ((two, True), ("", False)):
+            Path("report").write_text(report, encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                test_bundle.run_bundle("s", ["./flutter"], files, kept.extend)
+            self.assertEqual(test_bundle.CACHE.exists(), left)
+
     def test_an_older_report_is_not_read(self) -> None:
         old = Path("build/test_bundles/s.json")
         old.parent.mkdir(parents=True)
@@ -87,11 +112,16 @@ class BundleTest(unittest.TestCase):
         everything = ["test/a_test.dart test/b_test.dart test/c_test.dart"]
         self.assertEqual(self._run(None, 1), (0, everything))
 
-    def test_annotated_and_configured_files_are_never_bundled(self) -> None:
+    def test_annotated_files_run_alone_and_configured_ones_in_their_config(self) -> None:
         Path("test/c_test.dart").write_text("@TestOn('vm')\nlibrary;\n", encoding="utf-8")
         Path("test/cfg/d_test.dart").touch()
-        code, alone = self._run(self._all_pass(), 0)
-        self.assertEqual((code, alone), (0, ["test/c_test.dart test/cfg/d_test.dart"]))
+        report = self._all_pass() + _done(8, "test/cfg/d_test.dart works") + DONE
+        self.assertEqual(self._run(report, 0), (0, ["test/c_test.dart"]))
+        source = Path("build/test_bundles/s_test.dart").read_text(encoding="utf-8")
+        self.assertIn("import '../../test/cfg/flutter_test_config.dart' as c0;", source)
+        wrapped = source.split("await c0.testExecutable(() {")[1]
+        self.assertIn("group('test/cfg/d_test.dart', t2.main);", wrapped)
+        self.assertNotIn("test/a_test.dart", wrapped)
 
     def test_no_test_left_to_run_is_fine_only_after_a_green_bundle(self) -> None:
         Path("test/c_test.dart").write_text("@TestOn('browser')\nlibrary;\n", encoding="utf-8")

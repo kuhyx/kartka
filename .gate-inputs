@@ -1,0 +1,7 @@
+# Files each manual-stage hook reads (~/src/utils/scripts/gate_stamp_inputs.sh,
+# "input-keyed skip"). A hook whose inputs already passed is not run again. The
+# test shards are not listed: test_receipts.py decides that for each test file.
+gate-static: lib test desktop scripts analysis_options.yaml pubspec.yaml .fvmrc
+gate-scripts: scripts run.sh tools/agent ~/.claude/scripts/lib
+gate-desktop: desktop lib/platform .fvmrc scripts/gate_desktop.sh
+gate-android-unit: android scripts/gate_android_unit.sh

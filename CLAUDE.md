@@ -43,8 +43,12 @@ test directory at a time for that reason. Wrapper package:
 `cd desktop && fvm dart test` / `fvm dart analyze --fatal-infos`.
 
 Gate (each call < 60 s): commit, then `scripts/check_gate_stamp.sh step <id>`
-for each id of `... full --list`; the last one stamps HEAD. Test shards:
-`scripts/test_shards.txt` (18 shards, every test file in one;
+for each id of `... full --list`; the last one stamps HEAD. `steps -j 1` in the
+background runs them all (side by side they share one CPU budget and each
+compiles cold: killed at 60 s). Skipped as already passed: a step whose `.gate-inputs`
+files are unchanged, a test file whose own code is (`test_receipts.py`;
+`KARTKA_TEST_ALL=1` runs all, CI always does). Test shards:
+`scripts/test_shards.txt` (19 shards, every test file in one;
 `check_test_shards.sh`). Every gate call runs at <= 4G / 20 % CPU (capped.sh's
 ceiling) and < 45 s: `test_bundle.py` compiles a shard as one file (not in CI);
 shards use `flutter test -j 2` (peak ~1.9 GiB; the default
