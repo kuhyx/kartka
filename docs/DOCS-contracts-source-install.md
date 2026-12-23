@@ -42,6 +42,17 @@ The split keeps each file small.
 - Each start checks the sole homes.
 - It installs each lost one again.
 
+## It keeps eight spares (2026-12-23)
+
+- A site can block your device, as `MangaFire` does at home.
+- Then the app reads the same `manga` on a spare.
+- So the spare has to be there before the block.
+- `standInsOf` picks the eight with the most `manga`.
+- A spare holds at least 60 of 100 test books.
+- It never picks one with a mark, or one in `rejectedIds`.
+- The app leaves your `library` where it is.
+- A new `installPlan` starts one more run on each device.
+
 ## It tests each new source
 
 - A new source has to list in 60 seconds.

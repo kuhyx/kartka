@@ -15,12 +15,11 @@ import 'package:kartka/source_health/install/uninstall_marks.dart';
 import 'package:kartka/source_health/model/source_health_meta.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 
-/// Installs every `keep` source, and every source a library entry uses,
-/// that is not installed yet ([installTargets]), without asking, once per
+/// Installs the missing [installTargets] (every `keep` source, every one a
+/// library entry uses, and the [standInsOf] them) without asking, once per
 /// published evaluation, when the library starts using a source, and at a
-/// start that finds a sole home gone ([missesSoleHome]), then tests each one
-/// it installed. A library source without `pkg` / `plugin` cannot be
-/// installed: "Migrate to better sources" lists it.
+/// start that finds a sole home gone ([missesSoleHome]), then tests each. One
+/// without `pkg` / `plugin` is left to "Migrate to better sources".
 ///
 /// Uninstalls only extensions whose sources were all rejected for good and
 /// are unused ([pruneRejected]). `pkg` installs on the Suwayomi side (one
@@ -80,9 +79,10 @@ class KeepReconciler extends ChangeNotifier {
   String? flagOf(String id) => state.failures[id]?.flag;
 
   /// Whether publish [id] with library sources [library] needs a run: a
-  /// new publish, or a library source the last run did not see.
+  /// new publish or [installPlan], or a library source not seen last time.
   bool needsRun(String id, [Set<String> library = const {}]) =>
       id != state.publishId ||
+      state.plan != installPlan ||
       !state.librarySources.toSet().containsAll(library);
 
   /// Reads the stored state.
@@ -162,7 +162,8 @@ class KeepReconciler extends ChangeNotifier {
   }) async {
     final seen = !needsRun(publishId, library);
     if (seen && soleHomeOf(library).isEmpty) return;
-    final keep = installTargets(records, library);
+    final gone = rejected ?? _meta?.rejectedIds ?? const {};
+    final keep = installTargets(records, library, rejected: gone);
     final suwayomi = _suwayomi();
     final plugins = _plugins();
     final (packages, pluginIds) = await installedOn(suwayomi, plugins);
@@ -218,17 +219,16 @@ class KeepReconciler extends ChangeNotifier {
       }
     });
     final queued = {for (final g in jobs) ...g.map((r) => r.id)};
-    for (final r in keep) {
-      final was = state.failures[r.id];
-      if (was?.stage == AutoInstallStage.test && !queued.contains(r.id)) {
-        await test(r.id);
-      }
+    for (final MapEntry(key: id, value: was) in state.failures.entries) {
+      if (was.stage != AutoInstallStage.test || queued.contains(id)) continue;
+      if (keep.any((r) => r.id == id)) await test(id);
     }
     final complete =
         (suwayomi == null || packages != null) &&
         (plugins == null || pluginIds != null);
     state = AutoInstallState(
       publishId: complete ? publishId : state.publishId,
+      plan: complete ? installPlan : state.plan,
       installed: installed,
       failures: failures,
       librarySources: complete
@@ -237,7 +237,6 @@ class KeepReconciler extends ChangeNotifier {
     );
     await state.save(kv);
     notifyListeners();
-    final gone = rejected ?? _meta?.rejectedIds ?? const {};
     await pruneRejected(suwayomi, rejected: gone, library: library);
   }
 

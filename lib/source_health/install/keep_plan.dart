@@ -8,6 +8,7 @@ import 'package:kartka/source_health/install/install_ports.dart';
 import 'package:kartka/source_health/model/source_health_meta.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 import 'package:kartka/source_health/ranking.dart';
+import 'package:kartka/source_health/thresholds.dart';
 
 /// The publish a snapshot belongs to: the run id, else (runs before the
 /// meta node) the newest probe time; null when there is neither. Records
@@ -44,16 +45,56 @@ bool missesSoleHome(
   );
 }
 
-/// What the auto-install keeps installed: every `keep` record, and every
-/// record of a source the library uses (any verdict: its entries need it),
-/// each once.
+/// Which rules [installTargets] follows: raised when they pick more, so a
+/// publish that ran under the older ones runs once more.
+const int installPlan = 2;
+
+/// Stand-ins kept installed beside the `keep` and library sources.
+const int maxStandInInstalls = 8;
+
+/// The ids of the sources to have at hand for when a library source blocks
+/// this device: of the [records] neither kept nor in the [library], the
+/// [maxStandInInstalls] that hold the most titles. By titles and not by
+/// rank, which lowers a source for holding what a better one has: that one
+/// may be the blocked one. Never one [rejected] for good (those are
+/// uninstalled), out of reach or in need of a browser.
+Set<String> standInsOf(
+  List<SourceHealthRecord> records,
+  Set<String> library, {
+  Set<String> rejected = const {},
+}) {
+  double held(SourceHealthRecord r) => r.coverage?.ratio ?? 0;
+  final able = [
+    for (final r in records)
+      if (r.pkg != null &&
+          held(r) >= HealthThresholds.minCoverageRatio &&
+          r.verdict != HealthVerdict.keep &&
+          !library.contains(r.id) &&
+          !rejected.contains(r.id) &&
+          !r.unreachable &&
+          !r.needsBrowserEngine)
+        r,
+  ]..sort((a, b) => held(b).compareTo(held(a)));
+  return {for (final r in able.take(maxStandInInstalls)) r.id};
+}
+
+/// What the auto-install keeps installed: every `keep` record, every record
+/// of a source the library uses (any verdict: its entries need it) and the
+/// [standInsOf] them (none [rejected]), each once.
 List<SourceHealthRecord> installTargets(
   List<SourceHealthRecord> records,
-  Set<String> library,
-) => [
-  for (final r in records)
-    if (r.verdict == HealthVerdict.keep || library.contains(r.id)) r,
-];
+  Set<String> library, {
+  Set<String> rejected = const {},
+}) {
+  final wanted = {
+    ...library,
+    ...standInsOf(records, library, rejected: rejected),
+  };
+  return [
+    for (final r in records)
+      if (r.verdict == HealthVerdict.keep || wanted.contains(r.id)) r,
+  ];
+}
 
 /// The installs [keep] needs, one group of records per install: records
 /// with `pkg` whose package is not in [packages] (grouped by package: one

@@ -39,6 +39,10 @@ List<String> sameChapter(
       double.tryParse(_numberInUrl.firstMatch(url)?.group(1) ?? '') ??
       number;
   if (wanted == null) return const [];
+  // [url] may be in a form the source no longer lists.
+  if (own.length == 1 && list.length == 1 && wanted <= 1) {
+    if ((list.first.number ?? 0) <= 1) return [list.first.url];
+  }
   final same = [
     for (final c in list)
       if (c.number == wanted) c.url,
@@ -73,7 +77,7 @@ class StandInFinder {
   /// Asks the next target [hedge] after the one before it, if that one is
   /// still busy.
   new({
-    this.hedge = const Duration(seconds: 3),
+    this.hedge = const Duration(seconds: 2),
     this.timeout = const Duration(seconds: 15),
   });
 

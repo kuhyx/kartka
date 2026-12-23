@@ -10,14 +10,16 @@ import 'package:kartka/migration/dedupe/dupe_facts.dart';
 import 'package:kartka/migration/first_value.dart';
 import 'package:kartka/migration/stand_in/stand_in_reader.dart';
 import 'package:kartka/source_health/feed/source_health_feed.dart';
+import 'package:kartka/source_health/install/keep_plan.dart';
 import 'package:kartka/source_health/install/keep_reconciler.dart';
 
 /// MangaDex's source id: asked first, as it needs no extension, so nothing
 /// a site's protection can stop.
 const _mangadex = 'mangadex';
 
-/// Sources one search for a stand-in goes through at most.
-const maxStandInTargets = 6;
+/// Sources one search for a stand-in goes through at most: MangaDex, the best
+/// source and the stand-ins the auto-install keeps ([maxStandInInstalls]).
+const int maxStandInTargets = maxStandInInstalls + 2;
 
 /// Someone waits on a page: a lookup that is not in by then is left out.
 const _wait = Duration(seconds: 3);

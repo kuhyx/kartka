@@ -349,6 +349,9 @@ void main() {
     expect(sameChapter('/r/chapter-0', const [], [...list, extra]), ['/x/b']);
     expect(sameChapter('/r/chapter-1', const [], [extra]), ['/x/b']);
     expect(sameChapter('/r/chapter-2', const [], [extra]), isEmpty);
+    // Its url here may be of an older form than the stored list's.
+    expect(sameChapter('/r/chapter-0', [shot], [list.last]), ['/x/1']);
+    expect(sameChapter('/r/chapter-0', [shot], [list.first]), isEmpty);
     expect(
       sameChapter('/r/chapter-1', const [], [list.first, extra]),
       isEmpty,

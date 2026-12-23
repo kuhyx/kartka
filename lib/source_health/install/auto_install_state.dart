@@ -65,6 +65,7 @@ class AutoInstallState {
   /// Creates a state; all empty means "never ran".
   const new({
     this.publishId,
+    this.plan = 1,
     this.installed = const [],
     this.failures = const {},
     this.librarySources = const [],
@@ -76,6 +77,7 @@ class AutoInstallState {
     final failures = asMap(m['failures']) ?? const {};
     return AutoInstallState(
       publishId: readString(m, 'publishId'),
+      plan: readInt(m, 'plan') ?? 1,
       installed: readStrings(m, 'installed'),
       librarySources: readStrings(m, 'librarySources'),
       failures: {
@@ -104,6 +106,9 @@ class AutoInstallState {
 
   /// The publish (run id) fully reconciled; null before the first one.
   final String? publishId;
+
+  /// The `installPlan` that run followed (1 in state stored before it).
+  final int plan;
 
   /// Source ids the last run installed (failed tests included).
   final List<String> installed;
@@ -152,6 +157,7 @@ class AutoInstallState {
   /// The stored JSON.
   Map<String, Object?> toJson() => {
     'publishId': publishId,
+    'plan': plan,
     'installed': installed,
     'failures': {for (final e in failures.entries) e.key: e.value.toJson()},
     'librarySources': librarySources,

@@ -5,7 +5,7 @@ import 'package:kartka/core/diagnostics/diagnostics_log.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 import 'package:kartka/source_health/install/install_ports.dart';
 import 'package:kartka/source_health/install/keep_reconciler.dart';
-import 'package:kartka/source_health/model/quality_metrics.dart';
+import 'package:kartka/source_health/model/metrics.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 
 /// A `keep` record installable through Suwayomi [pkg] or plugin [plugin].
@@ -15,11 +15,13 @@ SourceHealthRecord keepRecord(
   String? plugin,
   int rank = 1,
   HealthVerdict verdict = HealthVerdict.keep,
+  double? held,
 }) => SourceHealthRecord(
   id: id,
   name: id,
   verdict: verdict,
   rank: rank,
+  coverage: held == null ? null : CoverageMetric(ratio: held),
   pkg: pkg,
   plugin: plugin == null
       ? null
