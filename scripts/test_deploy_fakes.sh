@@ -78,7 +78,8 @@ EOF
 fake stub_build_web.sh <<'EOF'
 #!/bin/bash
 set -euo pipefail
-[[ "${1:-}" == pub ]] && exit 0  # deploy.sh: `pub`, then `compile`
+echo "$1" >> "$FAKE/web_steps"
+[[ "$1" == finish ]] || exit 0  # the step that puts the page in build/web
 root="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$root/build/web"
 printf '<head>\n<meta name="kartka-build" content="%s">\n' "$KARTKA_BUILD" \

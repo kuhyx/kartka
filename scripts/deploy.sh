@@ -43,6 +43,7 @@ readonly FOCUS_CONFIG="${FOCUS_MODE_CONFIG:-${HOME}/src/phone-focus-mode/config.
 readonly CAPPED="${KARTKA_CAPPED-${HOME}/.claude/scripts/capped.sh}"
 readonly WAIT_SECS="${KARTKA_WAIT_SECS:-120}"
 readonly APK="${SRC}/build/app/outputs/flutter-apk/app-release.apk"
+readonly WEB_STEPS=(shell kernel world types js finish)
 readonly ANDROID_STEPS=(kernel aot java res r8 apk extapi)
 
 log() { printf '==> %s\n' "$1"; }
@@ -97,8 +98,11 @@ target() {
 build() {
     log "building the web bundle (${SHA})"
     capped "${SRC}/scripts/build_web.sh" pub
-    capped env KARTKA_BUILD="${SHA}" "${SRC}/scripts/build_web.sh" compile
     local step
+    for step in "${WEB_STEPS[@]}"; do
+        log "building the web bundle: ${step}"
+        capped env KARTKA_BUILD="${SHA}" "${SRC}/scripts/build_web.sh" "${step}"
+    done
     for step in "${ANDROID_STEPS[@]}"; do
         log "building the APK: ${step}"
         capped "${SRC}/scripts/build_android.sh" release "${step}"

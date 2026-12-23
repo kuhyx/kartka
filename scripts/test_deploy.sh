@@ -110,6 +110,8 @@ setup 11
 rm "$FAKE/phone/present"
 expect "build-only with no phone" 0 --build-only && check "build-only built" test -e "$FAKE/built" &&
     check "build-only installed nothing" not_installed && check "build-only no desktop" port_free
+web_steps() { [[ "$(tr '\n' ' ' < "$FAKE/web_steps")" == "pub $("${HERE}/build_web.sh" steps) " ]]; }
+check "build-only ran each web step of build_web.sh, in order" web_steps
 
 setup 2
 printf 'org.signal' > "$FAKE/phone/focus"
