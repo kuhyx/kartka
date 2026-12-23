@@ -1,14 +1,14 @@
 #!/bin/bash
 
 # ============================================================================
-# Run the whole flutter suite in under 60 s wall: the shards of
-# scripts/test_shards.txt, three at a time, each its own `flutter test`.
+# Run the whole flutter suite in under 60 s wall: one `flutter test`, 45 s warm
+# and 53 s in a cold tree (measured 2026-12-23).
 #
-# Why not one `flutter test`: its tool process compiles and drives every test
-# file from a single core, so the full suite takes 117 s at the board's width
-# of 4 and still 66-70 s at -j 12 (measured 2026-12-09; the tool, not the
-# testers, is the bottleneck). Separate tool processes scale: the board's
-# build lock has 3 slots, so 3 shards run side by side, each a short hold.
+# The board's build wrapper makes it that fast. `# buildlock: one-compile` in
+# dart_test.yaml asks it to compile all test files at once and to run them as
+# four flutter runs side by side. Without the wrapper the call works the same,
+# at flutter's own speed (~2 min). The shards of scripts/test_shards.txt take
+# 121 s three at a time, as each compiles on its own; name them to run some.
 #
 # Inside capped.sh (60 s wall, 2-4 GiB, 10-20 % CPU) the whole suite cannot fit
 # one call (about 460 CPU-s in all), so with no shard id it is resumable: each
@@ -17,8 +17,9 @@
 # shard prints "suite complete". Name shards (`... s1 s2`) to run just those,
 # TEST_ALL_FORCE=1 to run all of them in one call.
 #
-# Usage: scripts/test_all.sh [shard-id...]   (default: every shard)
-# Output: one line per shard (time, result); a failing shard's log follows.
+# Usage: scripts/test_all.sh [shard-id...]   (default: the whole suite)
+# Output: flutter's own; with shards one line each (time, result), and a failing
+# shard's log follows.
 # ============================================================================
 
 set -euo pipefail
@@ -109,6 +110,9 @@ main() {
     cd "${ROOT}"
     "${ROOT}/scripts/check_test_shards.sh" >/dev/null
     local -a ids=("$@")
+    if [[ ${#ids[@]} -eq 0 ]] && ((MEM_GIB == 0 || MEM_GIB >= 12)); then
+        exec fvm flutter test --reporter=compact
+    fi
     local resumable=0
     if [[ ${#ids[@]} -eq 0 && ${MEM_GIB} -gt 0 && ${MEM_GIB} -lt 12 && -z "${TEST_ALL_FORCE:-}" ]]; then
         resumable=1
