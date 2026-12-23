@@ -101,6 +101,24 @@ class AutoInstallState {
     }
   }
 
+  /// The state after a run of [plan] for [library]. A null [publishId] is a
+  /// run that could not read one side: this publish stays unfinished.
+  AutoInstallState ran(
+    String? publishId, {
+    required int plan,
+    required Set<String> library,
+    required List<String> installed,
+    required Map<String, AutoInstallFailure> failures,
+  }) => AutoInstallState(
+    publishId: publishId ?? this.publishId,
+    plan: publishId == null ? this.plan : plan,
+    installed: installed,
+    failures: failures,
+    librarySources: publishId == null
+        ? librarySources
+        : (library.toList()..sort()),
+  );
+
   /// Stores this state in [kv].
   Future<void> save(KeyValueStore kv) => kv.set(kvKey, jsonEncode(toJson()));
 

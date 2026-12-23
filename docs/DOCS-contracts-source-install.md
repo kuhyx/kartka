@@ -42,6 +42,15 @@ The split keeps each file small.
 - Each start checks the sole homes.
 - It installs each lost one again.
 
+## It finds the `pkg` of a cut source (2026-12-23)
+
+- The feed drops each source in `rejectedIds`.
+- Your `library` can still use such a source.
+- So `unlistedSources` gets its `pkg` from the store.
+- The app reads the store only when it lacks a source.
+- When it cannot read the store, the next start makes a new try.
+- A `Suwayomi` server has no such list.
+
 ## It keeps eight spares (2026-12-23)
 
 - A site can block your device, as `MangaFire` does at home.

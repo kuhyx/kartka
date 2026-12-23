@@ -12,20 +12,21 @@ import 'package:kartka/source_health/install/rejected_pruner.dart';
 import 'package:kartka/source_health/install/source_installs.dart';
 import 'package:kartka/source_health/install/source_probe.dart';
 import 'package:kartka/source_health/install/uninstall_marks.dart';
+import 'package:kartka/source_health/install/unlisted_sources.dart';
 import 'package:kartka/source_health/model/source_health_meta.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 
 /// Installs the missing [installTargets] (every `keep` source, every one a
 /// library entry uses, and the [standInsOf] them) without asking, once per
 /// published evaluation, when the library starts using a source, and at a
-/// start that finds a sole home gone ([missesSoleHome]), then tests each. One
-/// without `pkg` / `plugin` is left to "Migrate to better sources".
+/// start that finds a sole home gone ([missesSoleHome]), then tests each. The
+/// store names the package of one without a record ([unlistedSources]).
 ///
 /// Uninstalls only extensions whose sources were all rejected for good and
 /// are unused ([pruneRejected]). `pkg` installs on the Suwayomi side (one
 /// install per package), else `plugin` through the plugin manager.
-/// An unreadable side is skipped and the publish not remembered, so the
-/// next start retries. Failures are flagged ([flagOf]) and logged.
+/// An unreadable side is skipped and the publish not remembered: the next
+/// start retries. Failures are flagged ([flagOf]) and logged.
 class KeepReconciler extends ChangeNotifier {
   /// Creates the reconciler; it does nothing until [start] or [reconcile].
   new({
@@ -152,8 +153,7 @@ class KeepReconciler extends ChangeNotifier {
   /// that are missing, re-tests the ones flagged last time, and remembers
   /// [publishId] and [library] when both sides could be read, then removes
   /// [rejected] (default: the meta's) extensions ([pruneRejected]). A
-  /// publish already reconciled with these library sources is a no-op,
-  /// unless a sole home of [library] is not installed any more.
+  /// publish already reconciled is a no-op, unless a sole home is gone.
   Future<void> reconcile(
     List<SourceHealthRecord> records,
     String publishId, {
@@ -163,10 +163,11 @@ class KeepReconciler extends ChangeNotifier {
     final seen = !needsRun(publishId, library);
     if (seen && soleHomeOf(library).isEmpty) return;
     final gone = rejected ?? _meta?.rejectedIds ?? const {};
-    final keep = installTargets(records, library, rejected: gone);
-    final suwayomi = _suwayomi();
-    final plugins = _plugins();
+    final (suwayomi, plugins) = (_suwayomi(), _plugins());
     final (packages, pluginIds) = await installedOn(suwayomi, plugins);
+    final unlisted = await unlistedSources(suwayomi, records, library);
+    final all = [...records, ...?unlisted];
+    final keep = installTargets(all, library, rejected: gone);
     if (seen && !missesSoleHome(keep, library, packages)) return;
     final jobs = planKeepInstalls(
       keep,
@@ -224,16 +225,15 @@ class KeepReconciler extends ChangeNotifier {
       if (keep.any((r) => r.id == id)) await test(id);
     }
     final complete =
+        unlisted != null &&
         (suwayomi == null || packages != null) &&
         (plugins == null || pluginIds != null);
-    state = AutoInstallState(
-      publishId: complete ? publishId : state.publishId,
-      plan: complete ? installPlan : state.plan,
+    state = state.ran(
+      complete ? publishId : null,
+      plan: installPlan,
+      library: library,
       installed: installed,
       failures: failures,
-      librarySources: complete
-          ? (library.toList()..sort())
-          : state.librarySources,
     );
     await state.save(kv);
     notifyListeners();

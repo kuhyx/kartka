@@ -136,6 +136,22 @@ void main() {
     expect(await flaky.list(), hasLength(2));
   });
 
+  test('the store names the package of a source; one that is no extension '
+      'reads no store', () async {
+    final net = http();
+    final api = DeviceExtensionsApi(runtime: FakeExtensionRuntime(), http: net);
+    expect(await api.packagesOf({'mangadex', 'sy-builtin:6901'}), isEmpty);
+    expect(net.requests, isEmpty);
+    expect(
+      await api.packagesOf({
+        'mangadex',
+        'suwayomi:2327480808438768017',
+        'suwayomi:1',
+      }),
+      {'suwayomi:2327480808438768017': atsu},
+    );
+  });
+
   test('an uninstall marks the package; an install clears it', () async {
     final kv = MemoryKeyValueStore();
     final marks = UninstallMarks(kv);

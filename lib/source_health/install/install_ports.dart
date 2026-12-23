@@ -50,6 +50,14 @@ abstract interface class ExtensionSourceLister {
   Future<Map<String, Set<String>>> packageSources();
 }
 
+/// Finds which package offers a source that is not installed (the in-app
+/// store's index lists each package's sources; a Suwayomi server's does not).
+abstract interface class ExtensionSourceFinder {
+  /// Kartka source id to package name, for those of [ids] the store offers;
+  /// throws when the store is unreadable.
+  Future<Map<String, String>> packagesOf(Set<String> ids);
+}
+
 /// Removes an extension on its own (a rejected source), unlike a user
 /// uninstall, which marks it.
 abstract interface class ExtensionRemover {

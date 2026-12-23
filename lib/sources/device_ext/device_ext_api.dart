@@ -69,6 +69,7 @@ class DeviceExtensionsApi
         InstalledExtensionLister,
         SuwayomiExtensionUpdater,
         ExtensionSourceLister,
+        ExtensionSourceFinder,
         ExtensionRemover {
   /// Creates the API.
   new({required this.runtime, required this.http, this.indexUrl, this.marks});
@@ -196,6 +197,17 @@ class DeviceExtensionsApi
   Future<Map<String, Set<String>>> packageSources() async => {
     for (final e in await _installed()) e.pkg: {..._ids(e)},
   };
+
+  @override
+  Future<Map<String, String>> packagesOf(Set<String> ids) async {
+    // Only extension sources have a package: no store read for the others.
+    if (!ids.any((id) => id.startsWith(suwayomiPrefix))) return const {};
+    return {
+      for (final e in await _store())
+        for (final id in e.sourceIds.map(kartkaSourceId))
+          if (ids.contains(id)) id: e.pkg,
+    };
+  }
 
   Future<SuwayomiExtension> _changed(String pkg) async {
     _loaded = _read(runtime.invoke('installed'));
