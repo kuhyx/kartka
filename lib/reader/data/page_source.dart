@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/repositories/repositories.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/page_address.dart';
 import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/reader/data/page_list_cache.dart';
@@ -80,7 +81,8 @@ Future<ChapterPages> loadChapterPages({
       rethrow;
     }
   } else if (found != null) {
-    pages = await fetch(found, chapterUrl);
+    final (_, mangaUrl) = splitMangaKey(key);
+    pages = await fetch(found, pageAddress(found, mangaUrl, chapterUrl));
   } else {
     throw const ChapterUnavailable();
   }

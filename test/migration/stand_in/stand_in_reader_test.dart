@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/page_address.dart';
 import 'package:kartka/core/source/stale_chapter_error.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/migration/stand_in/stand_in_finder.dart';
@@ -40,6 +41,23 @@ class _Flaky extends ScriptedSource {
   Future<List<ChapterInfo>> chapters(String mangaUrl) async => ++_lists > 1
       ? throw StateError('second list')
       : await super.chapters(mangaUrl);
+}
+
+/// Its page lists need the manga beside the chapter's url.
+class _Addressed extends ScriptedSource implements PageAddressed {
+  new(super.id) {
+    offerFull(
+      'One Two Three',
+      'One Two Three',
+      '${ref.id}/m',
+      authors: ['Ann Author'],
+      chapterCount: 3,
+    );
+  }
+
+  @override
+  String pageAddress(String mangaUrl, String chapterUrl) =>
+      '$chapterUrl of $mangaUrl';
 }
 
 /// A source with [title] under `<id>/m`, chapters 1-3.
@@ -126,6 +144,13 @@ void main() {
     expect(pages.first.imageUrl, '/own/2#0');
     expect(searched, isFalse);
     expect(others.single.searched, isEmpty);
+  });
+
+  test('own source and stand-in are told which manga it is of', () async {
+    fire = _Addressed('fire');
+    others = [_Addressed('dex')];
+    await reader().pages(_key, fire, '/own/2', fetch);
+    expect(asked, ['fire /own/2 of /title/one', 'dex dex/m/2 of dex/m']);
   });
 
   test('a blocked chapter comes from another source by its number', () async {

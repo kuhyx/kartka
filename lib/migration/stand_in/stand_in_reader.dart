@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/page_address.dart';
 import 'package:kartka/core/source/stale_chapter_error.dart';
 import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
@@ -98,7 +99,7 @@ class StandInReader implements StandInPages {
     bool fresh = false,
     void Function()? onStandIn,
   }) async {
-    final ownId = splitMangaKey(key).$1;
+    final (ownId, mangaUrl) = splitMangaKey(key);
     // Why the own source gives no pages: thrown when nothing else does.
     var refusal = own == null
         ? UnknownSourceError(ownId)
@@ -106,7 +107,7 @@ class StandInReader implements StandInPages {
     var stack = StackTrace.current;
     if (own != null && refusal == null) {
       try {
-        final pages = await fetch(own, chapterUrl);
+        final pages = await fetch(own, pageAddress(own, mangaUrl, chapterUrl));
         _blocks.remove(ownId);
         return pages;
       } on Object catch (e, s) {
@@ -250,7 +251,10 @@ class StandInReader implements StandInPages {
     for (final url in urls.take(maxUploads)) {
       final pages = await _orNull(
         found.source,
-        () => fetch(found.source, url).timeout(_finder.timeout),
+        () => fetch(
+          found.source,
+          pageAddress(found.source, found.mangaUrl, url),
+        ).timeout(_finder.timeout),
       );
       if (pages != null && pages.isNotEmpty) return pages;
     }

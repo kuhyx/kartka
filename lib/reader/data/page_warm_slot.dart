@@ -7,6 +7,7 @@ import 'package:kartka/core/repositories/repositories.dart';
 import 'package:kartka/core/source/background_paced.dart';
 import 'package:kartka/core/source/chapter_warmer.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/page_address.dart';
 import 'package:kartka/core/source/shown_page_gate.dart';
 import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/reader/data/page_image_warmer.dart';
@@ -108,7 +109,8 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
     if (rows.isEmpty) return;
     final done = Completer<void>();
     try {
-      final source = await findSource(splitMangaKey(key).$1);
+      final (sourceId, mangaUrl) = splitMangaKey(key);
+      final source = await findSource(sourceId);
       if (source == null || source is! BackgroundPaced) return;
       // It would refuse every row; a tapped one asks its stand-in.
       if (standIns()?.blocked(source.ref.id) ?? false) return;
@@ -122,7 +124,8 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
         final offline = await downloads()?.offlinePages(key, url);
         if (offline != null && offline.isNotEmpty) continue;
         // A shown page cancels background work: wait for it, go on.
-        while (!await cache.prefetch(source, url)) {
+        final address = pageAddress(source, mangaUrl, url);
+        while (!await cache.prefetch(source, address)) {
           if (++cancels > maxCancels) return;
           await Future<void>.delayed(cancelPause);
         }
@@ -158,11 +161,12 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
   Future<void> _warmChapter(MangaKey key, String url, int from) async {
     final offline = await downloads()?.offlinePages(key, url);
     if (offline != null && offline.isNotEmpty) return;
-    final source = await findSource(splitMangaKey(key).$1);
+    final (sourceId, mangaUrl) = splitMangaKey(key);
+    final source = await findSource(sourceId);
     if (source == null) return;
     final pages =
         await (standIns()?.pages(key, source, url, cache.pages) ??
-            cache.pages(source, url));
+            cache.pages(source, pageAddress(source, mangaUrl, url)));
     await images.warm(pages, from: from < pages.length ? from : 0);
   }
 

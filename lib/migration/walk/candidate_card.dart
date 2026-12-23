@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:kartka/app/cached_cover.dart';
+import 'package:kartka/core/source/page_address.dart';
 import 'package:kartka/migration/candidates/migration_candidate.dart';
 import 'package:kartka/migration/walk/page_previews.dart';
 import 'package:kartka/migration/walk/walk_parts.dart';
@@ -75,7 +76,7 @@ class _CandidateCardState extends State<CandidateCard> {
                       PagePreviews(
                         key: ValueKey('previews-${c.manga.url}'),
                         source: c.source,
-                        chapterUrl: chapter,
+                        chapterUrl: pageAddress(c.source, c.manga.url, chapter),
                         loader: pages,
                       ),
                   ],

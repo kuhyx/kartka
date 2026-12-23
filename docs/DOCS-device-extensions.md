@@ -45,9 +45,14 @@ move between phone and desktop unchanged.
 | `search` | `id`, `page`, `query` | same; the source's default filters |
 | `details` | `id`, `url`, `title?` | `manga` (`getMangaUpdate`, details only) |
 | `chapters` | `id`, `url` | `[chapter]` (`getMangaUpdate`, chapters only) |
-| `pages` | `id`, `url` | `[{index, url, imageUrl?}]` |
+| `pages` | `id`, `url`, `manga?` | `[{index, url, imageUrl?}]` |
 | `image` | `id`, `index`, `url`, `imageUrl?` | bytes, fetched with `HttpSource.getImage` |
 | `cancelBackground` | none | count; cancels every call sent with `background: true` |
+
+The app sends the manga url as `manga`.
+AllManga needs the manga to find a chapter.
+The host keeps the last chapter lists.
+The extension gets the chapter from that list.
 
 Downloads run inside `runAsBackground`, so each of their calls carries
 `background: true`. A shown page that starts loading sends

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/page_address.dart';
 import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/downloads/engine/host_limiter.dart';
@@ -113,7 +114,10 @@ class DownloadEngine {
               fetch,
               onStandIn: () => standIn = true,
             ) ??
-            fetch(source, url));
+            fetch(
+              source,
+              pageAddress(source, splitMangaKey(task.mangaKey).$2, url),
+            ));
       },
     );
     if (pages.isEmpty) throw StateError('chapter $url has no pages');

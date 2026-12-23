@@ -41,6 +41,7 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
     private val background = BackgroundCalls()
     private val ahead = BackgroundCalls()
     private val updates = Flights<SMangaUpdate>(scope, reuseMs = UPDATE_REUSE_MS)
+    private val listed = ListedChapters<SChapter> { it.memo.isNotEmpty() }
 
     init {
         channel.setMethodCallHandler { call, result ->
@@ -153,7 +154,14 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
                 url = call.argument<String>("url")!!
                 name = call.argument<String>("name") ?: ""
             }
-            source(call).getPageList(chapter).map(ExtMaps::pageRef)
+            val source = source(call)
+            val manga = call.argument<String>("manga")
+            listed.open(
+                manga?.let { "${source.id}|$it" },
+                chapter.url,
+                chapter,
+                list = { update(call, manga!!) },
+            ) { source.getPageList(it) }.map(ExtMaps::pageRef)
         }
         "image" -> image(call)
         else -> NotImplemented
@@ -165,9 +173,8 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
      * details screen asks for both at once, so a second request joins the
      * call already in flight.
      */
-    private suspend fun update(call: MethodCall): SMangaUpdate {
+    private suspend fun update(call: MethodCall, url: String = call.argument<String>("url")!!): SMangaUpdate {
         val source = source(call)
-        val url = call.argument<String>("url")!!
         val ctx = currentCoroutineContext()
         val rank = when {
             ctx[BackgroundMark.Key] != null -> 2
@@ -186,7 +193,7 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
                 emptyList(),
                 fetchDetails = true,
                 fetchChapters = true,
-            )
+            ).also { listed.keep("${source.id}|$url", it.chapters.associateBy(SChapter::url)) }
         }
     }
 

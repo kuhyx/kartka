@@ -2,6 +2,7 @@ import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/background_paced.dart';
 import 'package:kartka/core/source/manga_gone_error.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/page_address.dart';
 import 'package:kartka/core/source/stale_chapter_error.dart';
 import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/sources/device_ext/device_ext_api.dart';
@@ -15,7 +16,7 @@ import 'package:kartka/sources/suwayomi/suwayomi_mappers.dart';
 /// between the server and the phone untouched. Covers and pages are
 /// [kartkaExtScheme] URLs: the bytes come through the extension's own
 /// client, headers and interceptors included.
-class DeviceExtSource implements MangaSource, BackgroundPaced {
+class DeviceExtSource implements MangaSource, BackgroundPaced, PageAddressed {
   /// Creates the source.
   new({required this.info, required this.runtime});
 
@@ -137,12 +138,25 @@ class DeviceExtSource implements MangaSource, BackgroundPaced {
     ];
   }
 
+  /// Between the two urls of an address; in no url.
+  static const _of = '\u0000';
+
+  @override
+  String pageAddress(String mangaUrl, String chapterUrl) =>
+      '$chapterUrl$_of${_url(mangaUrl)}';
+
+  /// The host hands the extension the chapter as it listed it for the manga
+  /// in the address, with what the url leaves out (`SChapter.memo`).
   @override
   Future<List<PageRef>> pages(String chapterUrl) async {
+    final [url, ...manga] = chapterUrl.split(_of);
     final List<Object?> list;
     try {
       list =
-          (await runtime.invoke('pages', _args({'url': chapterUrl})))!
+          (await runtime.invoke(
+                'pages',
+                _args({'url': url, 'manga': ?manga.firstOrNull}),
+              ))!
               as List<Object?>;
     } on ExtensionRuntimeException catch (e) {
       // The keiyoushi idiom for a chapter URL an older version stored

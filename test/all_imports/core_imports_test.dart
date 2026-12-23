@@ -36,6 +36,7 @@ import 'package:kartka/core/source/chapter_warmer.dart';
 import 'package:kartka/core/source/content_type.dart';
 import 'package:kartka/core/source/manga_gone_error.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/page_address.dart';
 import 'package:kartka/core/source/shown_page_gate.dart';
 import 'package:kartka/core/source/source_provider.dart';
 import 'package:kartka/core/source/stale_chapter_error.dart';
