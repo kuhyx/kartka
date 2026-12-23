@@ -23,22 +23,33 @@ Map<String, Object?>? _map(Object? v) => v is Map<String, Object?> ? v : null;
 /// One series search hit (`SeriesModelSearchV1`).
 class MuSeries {
   /// Creates a hit.
-  const new({required this.id, required this.title, this.coverUrl, this.type});
+  const new({
+    required this.id,
+    required this.title,
+    this.matched,
+    this.coverUrl,
+    this.imageUrl,
+    this.type,
+  });
 
-  /// Parses `results[].record`; throws [FormatException] without id/title.
-  factory fromJson(Map<String, Object?> json) {
+  /// Parses `results[].record`, with the hit's `hit_title` as [matched];
+  /// throws [FormatException] without id/title.
+  factory fromJson(Map<String, Object?> json, {Object? matched}) {
     final id = _int(json['series_id']);
     final title = json['title'];
     if (id == null || title is! String) {
       throw const FormatException('series without id or title');
     }
     final url = _map(_map(json['image'])?['url']);
-    final cover = url?['thumb'] ?? url?['original'];
+    final full = url?['original'];
+    final cover = url?['thumb'] ?? full;
     final type = json['type'];
     return MuSeries(
       id: id,
       title: title,
+      matched: matched is String ? matched : null,
       coverUrl: cover is String ? cover : null,
+      imageUrl: full is String ? full : null,
       type: type is String ? type : null,
     );
   }
@@ -49,8 +60,14 @@ class MuSeries {
   /// Main title.
   final String title;
 
+  /// The name of the series that the search matched, often not [title].
+  final String? matched;
+
   /// Thumbnail, else the original image.
   final String? coverUrl;
+
+  /// The original image.
+  final String? imageUrl;
 
   /// `Manga`, `Manhwa`, `Novel`, ...
   final String? type;

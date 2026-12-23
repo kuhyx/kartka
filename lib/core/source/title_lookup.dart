@@ -8,7 +8,8 @@ typedef TitleInfo = ({
   String? coverUrl,
 });
 
-/// Finds a series by one of its names in a metadata service (MangaDex),
+/// Finds a series by one of its names in a metadata service (MangaDex, the
+/// first in the registry as it knows the most names; then MangaUpdates),
 /// for a library entry known by its title alone: its source is gone, so
 /// its other names (an English title for a romaji one) come from here.
 abstract interface class TitleLookup {

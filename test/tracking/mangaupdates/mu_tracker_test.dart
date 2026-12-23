@@ -87,6 +87,23 @@ void main() {
     expect(hits.first.coverUrl, startsWith('https://'));
   });
 
+  test('lookup: every hit with the name that matched and the full cover, '
+      'without a login (bcf6a474)', () async {
+    handler = (_) => FakeKartkaHttp.text(
+      '''
+{"results": [{"hit_title": "To a New You", "record": {
+  "series_id": 7, "title": "Atarashii Kimi e", "type": "Manga",
+  "image": {"url": {"original": "https://c/i7.jpg", "thumb": "https://c/t/i7.jpg"}}
+}}, {"record": {"series_id": 8, "title": "New You", "image": {"url": {}}}}]}''',
+    );
+    final [hit, bare] = await tracker.lookup('To a New You');
+    expect(hit.title, 'Atarashii Kimi e');
+    expect(hit.altTitles, ['To a New You']);
+    expect(hit.coverUrl, 'https://c/i7.jpg');
+    expect(bare.altTitles, isEmpty);
+    expect(bare.coverUrl, isNull);
+  });
+
   group('fetch', () {
     setUp(() => store.write(testSession));
 

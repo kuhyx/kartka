@@ -52,10 +52,15 @@ class _Lookup implements TitleLookup {
   List<TitleInfo> series = [];
   final asked = <String>[];
 
+  /// Longest title, in words, that finds anything.
+  int longest = 99;
+  Object? error;
+
   @override
   Future<List<TitleInfo>> lookup(String title) async {
     asked.add(title);
-    return series;
+    if (error case final e?) throw e;
+    return title.split(' ').length > longest ? const [] : series;
   }
 }
 
@@ -77,6 +82,7 @@ void main() {
   final parked = <String>{};
   late KeyValueStore kv;
   late _Lookup names;
+  late _Lookup others;
   var now = DateTime.utc(2026);
   setUp(() {
     loaded.clear();
@@ -84,6 +90,7 @@ void main() {
     parked.clear();
     kv = MemoryKeyValueStore();
     names = _Lookup();
+    others = _Lookup();
   });
 
   CoverFinder finder(
@@ -126,7 +133,7 @@ void main() {
       ],
       source: (id) async => sources[id] ?? (throw StateError('no $id')),
       hasExtensions: phone,
-      lookup: () => names,
+      lookups: () => [names, others],
       now: () => now,
     );
   }
@@ -188,6 +195,40 @@ void main() {
       throwsA(isA<StateError>().having((e) => e.message, 'm', 'dead $_site')),
     );
     expect(loaded, isNot(contains('no')));
+  });
+
+  test('a long name that finds nothing is looked up by its first words, and '
+      'still has to be the whole name (bcf6a474)', () async {
+    const title =
+        'Otaku tomodachi ga aru hi totsuzen otaku ni yasashii gyaru '
+        'otokonoko ni natte kita';
+    names
+      ..longest = 5
+      ..series = [
+        _series('Otaku Tomodachi ga Aru Neko', 'other'),
+        _series('My Otaku Friend', 'yes', [
+          'Otaku Tomodachi ga Aru Hi Totsuzen Otaku ni Yasashii Gyaru Otoko '
+              'no Ko ni Nattekita',
+        ]),
+      ];
+    await finder({}, title: title).get(_server);
+    expect(names.asked, [title, 'Otaku tomodachi ga aru hi']);
+    expect(loaded, ['yes']);
+  });
+
+  test('the second catalogue is asked for what the first one does not have, or '
+      'when the first one fails (bcf6a474)', () async {
+    names.series = [_series('My Manga', 'first')];
+    others.series = [
+      _series('Boku no Manga', 'second', ['My Manga']),
+    ];
+    await finder({}).get(_server);
+    expect(others.asked, isEmpty);
+    names.series = [];
+    await finder({}).get(_server);
+    names.error = StateError('MangaDex is down');
+    await finder({}).get(_server);
+    expect(loaded, ['first', 'second', 'second']);
   });
 
   test("the name in the manga's address counts, a site's own words in a "

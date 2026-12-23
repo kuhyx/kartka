@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/widgets.dart';
+import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/tracking/common/credentials_login.dart';
 import 'package:kartka/tracking/common/tracker.dart';
 import 'package:kartka/tracking/mangaupdates/mu_api.dart';
@@ -17,7 +18,7 @@ typedef MuCredentialsPrompt = Future<MuCredentials?> Function();
 
 /// MangaUpdates tracker. Remote ids are API v1 series ids as decimal
 /// strings, the same value a Mihon/SY `.tachibk` stores as `mediaId`.
-class MangaUpdatesTracker implements Tracker, CredentialsLogin {
+class MangaUpdatesTracker implements Tracker, CredentialsLogin, TitleLookup {
   /// Creates the tracker. `prompt` makes [login] work without a
   /// `BuildContext`; UIs with one call [showLogin] instead.
   new({required this._api, required this._store, this._prompt});
@@ -74,6 +75,20 @@ class MangaUpdatesTracker implements Tracker, CredentialsLogin {
         remoteId: '${s.id}',
         title: s.title,
         coverUrl: s.coverUrl,
+      ),
+  ];
+
+  /// Needs no login. Only the name that matched is known besides the main
+  /// one: the others and the authors take one more request for each series.
+  @override
+  Future<List<TitleInfo>> lookup(String title) async => [
+    for (final s in await _api.search(title))
+      (
+        title: s.title,
+        altTitles: [?s.matched],
+        authors: const [],
+        description: null,
+        coverUrl: s.imageUrl,
       ),
   ];
 

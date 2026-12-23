@@ -71,7 +71,12 @@ class MuApi {
     return [
       for (final r in results)
         if (r is Map<String, Object?> && r['record'] is Map<String, Object?>)
-          _parse(() => MuSeries.fromJson(r['record']! as Map<String, Object?>)),
+          _parse(
+            () => MuSeries.fromJson(
+              r['record']! as Map<String, Object?>,
+              matched: r['hit_title'],
+            ),
+          ),
     ].where((s) => !muHiddenTypes.contains(s.type)).toList();
   }
 

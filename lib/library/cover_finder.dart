@@ -25,6 +25,9 @@ final _noise = RegExp(
   caseSensitive: false,
 );
 
+/// How many words of a name are looked up when the whole finds nothing.
+const _queryWords = 5;
+
 final _serverThumbnail = RegExp(r'/api/v1/manga/\d+/thumbnail(\?|$)');
 
 /// Loads a library cover, asking the entry's own source for a new url when
@@ -44,7 +47,7 @@ class CoverFinder {
     required this.entries,
     required this.source,
     required this.hasExtensions,
-    required this.lookup,
+    required this.lookups,
     this.now = DateTime.now,
     this.timeout = const Duration(seconds: 30),
   });
@@ -65,8 +68,8 @@ class CoverFinder {
   /// Whether this device runs extensions itself (the phone).
   final bool hasExtensions;
 
-  /// Knows a series by any of its names (MangaDex); null: not there.
-  final TitleLookup? Function() lookup;
+  /// Know a series by any of its names, the first one asked first.
+  final List<TitleLookup> Function() lookups;
 
   /// The clock [rest] is measured with.
   final DateTime Function() now;
@@ -98,7 +101,7 @@ class CoverFinder {
 
   /// The cover stored as [url]: from [url] itself, else the url found
   /// before, else the one the source gives now, else the one of the same
-  /// title in [lookup] or in another source of the library. Throws the
+  /// title in [lookups] or in another source of the library. Throws the
   /// first error when none loads.
   Future<Uint8List> get(String url) async {
     (Object, StackTrace)? first;
@@ -130,7 +133,7 @@ class CoverFinder {
     for (final (ask, own) in [
       (() => kv.get(key), false),
       (() => _ownCover(entry), true),
-      (() => _lookedUp(entry), false),
+      for (final l in lookups()) (() => _lookedUp(entry, l), false),
       for (final id in {for (final e in live) e.sourceId})
         if (id != entry.sourceId) (() => _searched(entry, id), false),
     ]) {
@@ -158,19 +161,24 @@ class CoverFinder {
   /// The cover of the series one of whose names is this title, for an
   /// entry whose site is dead, blocks this device or has no extension. A
   /// near match is not used, as it would show another manga's cover. The
-  /// address of the manga can have a second name, which MangaDex may know.
-  Future<String?> _lookedUp(LibraryEntry e) async {
+  /// address of the manga can have a second name, which [names] may know.
+  Future<String?> _lookedUp(LibraryEntry e, TitleLookup names) async {
     final inUrl = _urlName.firstMatch(e.mangaUrl)?.group(1);
     for (final name in {e.title, ?inUrl?.replaceAll('-', ' ')}.map(_clean)) {
-      final series = await lookup()?.lookup(name).timeout(timeout) ?? const [];
-      final cover = series
-          .where(
-            (s) => [s.title, ...s.altTitles].any((t) => _same(_clean(t), name)),
-          )
-          .map((s) => s.coverUrl)
-          .nonNulls
-          .firstOrNull;
-      if (cover != null) return cover;
+      // A long name with one word spelled another way finds nothing at all.
+      final words = name.split(' ');
+      for (final query in {name, words.take(_queryWords).join(' ')}) {
+        final series = await names.lookup(query).timeout(timeout);
+        final cover = series
+            .where(
+              (s) =>
+                  [s.title, ...s.altTitles].any((t) => _same(_clean(t), name)),
+            )
+            .map((s) => s.coverUrl)
+            .nonNulls
+            .firstOrNull;
+        if (cover != null) return cover;
+      }
     }
     return null;
   }

@@ -2,6 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/registry.dart';
+import 'package:kartka/core/source/title_lookup.dart';
+import 'package:kartka/sources/mangadex/mangadex_source.dart';
+import 'package:kartka/tracking/mangaupdates/mu_tracker.dart';
 
 import '../helpers/fake_platform.dart';
 
@@ -74,5 +77,10 @@ void main() {
       kartkaFeatureFactories,
     );
     expect(registry.features.length, kartkaFeatureFactories.length);
+    // MangaDex knows the most names of a series: it is asked first.
+    expect(registry.all<TitleLookup>().map((l) => l.runtimeType), [
+      MangaDexSource,
+      MangaUpdatesTracker,
+    ]);
   });
 }

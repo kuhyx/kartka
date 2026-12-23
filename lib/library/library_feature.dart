@@ -45,7 +45,7 @@ KartkaFeature libraryFeature(KartkaEnv env) {
     entries: () => repos.library.watch().first,
     source: (id) => _listedSource(env, id),
     hasExtensions: platform.extensions != null,
-    lookup: () => env.registry.maybe<TitleLookup>(),
+    lookups: () => env.registry.all<TitleLookup>(),
   );
   final covers = CoverCache(load: finder.get, store: platform.cache);
   final fill = CoverBackfill(
