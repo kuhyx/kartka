@@ -4,6 +4,7 @@ library;
 import 'dart:math' as math;
 
 import 'package:kartka/browse/source_health_lookup.dart';
+import 'package:kartka/source_health/install/install_ports.dart';
 import 'package:kartka/source_health/model/source_health_meta.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 import 'package:kartka/source_health/ranking.dart';
@@ -27,6 +28,21 @@ Set<String> soleHomeOf(Set<String> library) => {
   for (final id in library)
     if (id.startsWith(soleHomeMark)) id.substring(soleHomeMark.length),
 };
+
+/// Whether a sole home in [library] has a `pkg` in [records] that is not in
+/// [packages]: it was removed after the run that installed it. False when
+/// [packages] could not be read.
+bool missesSoleHome(
+  List<SourceHealthRecord> records,
+  Set<String> library,
+  Set<String>? packages,
+) {
+  if (packages == null) return false;
+  final homes = soleHomeOf(library);
+  return records.any(
+    (r) => r.pkg != null && homes.contains(r.id) && !packages.contains(r.pkg),
+  );
+}
 
 /// What the auto-install keeps installed: every `keep` record, and every
 /// record of a source the library uses (any verdict: its entries need it),
@@ -85,6 +101,23 @@ Future<Set<String>?> installedOf<L>(
     return null;
   }
 }
+
+/// The packages on the [suwayomi] side and the plugin ids on the [plugins]
+/// side, each from the side's lister ([installedOf]), never from the live
+/// source list: a slow server lists none.
+Future<(Set<String>?, Set<String>?)> installedOn(
+  Object? suwayomi,
+  Object? plugins,
+) async => (
+  await installedOf<InstalledExtensionLister>(
+    suwayomi,
+    (l) => l.installedPackages(),
+  ),
+  await installedOf<InstalledPluginLister>(
+    plugins,
+    (l) => l.installedPluginIds(),
+  ),
+);
 
 /// Runs [run] over [items] with at most [width] in flight, in order.
 Future<void> runPooled<T>(

@@ -39,6 +39,8 @@ The split keeps each file small.
 - Without it, those entries would have no source to read from.
 - The `library` stream adds each such source as `home:<id>`.
 - So a new sole home starts a new run, like a new source.
+- Each start checks the sole homes.
+- It installs each lost one again.
 
 ## It tests each new source
 

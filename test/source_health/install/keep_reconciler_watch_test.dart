@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartka/browse/source_health_lookup.dart';
+import 'package:kartka/platform/memory/memory_stores.dart';
+import 'package:kartka/source_health/install/keep_plan.dart';
 import 'package:kartka/source_health/install/keep_reconciler.dart';
+import 'package:kartka/source_health/install/uninstall_marks.dart';
 import 'package:kartka/source_health/model/source_health_meta.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 
@@ -84,6 +88,44 @@ void main() {
     await settle();
     expect(rig.suwayomi.calls, ['list'], reason: 'W44 is reconciled already');
     again.reconciler.dispose();
+  });
+
+  test('a sole home that was removed since is installed again at the next '
+      'start, though the publish and the library are the same', () async {
+    final records = [
+      keepRecord('suwayomi:1', pkg: 'pkg.a', verdict: HealthVerdict.cut),
+    ];
+    const library = {'suwayomi:1', '${soleHomeMark}suwayomi:1'};
+    final kv = MemoryKeyValueStore();
+    await UninstallMarks(kv).mark('pkg.a');
+    final suwayomi = FakeSuwayomi();
+    Future<ReconcileRig> open() async {
+      final rig = ReconcileRig(suwayomi: suwayomi, kv: kv, withLibrary: true);
+      final feed = ControlledFeed();
+      await rig.reconciler.start(feed);
+      feed.controller.add(records);
+      feed.meta.add(const SourceHealthMeta(runId: 'W44'));
+      rig.library.add(library);
+      await settle();
+      return rig;
+    }
+
+    (await open()).reconciler.dispose();
+    expect(suwayomi.calls, ['list', 'install:pkg.a']);
+    // Still there: the next start only looks.
+    (await open()).reconciler.dispose();
+    expect(suwayomi.calls, ['list', 'install:pkg.a', 'list']);
+    suwayomi
+      ..installed.clear()
+      ..calls.clear();
+    final rig = await open();
+    expect(suwayomi.calls, ['list', 'install:pkg.a']);
+    // One look per start: a removal by hand is not undone under the user.
+    suwayomi.installed.clear();
+    rig.library.add(library);
+    await settle();
+    expect(suwayomi.calls, ['list', 'install:pkg.a']);
+    rig.reconciler.dispose();
   });
 
   test('nothing to key by (no meta, no probe times) means no run', () async {
