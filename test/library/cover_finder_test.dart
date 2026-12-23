@@ -253,6 +253,19 @@ void main() {
     expect(loaded, ['yes', 'yes', 'yes']);
   });
 
+  test('a letter doubled at the end of the address is left out first '
+      '(bcf6a474)', () async {
+    others.series = [_series('Lunch Zake', 'yes')];
+    await finder(
+      {},
+      title: 'Lunch Sake',
+      path: '/title/xvoj8-lunch-zakee',
+    ).get(_server);
+    expect(others.asked, ['Lunch Sake', 'lunch zake']);
+    expect(names.asked.last, 'lunch zakee');
+    expect(loaded, ['yes']);
+  });
+
   test('else the same title in another source of the library', () async {
     final o = _Source(found: [_hit('My Manga 2', 'no'), _hit('My Manga', 'o')]);
     await finder({'o': o}).get(_server);

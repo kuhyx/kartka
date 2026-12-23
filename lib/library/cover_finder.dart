@@ -19,6 +19,10 @@ typedef ImageLoad = Future<Uint8List> Function(String url);
 /// `/manga/<id>/<name>` (AllManga).
 final _urlName = RegExp('^/(?:title/[^/-]+-|manga/[^/]+/)([^/]+)\$');
 
+/// The second of two equal letters at the end. MangaFire's addresses often
+/// have one too many there (`lunch-zakee`, 152 of 522 in the library).
+final _doubled = RegExp(r'(?<=([a-z]))\1$');
+
 /// What a site put in a title that is no part of the name.
 final _noise = RegExp(
   r'^\w+ flag icon | Project dj(?= - )| \(Doujinshi\)$',
@@ -163,8 +167,15 @@ class CoverFinder {
   /// near match is not used, as it would show another manga's cover. The
   /// address of the manga can have a second name, which [names] may know.
   Future<String?> _lookedUp(LibraryEntry e, TitleLookup names) async {
-    final inUrl = _urlName.firstMatch(e.mangaUrl)?.group(1);
-    for (final name in {e.title, ?inUrl?.replaceAll('-', ' ')}.map(_clean)) {
+    final inUrl = _urlName
+        .firstMatch(e.mangaUrl)
+        ?.group(1)
+        ?.replaceAll('-', ' ');
+    for (final name in {
+      e.title,
+      ?inUrl?.replaceFirst(_doubled, ''),
+      ?inUrl,
+    }.map(_clean)) {
       // A long name with one word spelled another way finds nothing at all.
       final words = name.split(' ');
       for (final query in {name, words.take(_queryWords).join(' ')}) {
