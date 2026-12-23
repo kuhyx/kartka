@@ -12,7 +12,7 @@ embedder, which manages ~20 fps at 4K.
 ## Commands
 
 - run: `./run.sh` (desktop; `./run.sh android` builds, `adb install -r`s and launches)
-- test: `scripts/test_all.sh` (whole suite as the 17 shards, 3 at a time: ~58 s wall, every
+- test: `scripts/test_all.sh` (whole suite as the 18 shards, 3 at a time: ~58 s wall, every
   `flutter test` hold < 25 s; one bare `fvm flutter test` is 117 s, its tool process is
   single-core bound, and holds a build slot over 60 s: don't run it).
   Inside `capped.sh` (60 s, 2-4G, 10-20 % CPU) the suite does not fit one call, so a bare
@@ -44,7 +44,7 @@ test directory at a time for that reason. Wrapper package:
 
 Gate (each call < 60 s): commit, then `scripts/check_gate_stamp.sh step <id>`
 for each id of `... full --list`; the last one stamps HEAD. Test shards:
-`scripts/test_shards.txt` (17 shards, every test file in one;
+`scripts/test_shards.txt` (18 shards, every test file in one;
 `check_test_shards.sh`). Every gate call runs at <= 4G / 20 % CPU (capped.sh's
 ceiling) and < 45 s: `test_bundle.py` compiles a shard as one file (not in CI);
 shards use `flutter test -j 2` (peak ~1.9 GiB; the default
