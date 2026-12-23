@@ -26,6 +26,10 @@ embedder, which manages ~20 fps at 4K.
 - build-android: `scripts/build_android.sh [release|profile] [step]` (arm64 APK in `build/app/outputs/flutter-apk/`)
 - deploy: `scripts/deploy.sh`
   (pulls ~/src/kartka, installs on the Pixel + desktop, health-checks; `--verify-only` checks only)
+- check every manga on the phone: `tools/phone/check_all_manga.sh` (~25 min for 700;
+  the app opens each one with the reader's own code, `lib/open_check/`, and the script
+  lists those that fail, by cause; `--failed` checks only these again, `--newest` each
+  manga's last chapter)
 
 Android builds under the 60 s cap: prefix each call with
 `CAP_MEM=4G CAP_CPU_PCT=20 ~/.claude/scripts/capped.sh`. Cold tree: run the
