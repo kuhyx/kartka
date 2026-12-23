@@ -2,6 +2,8 @@
 // file on the VM so `flutter test --coverage` reports it.
 // ignore_for_file: unused_import
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartka/sync/background_vm.dart';
+import 'package:kartka/sync/background_web.dart';
 import 'package:kartka/sync/decorators/remote_listener.dart';
 import 'package:kartka/sync/decorators/sync_repository_decorator.dart';
 import 'package:kartka/sync/decorators/synced_bindings.dart';
@@ -11,6 +13,7 @@ import 'package:kartka/sync/decorators/synced_progress.dart';
 import 'package:kartka/sync/error_sink.dart';
 import 'package:kartka/sync/firebase_transport.dart';
 import 'package:kartka/sync/google_client.dart';
+import 'package:kartka/sync/headless/remote_library.dart';
 import 'package:kartka/sync/json_equal.dart';
 import 'package:kartka/sync/merge/merge_rules.dart';
 import 'package:kartka/sync/merge/tracker_merge.dart';
@@ -27,6 +30,7 @@ import 'package:kartka/sync/sync_engine.dart';
 import 'package:kartka/sync/sync_feature.dart';
 import 'package:kartka/sync/sync_feed.dart';
 import 'package:kartka/sync/sync_namespaces.dart';
+import 'package:kartka/sync/sync_project.dart';
 import 'package:kartka/sync/sync_queue.dart';
 import 'package:kartka/sync/sync_runtime.dart';
 import 'package:kartka/sync/sync_scheduler.dart';

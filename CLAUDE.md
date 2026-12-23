@@ -30,6 +30,9 @@ embedder, which manages ~20 fps at 4K.
   the app opens each one with the reader's own code, `lib/open_check/`, and the script
   lists those that fail, by cause; `--failed` checks only these again, `--newest` each
   manga's last chapter)
+- the library without the app or the phone's screen: `fvm dart run tools/library/kartka_library.dart
+  list|remove|restore` (writes to the account's sync database; every device follows at its next
+  poll). Never tap, type in or open the app on kuhy's phone to change his data
 
 Android builds under the 60 s cap: prefix each call with
 `CAP_MEM=4G CAP_CPU_PCT=20 ~/.claude/scripts/capped.sh`. Cold tree: run the
