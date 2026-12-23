@@ -39,6 +39,7 @@ import 'package:kartka/platform/oversize_report.dart';
 import 'package:kartka/platform/page_image.dart';
 import 'package:kartka/platform/platform.dart';
 import 'package:kartka/platform/plugin_file_picker.dart';
+import 'package:kartka/platform/save_image.dart';
 import 'package:kartka/platform/size_cap.dart';
 import 'package:kartka/platform/split_key_value_store.dart';
 import 'package:kartka/platform/sync_access.dart';

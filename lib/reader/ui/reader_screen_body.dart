@@ -42,6 +42,7 @@ extension on _ReaderScreenState {
         pageNumber: index + 1,
         onRetry: s.retry,
         fitWidth: !s.mode.isPaged,
+        onHold: (bytes) => _offerSave(slot.segment, index + 1, bytes),
       );
     }
     final forward = !slot.isPreviousChapter;
@@ -65,6 +66,22 @@ extension on _ReaderScreenState {
             height: MediaQuery.sizeOf(context).height,
             child: transition,
           );
+  }
+
+  /// Offers to save the held page, named after its own chapter: a webtoon
+  /// can show the end of one chapter and the start of the next.
+  void _offerSave(int segment, int page, Uint8List bytes) {
+    final file = pageFile(
+      chapter: _session.segments[segment].name,
+      page: page,
+      bytes: bytes,
+    );
+    unawaited(
+      showPageSaveSheet(
+        context,
+        save: () => widget.system.saveImage(file.name, file.mime, bytes),
+      ),
+    );
   }
 
   /// Plans the decode of the next two pages and the one behind (not the page

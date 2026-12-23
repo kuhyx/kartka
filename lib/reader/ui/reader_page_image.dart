@@ -16,6 +16,7 @@ class ReaderPageImage extends StatelessWidget {
     required this.onRetry,
     this.fitWidth = false,
     this.initial,
+    this.onHold,
     super.key,
   });
 
@@ -35,6 +36,10 @@ class ReaderPageImage extends StatelessWidget {
   /// not after a spinner frame.
   final Uint8List? initial;
 
+  /// Called with the shown image when it is held. A page still loading or
+  /// failed has nothing to hold.
+  final ValueChanged<Uint8List>? onHold;
+
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List>(
     future: bytes,
@@ -44,7 +49,8 @@ class ReaderPageImage extends StatelessWidget {
       if (error != null) return _failed(context, redactUrlQueries('$error'));
       final data = snap.data;
       if (data == null) return _loading(context);
-      return Image(
+      final hold = onHold;
+      final image = Image(
         image: readerPageProvider(
           data,
           readerDecodeWidth(context, zoomed: ZoomScope.of(context)),
@@ -54,6 +60,14 @@ class ReaderPageImage extends StatelessWidget {
         gaplessPlayback: true,
         errorBuilder: (context, e, _) =>
             _failed(context, redactUrlQueries('$e')),
+      );
+      if (hold == null) return image;
+      return GestureDetector(
+        onLongPress: () {
+          Feedback.forLongPress(context).ignore();
+          hold(data);
+        },
+        child: image,
       );
     },
   );

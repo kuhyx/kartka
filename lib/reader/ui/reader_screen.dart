@@ -7,6 +7,7 @@ import 'package:kartka/app/shown_wait_watch.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/redact.dart';
 import 'package:kartka/reader/logic/chapter_strip.dart';
+import 'package:kartka/reader/logic/page_file.dart';
 import 'package:kartka/reader/logic/reader_keys.dart';
 import 'package:kartka/reader/logic/tap_zones.dart';
 import 'package:kartka/reader/platform/reader_system.dart';
@@ -14,6 +15,7 @@ import 'package:kartka/reader/state/reader_deps.dart';
 import 'package:kartka/reader/state/reader_session.dart';
 import 'package:kartka/reader/ui/chapter_transition.dart';
 import 'package:kartka/reader/ui/page_precache.dart';
+import 'package:kartka/reader/ui/page_save_sheet.dart';
 import 'package:kartka/reader/ui/paged_reader_view.dart';
 import 'package:kartka/reader/ui/precache_queue.dart';
 import 'package:kartka/reader/ui/reader_controls.dart';
@@ -116,26 +118,24 @@ class _ReaderScreenState extends State<ReaderScreen> {
       final opened = _shownSegment == null;
       _shownSegment = s.segment;
       if (s.note case final note?) {
-        _toast(note, const Duration(seconds: 8));
+        _say(note);
       } else if (!opened) {
-        _toast(s.chapterName);
+        // The note was about the chapter just left.
+        ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
       }
     }
     setState(() {});
     _precacheAround();
   }
 
-  /// Names the chapter the reader just moved into, or says that its pages
-  /// are of another part.
-  void _toast(
-    String text, [
-    Duration duration = const Duration(milliseconds: 1500),
-  ]) => ScaffoldMessenger.maybeOf(context)
+  /// Says that the pages are of another part than the chapter asked for.
+  /// Moving into a chapter as such says nothing.
+  void _say(String note) => ScaffoldMessenger.maybeOf(context)
     ?..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: Text(text),
-        duration: duration,
+        content: Text(note),
+        duration: const Duration(seconds: 8),
         behavior: SnackBarBehavior.floating,
       ),
     );

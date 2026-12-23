@@ -22,6 +22,8 @@ class MainActivity : FlutterActivity() {
         ExtChannel(application, flutterEngine.dartExecutor.binaryMessenger)
         // Downloads over the 10 MB file cap are re-encoded (ImageShrink.kt).
         ImageShrinkChannel(flutterEngine.dartExecutor.binaryMessenger)
+        // A held page, saved to the gallery (SaveImage.kt).
+        SaveImageChannel(flutterEngine.dartExecutor.binaryMessenger, contentResolver)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kartka/webview_cookies")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

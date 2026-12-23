@@ -132,10 +132,11 @@ void main() {
     expect(http.requests.map((r) => r.url.path), contains('/c/3/0.png'));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await settle(tester);
-    expect(find.text('Ch. 3'), findsOneWidget);
+    await tester.tapAt(const Offset(400, 300));
+    await settle(tester);
+    expect(find.text('Ch. 3'), findsOneWidget, reason: 'the menu names it');
     final screen = tester.widget<ReaderScreen>(find.byType(ReaderScreen));
     expect(screen.chapterUrl, '/c/2');
-    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('going back past page 1 reopens the previous chapter at its '

@@ -126,6 +126,15 @@ literally the same series onto the one on the best source, on its own:
 - Feedback: none on screen. A run that merged logs one device-only
   `library.dedupe` line, counts only.
 
+## The reader saves a page
+
+You hold a page and tap `save`.
+The app puts the page in `Pictures/Kartka` on the phone.
+The web app puts it in `Downloads`.
+The app keeps the full size of the page.
+The file name shows the chapter and the page.
+The reader shows no toast when you reach the next chapter.
+
 ## Reader advance (19643be5; defaults logged here)
 
 The next chapter's page 1 shows within 1 s of swiping past the last page.

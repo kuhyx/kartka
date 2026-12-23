@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/reader/logic/reader_mode.dart';
 import 'package:kartka/reader/ui/chapter_transition.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,6 +46,32 @@ class _Blocks extends FakeSource {
       throw const FakeBlock();
 }
 
+/// Has another part in place of chapter 2, and chapter 3 itself.
+class _NearChapter2 extends FakeStandIns {
+  new() : super(_threeChapters()) {
+    note = 'This is chapter 1.';
+  }
+
+  @override
+  Future<List<PageRef>> pages(
+    MangaKey key,
+    MangaSource? own,
+    String chapterUrl,
+    PageFetch fetch, {
+    bool fresh = false,
+    void Function()? onStandIn,
+    void Function(String note)? onNear,
+  }) => super.pages(
+    key,
+    own,
+    chapterUrl,
+    fetch,
+    fresh: fresh,
+    onStandIn: onStandIn,
+    onNear: chapterUrl == '/c/2' ? onNear : null,
+  );
+}
+
 void main() {
   late ReaderHarness h;
 
@@ -78,6 +106,18 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  testWidgets('the note of a chapter goes once the reader leaves it', (
+    tester,
+  ) async {
+    h = ReaderHarness(source: _Blocks(), standIns: _NearChapter2());
+    await ltr(tester);
+    expect(find.byType(SnackBar), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      await key(tester, LogicalKeyboardKey.arrowRight);
+    }
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets('the last page marks read; one more lands on the next chapter', (
     tester,
   ) async {
@@ -91,13 +131,9 @@ void main() {
     expect(h.progress.markedRead, ['/c/2']);
     expect(find.byType(ChapterTransition), findsNothing);
     expect(find.text('Finished'), findsNothing);
-    expect(find.text('Ch. 3'), findsOneWidget);
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing, reason: 'no toast per chapter');
     expect(h.loaded, contains('https://img.test/c/3/0.png'));
     expect(h.opened, isEmpty);
-    await tester.pump(const Duration(seconds: 2));
-    await h.settle(tester);
-    expect(find.byType(SnackBar), findsNothing);
     await tester.tapAt(const Offset(400, 300));
     await h.settle(tester);
     expect(find.text('1 / 2'), findsOneWidget);
@@ -134,8 +170,8 @@ void main() {
     await tester.tap(spokenIcon('Retry'));
     await h.settle(tester);
     expect(spokenIcon('Could not open'), findsNothing);
-    expect(find.byType(SnackBar), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(ChapterTransition), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('the last chapter ends on "No more chapters"', (tester) async {
@@ -173,12 +209,11 @@ void main() {
     h = ReaderHarness(source: _threeChapters());
     await h.prefs.setModeFor('fake|/m/1', ReaderMode.webtoon);
     await h.pump(tester);
-    for (var i = 0; i < 12 && find.byType(SnackBar).evaluate().isEmpty; i++) {
+    for (var i = 0; i < 12 && h.progress.markedRead.isEmpty; i++) {
       await key(tester, LogicalKeyboardKey.arrowDown);
     }
-    expect(find.widgetWithText(SnackBar, 'Ch. 3'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(h.progress.markedRead, ['/c/2']);
     expect(h.opened, isEmpty);
-    await tester.pump(const Duration(seconds: 2));
   });
 }

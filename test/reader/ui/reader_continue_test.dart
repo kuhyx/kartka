@@ -76,11 +76,8 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.widgetWithText(SnackBar, 'Ch. 3'), findsOneWidget);
     expect(h.loaded, contains('https://img.test/c/3/0.png'));
     expect(h.opened, isEmpty);
-    await tester.pump(const Duration(seconds: 2));
-    await h.settle(tester);
     expect(find.byType(SnackBar), findsNothing);
   }
 
@@ -150,8 +147,8 @@ void main() {
     await tester.tap(spokenIcon('Retry'));
     await h.settle(tester);
     expect(find.byType(ChapterTransition), findsNothing);
-    expect(find.widgetWithText(SnackBar, 'Ch. 3'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(SnackBar), findsNothing);
+    expect(h.loaded, contains('https://img.test/c/3/0.png'));
   });
 }
 

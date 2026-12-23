@@ -143,4 +143,17 @@ class FakeReaderSystem implements ReaderSystem {
 
   @override
   Future<void> setFullscreen({required bool on}) async => fullscreen.add(on);
+
+  /// The names and types of saved pictures.
+  final List<(String, String)> saved = [];
+
+  /// Thrown by the next saves, when set.
+  Object? saveError;
+
+  @override
+  Future<String> saveImage(String name, String mime, Uint8List bytes) async {
+    if (saveError case final e?) throw e;
+    saved.add((name, mime));
+    return 'Pictures/Kartka';
+  }
 }

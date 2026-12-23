@@ -52,6 +52,24 @@ void main() {
     expect(modes, ['SystemUiMode.immersiveSticky', 'SystemUiMode.edgeToEdge']);
   });
 
+  test('a page is saved through the hook, which names the folder', () async {
+    final saved = <(String, String, int)>[];
+    final system = PlatformReaderSystem(
+      isAndroid: true,
+      isWeb: false,
+      wakelock: ({required on}) async {},
+      save: (name, mime, bytes) async {
+        saved.add((name, mime, bytes.length));
+        return 'Pictures/Kartka';
+      },
+    );
+    expect(
+      await system.saveImage('a.png', 'image/png', Uint8List(3)),
+      'Pictures/Kartka',
+    );
+    expect(saved, [('a.png', 'image/png', 3)]);
+  });
+
   test('web fullscreen goes through the browser hook', () async {
     final requests = <bool>[];
     final system = PlatformReaderSystem(

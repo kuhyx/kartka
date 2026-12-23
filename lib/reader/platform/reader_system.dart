@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:kartka/platform/fullscreen.dart' as fullscreen;
+import 'package:kartka/platform/save_image.dart' as gallery;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-/// Device integration the reader needs: screen wake lock and fullscreen.
+/// Device integration the reader needs: screen wake lock, fullscreen and
+/// saving a page as a picture.
 abstract interface class ReaderSystem {
   /// Keeps the screen on while [on] (Android only; a no-op elsewhere).
   Future<void> keepAwake({required bool on});
@@ -14,10 +16,21 @@ abstract interface class ReaderSystem {
   /// The real fullscreen state when the platform can report it (web, where
   /// the browser's own Esc leaves fullscreen), else null.
   bool? get isFullscreen;
+
+  /// Saves [bytes] as the picture [name] of type [mime]; answers the folder
+  /// it went to, and throws when it could not be saved.
+  Future<String> saveImage(String name, String mime, Uint8List bytes);
 }
 
 /// Toggles a platform capability.
 typedef Toggle = Future<void> Function({required bool on});
+
+/// Saves a picture and answers its folder.
+typedef SaveImage = Future<String> Function(
+  String name,
+  String mime,
+  Uint8List bytes,
+);
 
 /// [ReaderSystem] backed by wakelock_plus, SystemChrome and the browser's
 /// Fullscreen API.
@@ -29,6 +42,7 @@ class PlatformReaderSystem implements ReaderSystem {
     required this.wakelock,
     this.browserFullscreen = fullscreen.setBrowserFullscreen,
     this.browserIsFullscreen = _browserIsFullscreen,
+    this.save = gallery.saveImageFile,
   });
 
   /// The system for the platform the app is running on.
@@ -53,6 +67,9 @@ class PlatformReaderSystem implements ReaderSystem {
   /// Whether the browser is in fullscreen now.
   final bool Function() browserIsFullscreen;
 
+  /// Puts a picture in the gallery (Android) or the downloads (web).
+  final SaveImage save;
+
   static bool _browserIsFullscreen() => fullscreen.browserFullscreen;
 
   @override
@@ -63,6 +80,10 @@ class PlatformReaderSystem implements ReaderSystem {
   static Future<void> _wakelockPlus({required bool on}) =>
       WakelockPlus.toggle(enable: on);
   // coverage:ignore-end
+
+  @override
+  Future<String> saveImage(String name, String mime, Uint8List bytes) =>
+      save(name, mime, bytes);
 
   @override
   Future<void> keepAwake({required bool on}) async {
