@@ -7,6 +7,9 @@ import 'package:kartka/reader/ui/page_precache.dart';
 import 'package:kartka/reader/ui/zoomable_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The shape a webtoon page has until its own is known.
+const _webtoonAspect = 0.7;
+
 /// One page image, with loading and retryable error states.
 class ReaderPageImage extends StatelessWidget {
   /// Shows the image in [bytes] for 1-based [pageNumber].
@@ -58,6 +61,10 @@ class ReaderPageImage extends StatelessWidget {
         fit: fitWidth ? BoxFit.fitWidth : BoxFit.contain,
         width: fitWidth ? double.infinity : null,
         gaplessPlayback: true,
+        frameBuilder: fitWidth
+            ? (context, child, frame, _) =>
+                  _UndecodedHeight(decoded: frame != null, child: child)
+            : null,
         errorBuilder: (context, e, _) =>
             _failed(context, redactUrlQueries('$e')),
       );
@@ -73,7 +80,7 @@ class ReaderPageImage extends StatelessWidget {
   );
 
   Widget _placeholder({required Widget child}) => AspectRatio(
-    aspectRatio: fitWidth ? 0.7 : 1,
+    aspectRatio: fitWidth ? _webtoonAspect : 1,
     child: Center(child: child),
   );
 
@@ -119,4 +126,32 @@ class ReaderPageImage extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Gives a webtoon page the height it had while loading until its image is
+/// [decoded]. An undecoded image is 0 high, so a chapter whose pages had all
+/// arrived collapsed: the slot after its last page came on screen, and the
+/// reader marked the chapter read and went on to the next one (3b341771).
+class _UndecodedHeight extends StatefulWidget {
+  const new({required this.decoded, required this.child});
+
+  final bool decoded;
+  final Widget child;
+
+  @override
+  State<_UndecodedHeight> createState() => _UndecodedHeightState();
+}
+
+class _UndecodedHeightState extends State<_UndecodedHeight> {
+  /// Stays true once set: a decode at another width (zoom) starts over at no
+  /// frame while the picture of the last one is still shown.
+  bool _drawn = false;
+
+  @override
+  Widget build(BuildContext context) {
+    _drawn |= widget.decoded;
+    return _drawn
+        ? widget.child
+        : AspectRatio(aspectRatio: _webtoonAspect, child: widget.child);
+  }
 }

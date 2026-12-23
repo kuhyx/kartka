@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/reader/ui/reader_page_image.dart';
+import 'package:kartka/reader/ui/zoomable_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/spoken_icon.dart';
@@ -44,6 +45,44 @@ void main() {
     await pump(tester, Future.value(onePixelPng), fitWidth: true);
     await tester.pump();
     expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.fitWidth);
+  });
+
+  testWidgets('a webtoon page keeps its height until it is decoded', (
+    tester,
+  ) async {
+    imageCache
+      ..clear()
+      ..clearLiveImages();
+    Future<void> show({required bool zoomed}) => tester.pumpWidget(
+      MaterialApp(
+        home: ZoomScope(
+          zoomed: zoomed,
+          child: ListView(
+            children: [
+              ReaderPageImage(
+                bytes: Completer<Uint8List>().future,
+                pageNumber: 1,
+                onRetry: () {},
+                fitWidth: true,
+                initial: onePixelPng,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await show(zoomed: false);
+    double height() => tester.getSize(find.byType(ReaderPageImage)).height;
+    expect(height(), closeTo(800 / 0.7, 1), reason: 'as while it loads');
+    for (var i = 0; i < 100 && height() != 800; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    expect(height(), 800, reason: 'its own shape');
+    await show(zoomed: true);
+    expect(height(), 800, reason: 'the picture stays up for the new decode');
   });
 
   testWidgets('errors offer a retry', (tester) async {

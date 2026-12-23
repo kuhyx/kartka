@@ -216,4 +216,18 @@ void main() {
     expect(h.progress.markedRead, ['/c/2']);
     expect(h.opened, isEmpty);
   });
+
+  testWidgets('webtoon pages still decoding do not end the chapter', (
+    tester,
+  ) async {
+    // Nothing decoded yet: without a height of their own all four pages
+    // fit on the screen, with the slot after the last one below them.
+    imageCache
+      ..clear()
+      ..clearLiveImages();
+    h = ReaderHarness(source: _threeChapters());
+    await h.prefs.setModeFor('fake|/m/1', ReaderMode.webtoon);
+    await h.pump(tester);
+    expect(h.progress.markedRead, isEmpty);
+  });
 }
