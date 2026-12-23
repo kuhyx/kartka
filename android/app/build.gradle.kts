@@ -80,6 +80,9 @@ flutter {
     source = "../.."
 }
 
+// The Dart compile runs beside Kotlin, R8 and packaging: see flutter_worker.gradle.
+apply(from = rootProject.file("flutter_worker.gradle"))
+
 // The host side of the Tachiyomi extension API that loaded Keiyoushi APKs
 // link against (extensions-lib 1.6; versions follow Mihon's catalogue).
 dependencies {
