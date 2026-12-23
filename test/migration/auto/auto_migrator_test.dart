@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartka/browse/source_health_lookup.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/diagnostics/upload_rule.dart';
 import 'package:kartka/core/models/models.dart';
@@ -13,6 +14,7 @@ import 'package:kartka/migration/dedupe/dupe_facts.dart';
 import 'package:kartka/migration/walk/walk_inputs.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 import 'package:kartka/source_health/model/source_health_meta.dart';
+import 'package:kartka/source_health/model/source_health_record.dart';
 
 import '../fakes.dart';
 import '../walk/walk_fakes.dart';
@@ -121,6 +123,47 @@ void main() {
     final log = await a.logged();
     expect(log.map((e) => e.kind).toSet(), {autoMigrateKind});
     expect(log.every((e) => !isUploadedEntry(e)), isTrue);
+  });
+
+  group('a cut spare source', () {
+    late ScriptedSource spare;
+
+    setUp(() async {
+      spare = ScriptedSource('spare', name: 'Spare Site');
+      a.w
+        ..installed = [...a.w.installed, spare]
+        ..records = [
+          ...a.w.records,
+          const SourceHealthRecord(
+            id: 'spare',
+            name: 'Spare Site',
+            rank: 8,
+            verdict: HealthVerdict.cut,
+          ),
+        ];
+      await a.w.world.add('Sea');
+      a
+        ..ownFacts('Sea')
+        ..offer(spare, 'Sea', count: 5);
+    });
+
+    test('takes an entry whose own source lists no chapter now', () async {
+      a.w.old.chapterLists['/Sea'] = const [];
+      expect((await a.make().run()).moved, 1);
+      final left = (await a.w.world.entries()).values.single;
+      expect((left.sourceId, left.mangaUrl), ('spare', '/spare/Sea'));
+      // Read there, it stays: the spare lists its chapters.
+      expect((await a.make().run()).moved, 0);
+    });
+
+    test('takes none that can still be read, or that a healthy source '
+        'has', () async {
+      expect((await a.make().run()).moved, 0);
+      a.w.old.chapterLists['/Sea'] = const [];
+      a.offer(a.w.good, 'Sea');
+      expect((await a.make().run()).moved, 1);
+      expect((await a.w.world.entries()).values.single.sourceId, 'good');
+    });
   });
 
   test('a no-source entry moves first, on its stored facts', () async {

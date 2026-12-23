@@ -10,7 +10,8 @@ import 'package:kartka/source_health/install/keep_plan.dart';
 
 export 'package:kartka/migration/candidates/migration_candidate.dart';
 
-/// Target sources searched per entry at most (the entry's own excluded).
+/// Target sources searched per entry unless said otherwise
+/// ([CandidateFinder.maxSources]).
 const int maxTargets = 5;
 
 /// Alternatives kept per entry.
@@ -61,6 +62,7 @@ class CandidateFinder {
     this.timeout = const Duration(seconds: 15),
     this.detailedHits = defaultDetailedHits,
     this.enough = closeTitleScore,
+    this.maxSources = maxTargets,
     this.onError,
   });
 
@@ -77,6 +79,9 @@ class CandidateFinder {
   /// The title score of a hit that ends the search on its source; under it
   /// the other names are searched too.
   final double enough;
+
+  /// Sources searched per entry at most (its own excluded).
+  final int maxSources;
 
   /// Hears every failed request, also those a score is made without.
   final void Function(Object error)? onError;
@@ -134,7 +139,7 @@ class CandidateFinder {
     if (query != null) wanted = wanted.withName(query);
     var match = SameManga(wanted);
     final picked = [
-      ...targets.where((s) => s.ref.id != entry.sourceId).take(maxTargets),
+      ...targets.where((s) => s.ref.id != entry.sourceId).take(maxSources),
       if (query != null && own != null) own,
     ];
     final states = List.filled(picked.length, LaneState.searching);

@@ -65,6 +65,8 @@ The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
 - It takes each entry that `moveReason` names.
 - It takes the entries with no installed `source` first.
 - It tries the 5 best `sources` that have no `moveReason`.
+- Some entries have no `chapter` left on their own `source`.
+- It tries the `cut` `sources` for those too (`AutoSearch`).
 - A dead `source` gives no facts, so the stored facts stand in.
 - It asks `MangaDex` (a `TitleLookup`) for the other names of each entry.
 - A dead `source` may have a `romaji` name, and the others an `English` one.

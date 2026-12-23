@@ -13,7 +13,7 @@ import 'package:kartka/migration/auto/auto_lookup.dart';
 import 'package:kartka/migration/auto/auto_misses.dart';
 import 'package:kartka/migration/auto/auto_pick.dart';
 import 'package:kartka/migration/auto/auto_plan.dart';
-import 'package:kartka/migration/candidates/candidate_finder.dart';
+import 'package:kartka/migration/auto/auto_search.dart';
 import 'package:kartka/migration/dedupe/dupe_facts.dart';
 import 'package:kartka/migration/first_value.dart';
 import 'package:kartka/migration/migration_backup.dart';
@@ -57,7 +57,8 @@ typedef AutoRun = ({int moved, int missed, String? skipped});
 /// not installed, cut, failing its test, unreachable, challenged) to the
 /// best healthy source, in the background: entries with no source first,
 /// to the strong match with the most chapters, then the newest upload
-/// ([pickTarget]). An entry it cannot move is logged with why; a run with
+/// ([pickTarget]). An entry with no chapter left where it is may move to a
+/// cut source too ([AutoSearch]). An entry it cannot move is logged with why; a run with
 /// such entries files one report ([autoMigrateFailKind]) counting them by
 /// cause, which always reads the same masked, so it stays one ticket, but
 /// only when one of them is a fault ([autoMissFaults]): no match is an
@@ -185,11 +186,7 @@ class AutoMigrator implements LibraryStartTask {
       return await _skip('most sources missing');
     }
     final installed = {for (final s in listed) s.ref.id: s};
-    final finder = CandidateFinder(
-      plan.targets,
-      timeout: timeout,
-      detailedHits: maxCandidates,
-    );
+    final search = AutoSearch(plan, timeout: timeout);
     var moved = 0;
     final missed = <String, int>{};
     final misses = <MangaKey, String>{};
@@ -218,12 +215,11 @@ class AutoMigrator implements LibraryStartTask {
           others: addressNames(e.mangaUrl).take(1).toList(),
         );
         final found = await runAsQuiet(
-          () => finder.find(
+          () => search.find(
             e,
             own: installed[e.sourceId],
             readChapter: progress?.chapterNumber,
-            storedDetails: facts?.details,
-            storedChapters: facts?.chapters,
+            stored: facts,
             known: known,
           ),
         );

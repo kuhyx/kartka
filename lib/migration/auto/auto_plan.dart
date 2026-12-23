@@ -8,15 +8,21 @@ import 'package:kartka/source_health/model/source_health_record.dart';
 typedef AutoItem = ({LibraryEntry entry, MoveReason reason});
 
 /// What one automatic run works through: the entries to move (no source
-/// first) and the healthy sources they can move to (best first).
-typedef AutoPlan = ({List<AutoItem> items, List<MangaSource> targets});
+/// first), the healthy sources they can move to and the cut ones that still
+/// answer ([spares], for an entry with nothing left to read), best first.
+typedef AutoPlan = ({
+  List<AutoItem> items,
+  List<MangaSource> targets,
+  List<MangaSource> spares,
+});
 
 /// The plan for [entries] over the scored [records], the [installed]
 /// sources, the auto-install [flagOf] and the [rejected] ids, as the
 /// "Migrate to better sources" walk judges them (`moveReason`). A
 /// `suwayomi:` entry counts as installed while no `suwayomi:` source is
 /// (the server is down, not the source gone). A target is a ranked one
-/// (`rankedTargets`) that itself has no move reason.
+/// (`rankedTargets`) that itself has no move reason, a spare one whose only
+/// reason is being cut.
 AutoPlan planAutoMigration({
   required List<LibraryEntry> entries,
   required List<SourceHealthRecord> records,
@@ -39,17 +45,20 @@ AutoPlan planAutoMigration({
           case final r?)
         (entry: e, reason: r),
   ];
+  final ranked = rankedTargets(
+    records,
+    installed,
+    flagOf: flagOf,
+    rejected: rejected,
+  );
+  List<MangaSource> leftFor(MoveReason? reason) => [
+    for (final t in ranked)
+      if (moveReason(record: t.record, installed: true) == reason) t.source,
+  ];
   return (
     items: noSourceFirst(items, (i) => i.reason),
-    targets: [
-      for (final t in rankedTargets(
-        records,
-        installed,
-        flagOf: flagOf,
-        rejected: rejected,
-      ))
-        if (moveReason(record: t.record, installed: true) == null) t.source,
-    ],
+    targets: leftFor(null),
+    spares: leftFor(MoveReason.cut),
   );
 }
 
