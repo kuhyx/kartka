@@ -61,10 +61,14 @@ final _blocked = RegExp(
 /// currently disabled"). Every other request to the site gets the same.
 bool isBlockedError(Object error) => _blocked.hasMatch('$error');
 
-final _missingChapter = RegExp(r'^MangadexApiException\(404,');
+final _missingChapter = RegExp(
+  r'^(MangadexApiException\(404,|HTTP error (404|410|451)$)',
+);
 
 /// Whether [error] is a source's answer that the chapter is no longer there
-/// (a title taken off MangaDex keeps its reading position here).
+/// (a title taken off MangaDex keeps its reading position here). "HTTP
+/// error" is an extension's word for it: MangaDot's 404 stayed on the
+/// screen, though other sources have the manga (bcf6a474).
 bool isMissingChapterError(Object error) => _missingChapter.hasMatch('$error');
 
 final _blockingSite = RegExp(r'(\S+) blocks this network');

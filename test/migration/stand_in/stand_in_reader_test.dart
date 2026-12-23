@@ -285,15 +285,21 @@ void main() {
   });
 
   test('a chapter taken off the site is read elsewhere', () async {
-    ownError = MangadexApiException(
-      Uri.parse('https://api.mangadex.org/at-home/server/x'),
-      404,
-      'Chapter with ID x not found',
-    );
-    final r = reader();
-    final pages = await r.pages(_key, fire, '/own/2', fetch);
-    expect(pages.first.imageUrl, 'dex/m/2#0');
-    expect(r.blocked('fire'), isFalse, reason: 'its other chapters are there');
+    final gone = [
+      MangadexApiException(
+        Uri.parse('https://api.mangadex.org/at-home/server/x'),
+        404,
+        'Chapter with ID x not found',
+      ),
+      const ExtensionRuntimeException('HTTP error 404'),
+    ];
+    for (final error in gone) {
+      ownError = error;
+      final r = reader();
+      final pages = await r.pages(_key, fire, '/own/2', fetch);
+      expect(pages.first.imageUrl, 'dex/m/2#0');
+      expect(r.blocked('fire'), isFalse, reason: 'its others are there');
+    }
   });
 
   test('a manga whose source is not installed is read elsewhere', () async {
