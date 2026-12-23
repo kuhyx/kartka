@@ -26,3 +26,5 @@ tools/agent/flows/test_reader_nav.sh
 
 # The agent's fault history and `hits` tagging (no agent needed).
 tools/agent/test_agent_hits.sh
+
+python3 scripts/test_test_bundle.py
