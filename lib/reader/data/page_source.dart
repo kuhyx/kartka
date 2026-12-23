@@ -4,6 +4,7 @@ import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/repositories/repositories.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/stand_in.dart';
+import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/reader/data/page_list_cache.dart';
 
 /// Pages of one chapter and where they came from.
@@ -22,7 +23,8 @@ class ReaderLoadException implements Exception {
 }
 
 /// The chapter is not downloaded and no source can fetch it (an
-/// uninstalled plugin, or an unreachable Suwayomi server listing none): a
+/// uninstalled plugin, or an unreachable Suwayomi server listing none, and
+/// no other source has it): a
 /// known state the reader shows, never a `reader.open` report (23686cca).
 class ChapterUnavailable extends ReaderLoadException {
   /// The error, with its fixed message.
@@ -36,8 +38,9 @@ class ChapterUnavailable extends ReaderLoadException {
 /// network; only when there are none is [source] asked, and waited for
 /// (a source still being looked up), through [cache] when there is one
 /// ([fresh]: Retry, which asks the source even if it is marked). When the
-/// source blocks this device, [standIns] brings the chapter from another
-/// one; [onStandIn] is called as that search begins.
+/// source blocks this device, lost the chapter or is not installed,
+/// [standIns] brings the chapter from another one; [onStandIn] is called as
+/// that search begins.
 ///
 /// [onStep] is called after each major step finishes, for timing probes.
 /// Steps: 'offline', 'source', 'pages'.
@@ -59,19 +62,28 @@ Future<ChapterPages> loadChapterPages({
   }
   final found = await source;
   onStep?.call('source');
-  if (found == null) throw const ChapterUnavailable();
   Future<List<PageRef>> fetch(MangaSource from, String url) =>
       cache?.pages(from, url, fresh: fresh) ?? from.pages(url);
-  final pages =
-      await (standIns?.pages(
-            key,
-            found,
-            chapterUrl,
-            fetch,
-            fresh: fresh,
-            onStandIn: onStandIn,
-          ) ??
-          fetch(found, chapterUrl));
+  final List<PageRef> pages;
+  if (standIns != null) {
+    try {
+      pages = await standIns.pages(
+        key,
+        found,
+        chapterUrl,
+        fetch,
+        fresh: fresh,
+        onStandIn: onStandIn,
+      );
+    } on Object catch (e) {
+      if (e is UnknownSourceError) throw const ChapterUnavailable();
+      rethrow;
+    }
+  } else if (found != null) {
+    pages = await fetch(found, chapterUrl);
+  } else {
+    throw const ChapterUnavailable();
+  }
   onStep?.call('pages');
   return (pages: _sorted(pages), offline: false);
 }

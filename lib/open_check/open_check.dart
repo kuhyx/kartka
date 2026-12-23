@@ -147,6 +147,8 @@ class OpenCheck implements LibraryStartTask {
         'chapter': failure?.chapterUrl,
         'stage': failure?.stage.name ?? 'open',
         'error': redactUrlQueries('$e'),
+        if (failure?.elsewhere case final why?)
+          'elsewhere': redactUrlQueries(why),
       });
     }
     _add(line..['ms'] = watch.elapsedMilliseconds);

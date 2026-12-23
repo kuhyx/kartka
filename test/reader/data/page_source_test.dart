@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/reader/data/page_source.dart';
 
+import '../../support/fake_stand_in.dart';
 import '../support/fakes.dart';
 
 void main() {
@@ -48,6 +49,19 @@ void main() {
       source: source,
     );
     expect(result.offline, isFalse);
+  });
+
+  test('a chapter with no source comes from a stand-in, if any', () async {
+    final standIns = FakeStandIns();
+    Future<ChapterPages> load() => loadChapterPages(
+      key: key,
+      chapterUrl: '/c/1',
+      downloads: null,
+      standIns: standIns,
+    );
+    await expectLater(load(), throwsA(isA<ChapterUnavailable>()));
+    standIns.other = FakeSource(pageMap: {'/c/1': fakePages('/c/1', 3)});
+    expect((await load()).pages, hasLength(3));
   });
 
   test('no download and no source is an error', () async {

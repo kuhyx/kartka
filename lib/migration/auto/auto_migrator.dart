@@ -8,6 +8,7 @@ import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/library/data/lww.dart';
 import 'package:kartka/library/ports.dart';
+import 'package:kartka/migration/address_name.dart';
 import 'package:kartka/migration/auto/auto_lookup.dart';
 import 'package:kartka/migration/auto/auto_misses.dart';
 import 'package:kartka/migration/auto/auto_pick.dart';
@@ -211,7 +212,11 @@ class AutoMigrator implements LibraryStartTask {
       try {
         final progress = await firstValue(d.progress.watch(e.key));
         final facts = await stored?.call(e.key);
-        final known = await lookupFacts(lookup?.call(), e.title);
+        final known = await lookupFacts(
+          lookup?.call(),
+          e.title,
+          others: addressNames(e.mangaUrl).take(1).toList(),
+        );
         final found = await runAsQuiet(
           () => finder.find(
             e,

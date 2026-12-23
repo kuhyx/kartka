@@ -66,18 +66,18 @@ const double fallbackBar = titleOnlyMatch - _hair;
 
 const double _hair = 1e-9;
 
-/// The alternative of [found] to move to: among the ones at [autoBar] that
-/// list chapters (else at [fallbackBar]), the one with the most chapters,
-/// then the newest chapter upload, then the matcher's order. An [AutoMiss]
-/// when there is none.
-AutoPick pickTarget(EntryCandidates found) {
+/// The alternatives of [found] sure enough to move to, best first: the ones
+/// at [autoBar] that list chapters, then the ones at [fallbackBar]; each by
+/// the most chapters, then the newest chapter upload, then the matcher's
+/// order.
+List<MigrationCandidate> sureTargets(EntryCandidates found) {
+  final epoch = DateTime.utc(0);
+  final out = <MigrationCandidate>{};
   for (final bar in {autoBar(found.wanted), fallbackBar}) {
     final passing = [
       for (final c in found.best)
         if (c.score >= bar && (c.chapters ?? 0) > 0) c,
     ];
-    if (passing.isEmpty) continue;
-    final epoch = DateTime.utc(0);
     final ordered = passing.indexed.toList()
       ..sort((a, b) {
         final byCount = b.$2.chapters!.compareTo(a.$2.chapters!);
@@ -85,8 +85,15 @@ AutoPick pickTarget(EntryCandidates found) {
         final byNewest = (b.$2.newest ?? epoch).compareTo(a.$2.newest ?? epoch);
         return byNewest != 0 ? byNewest : a.$1.compareTo(b.$1);
       });
-    return AutoMove(ordered.first.$2);
+    out.addAll([for (final (_, c) in ordered) c]);
   }
+  return out.toList();
+}
+
+/// The alternative of [found] to move to, the first of [sureTargets]; an
+/// [AutoMiss] when there is none.
+AutoPick pickTarget(EntryCandidates found) {
+  if (sureTargets(found).firstOrNull case final to?) return AutoMove(to);
   return AutoMiss(_causeOf(found, fallbackBar), describe(found));
 }
 

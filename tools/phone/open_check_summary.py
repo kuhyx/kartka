@@ -51,6 +51,8 @@ def summary(report: str) -> int:
         print(f"\n{len(lines)} x {name}")
         for line in lines:
             print(f"  {line['title']}  [{line['key']}]")
+            for why in line.get("elsewhere", "").splitlines():
+                print(f"      {why}")
     return 1 if bad or len(last) < total else 0
 
 

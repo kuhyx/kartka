@@ -108,9 +108,37 @@ void main() {
       open(),
       failsAt(OpenStage.pages, chapter: 'm/1', says: 'blocks this network'),
     );
+    standIns.why = 'other: not the chapter';
+    await expectLater(
+      open(),
+      throwsA(
+        isA<OpenFailure>().having(
+          (e) => e.elsewhere,
+          'elsewhere',
+          'other: not the chapter',
+        ),
+      ),
+    );
     standIns.other = _Source('other');
     final got = await open();
     expect((got.standIn, got.host), (true, 'other.test'));
+  });
+
+  test('no source installed: the saved position opens elsewhere', () async {
+    installed.clear();
+    progress = ReadingProgress(
+      key: _entry.key,
+      chapterUrl: 'm/2',
+      chapterNumber: 2,
+      page: 0,
+      readAt: DateTime.utc(2026),
+    );
+    await expectLater(
+      open(),
+      failsAt(OpenStage.pages, chapter: 'm/2', says: 'not available'),
+    );
+    standIns.other = _Source('other');
+    expect((await open()).host, 'other.test');
   });
 
   test('a downloaded chapter opens with no source', () async {

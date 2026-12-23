@@ -61,6 +61,12 @@ final _blocked = RegExp(
 /// currently disabled"). Every other request to the site gets the same.
 bool isBlockedError(Object error) => _blocked.hasMatch('$error');
 
+final _missingChapter = RegExp(r'^MangadexApiException\(404,');
+
+/// Whether [error] is a source's answer that the chapter is no longer there
+/// (a title taken off MangaDex keeps its reading position here).
+bool isMissingChapterError(Object error) => _missingChapter.hasMatch('$error');
+
 final _blockingSite = RegExp(r'(\S+) blocks this network');
 
 /// The site that blocks the network, as [error] names it.

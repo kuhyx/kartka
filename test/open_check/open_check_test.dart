@@ -101,7 +101,10 @@ void main() {
     await put(OpenCheck.requestKey, '{"id":"1"}');
     errors = {
       'a': [const OpenFailure(OpenStage.image, 'dropped', chapterUrl: 'a/1')],
-      'b': [Exception('https://x.test/?key=1'), Exception('still')],
+      'b': [
+        Exception('https://x.test/?key=1'),
+        const OpenFailure(OpenStage.pages, 'still', elsewhere: 'dex: none'),
+      ],
     };
     await run();
     expect(opened, ['a', 'b', 'c', 'd', 'e', 'a', 'b']);
@@ -109,7 +112,8 @@ void main() {
     Iterable<Object?> of(String key, String field) =>
         lines.where((l) => l['key'] == key).map((l) => l[field]);
     expect(of('own|a', 'stage'), ['image', null]);
-    expect(of('own|b', 'stage'), ['open', 'open']);
+    expect(of('own|b', 'stage'), ['open', 'pages']);
+    expect(of('own|b', 'elsewhere'), [null, 'dex: none']);
     expect(of('own|b', 'try'), [1, 2]);
     expect(of('own|b', 'error').first, isNot(contains('key=1')));
   });

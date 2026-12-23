@@ -4,10 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/stale_chapter_error.dart';
+import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/migration/stand_in/stand_in_finder.dart';
 import 'package:kartka/migration/stand_in/stand_in_reader.dart';
 import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
+import 'package:kartka/sources/mangadex/mangadex_source.dart';
 
 import '../fakes.dart';
 
@@ -18,6 +20,26 @@ const _block = ExtensionRuntimeException(
 
 class _Stale implements StaleChapterError {
   const new();
+}
+
+/// Its chapter list loads once: for the match, not for the chapter.
+class _Flaky extends ScriptedSource {
+  new(super.id) {
+    offerFull(
+      'One Two Three',
+      'One Two Three',
+      '${ref.id}/m',
+      authors: ['Ann Author'],
+      chapterCount: 3,
+    );
+  }
+
+  int _lists = 0;
+
+  @override
+  Future<List<ChapterInfo>> chapters(String mangaUrl) async => ++_lists > 1
+      ? throw StateError('second list')
+      : await super.chapters(mangaUrl);
 }
 
 /// A source with [title] under `<id>/m`, chapters 1-3.
@@ -37,6 +59,8 @@ void main() {
   late DateTime clock;
   late List<String> asked;
   Object? ownError;
+  double? savedNumber;
+  late bool lookupDown;
 
   /// Page lists that are not the five pages of [ScriptedSource].
   late Map<String, FutureOr<List<PageRef>> Function()> answers;
@@ -69,7 +93,8 @@ void main() {
       chapters: chaptersOf('/own', [3, 2, 1]),
       readUrls: const <String>{},
     ),
-    known: (_) async => null,
+    known: (_) async => lookupDown ? throw StateError('store down') : null,
+    numberOf: (_, _) async => savedNumber,
     kv: kv,
     finder: StandInFinder(hedge: const Duration(milliseconds: 20)),
     limit: const Duration(milliseconds: 400),
@@ -84,6 +109,8 @@ void main() {
     asked = [];
     answers = {};
     ownError = _block;
+    savedNumber = null;
+    lookupDown = false;
   });
 
   test('a source that answers is read itself', () async {
@@ -176,16 +203,105 @@ void main() {
       _has('short')..chapterLists['short/m'] = chaptersOf('short/m', [1]),
       _has('down')..searchError = StateError('down'),
     ];
+    final r = reader();
+    expect(r.whyNone(_key), isNull);
     await expectLater(
-      reader().pages(_key, fire, '/own/2', fetch),
+      r.pages(_key, fire, '/own/2', fetch),
       throwsA(same(_block)),
+    );
+    expect(
+      r.whyNone(_key)!.split('\n'),
+      unorderedEquals([
+        contains('other=empty'),
+        'short: not the chapter, in "One Two Three" 1',
+        contains('down=failed'),
+      ]),
     );
     // One that never answers does not hold the open past the limit.
     others = [_has('hangs')..gate = Completer<void>()];
     await expectLater(
-      reader().pages(_key, fire, '/own/2', fetch),
+      r.pages(_key, fire, '/own/2', fetch),
       throwsA(same(_block)),
     );
+    expect(r.whyNone(_key), 'no answer in 0 s');
+    others = [_has('dex')];
+    await r.pages(_key, fire, '/own/2', fetch);
+    expect(r.whyNone(_key), isNull);
+  });
+
+  test('why none: blocked, no pages, a list or a lookup that failed', () async {
+    others = [_has('blocks'), _has('bare'), _has('good')];
+    answers['blocks/m/2'] = () => throw _block;
+    answers['bare/m/2'] = () => const [];
+    final r = reader();
+    await r.pages(_key, fire, '/own/2', fetch);
+    others = others.sublist(0, 2);
+    await kv.remove('${StandInReader.prefix}$_key');
+    clock = clock.add(StandInReader.listKeep);
+    await expectLater(
+      r.pages(_key, fire, '/own/2', fetch),
+      throwsA(same(_block)),
+    );
+    expect(r.whyNone(_key)!.split('\n'), ['blocks: $_block', 'bare: no pages']);
+
+    others = [_Flaky('flaky')];
+    await expectLater(
+      r.pages(_key, fire, '/own/2', fetch),
+      throwsA(same(_block)),
+    );
+    expect(r.whyNone(_key), contains('flaky: Bad state: second list'));
+
+    lookupDown = true;
+    await expectLater(
+      r.pages(_key, fire, '/own/2', fetch),
+      throwsA(same(_block)),
+    );
+    expect(r.whyNone(_key), contains('store down'));
+  });
+
+  test('a chapter taken off the site is read elsewhere', () async {
+    ownError = MangadexApiException(
+      Uri.parse('https://api.mangadex.org/at-home/server/x'),
+      404,
+      'Chapter with ID x not found',
+    );
+    final r = reader();
+    final pages = await r.pages(_key, fire, '/own/2', fetch);
+    expect(pages.first.imageUrl, 'dex/m/2#0');
+    expect(r.blocked('fire'), isFalse, reason: 'its other chapters are there');
+  });
+
+  test('a manga whose source is not installed is read elsewhere', () async {
+    final r = reader();
+    final pages = await r.pages(_key, null, '/own/2', fetch);
+    expect(pages.first.imageUrl, 'dex/m/2#0');
+    others = [];
+    await expectLater(
+      reader().pages(_key, null, '/own/3', fetch),
+      throwsA(isA<UnknownSourceError>()),
+    );
+  });
+
+  test('of two versions, the one with the chapter is read', () async {
+    others = [
+      _has('dex')
+        ..offerFull(
+          'One Two Three',
+          'One Two Three',
+          'dex/pre',
+          authors: ['Ann Author'],
+          chapterCount: 5,
+        )
+        ..chapterLists['dex/pre'] = chaptersOf('dex/pre', [9, 8, 7, 6, 5]),
+    ];
+    final pages = await reader().pages(_key, fire, '/own/2', fetch);
+    expect(pages.first.imageUrl, 'dex/m/2#0');
+  });
+
+  test('an address of an older list uses the saved number', () async {
+    savedNumber = 3;
+    final pages = await reader().pages(_key, fire, '6xy149', fetch);
+    expect(pages.first.imageUrl, 'dex/m/3#0');
   });
 
   test('a source with no pages, or blocked too, gives way', () async {
@@ -227,5 +343,17 @@ void main() {
     expect(sameChapter('/own/a', [shot], list), isEmpty);
     expect(sameChapter('/read/chapter-1', const [], list), ['/x/1']);
     expect(sameChapter('/read/77', const [], list), isEmpty);
+    expect(sameChapter('/read/77', const [], list, number: 2), ['/x/2']);
+    // A one-shot is chapter 0 or 1 at one site and has no number at another.
+    const extra = ChapterInfo(url: '/x/b', name: 'Oneshot');
+    expect(sameChapter('/r/chapter-0', const [], [...list, extra]), ['/x/b']);
+    expect(sameChapter('/r/chapter-1', const [], [extra]), ['/x/b']);
+    expect(sameChapter('/r/chapter-2', const [], [extra]), isEmpty);
+    expect(
+      sameChapter('/r/chapter-1', const [], [list.first, extra]),
+      isEmpty,
+      reason: 'the unnumbered one may be an extra',
+    );
+    expect(sameChapter('/r/chapter-0', const [], [extra, extra]), isEmpty);
   });
 }

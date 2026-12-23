@@ -2,6 +2,7 @@ import 'package:kartka/app/feature.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/library/library_repositories.dart';
+import 'package:kartka/migration/address_name.dart';
 import 'package:kartka/migration/auto/auto_lookup.dart';
 import 'package:kartka/migration/better/better_match.dart';
 import 'package:kartka/migration/better/better_wiring.dart';
@@ -32,10 +33,17 @@ StandInReader standInReader(KartkaEnv env) => StandInReader(
     return all.where((e) => e.key == key).firstOrNull;
   },
   stored: (key) async => await env.registry.maybe<DupeFactsLookup>()?.of(key),
-  known: (title) => lookupFacts(
+  known: (entry) => lookupFacts(
     env.registry.maybe<TitleLookup>(),
-    title,
-  ).timeout(_wait, onTimeout: () => null),
+    entry.title,
+    others: addressNames(entry.mangaUrl).take(1).toList(),
+  ).timeout(_wait * 2, onTimeout: () => null),
+  numberOf: (key, chapterUrl) async {
+    final repos = env.registry.maybe<LibraryRepositories>();
+    if (repos == null) return null;
+    final at = await firstValue(repos.progress.watch(key));
+    return at?.chapterUrl == chapterUrl ? at?.chapterNumber : null;
+  },
   kv: env.platform.kv,
 );
 

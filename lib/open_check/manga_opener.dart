@@ -27,7 +27,7 @@ enum OpenStage {
 /// Why a manga does not open.
 class OpenFailure implements Exception {
   /// [error] at [stage] of the chapter [chapterUrl].
-  const new(this.stage, this.error, {this.chapterUrl});
+  const new(this.stage, this.error, {this.chapterUrl, this.elsewhere});
 
   /// What failed.
   final OpenStage stage;
@@ -37,6 +37,9 @@ class OpenFailure implements Exception {
 
   /// The chapter, once it is known.
   final String? chapterUrl;
+
+  /// Why no other source could stand in ([StandInPages.whyNone]).
+  final String? elsewhere;
 
   @override
   String toString() => '$error';
@@ -92,25 +95,29 @@ class MangaOpener {
   Future<Opened> open(LibraryEntry entry, {bool newest = false}) async {
     final source = await findSource(entry.sourceId);
     final facts = await stored(entry.key);
-    final order = readingOrder(
-      facts?.chapters ??
-          await _step(OpenStage.list, null, () {
-            if (source == null) throw const ChapterUnavailable();
-            return source.chapters(entry.mangaUrl);
-          }),
-    );
-    final url = newest
-        ? order.lastOrNull?.url
-        : (await progress(entry.key))?.chapterUrl ??
-              firstUnread(order, facts?.readUrls ?? const {})?.url;
+    // The reading position opens without a chapter list, as in the reader.
+    var url = newest ? null : (await progress(entry.key))?.chapterUrl;
+    if (url == null) {
+      final order = readingOrder(
+        facts?.chapters ??
+            await _step(OpenStage.list, entry.key, null, () {
+              if (source == null) throw const ChapterUnavailable();
+              return source.chapters(entry.mangaUrl);
+            }),
+      );
+      url = newest
+          ? order.lastOrNull?.url
+          : firstUnread(order, facts?.readUrls ?? const {})?.url;
+    }
     if (url == null) {
       throw const OpenFailure(OpenStage.chapter, 'the list has no chapters');
     }
     var standIn = false;
-    final loaded = await _step(OpenStage.pages, url, () async {
+    final chapter = url;
+    final loaded = await _step(OpenStage.pages, entry.key, chapter, () async {
       final got = await loadChapterPages(
         key: entry.key,
-        chapterUrl: url,
+        chapterUrl: chapter,
         downloads: downloads,
         source: source,
         standIns: standIns,
@@ -124,11 +131,12 @@ class MangaOpener {
     final first = loaded.pages.first;
     await _step(
       OpenStage.image,
-      url,
+      entry.key,
+      chapter,
       () async => await decode(await loadImage(first)),
     );
     return (
-      chapterUrl: url,
+      chapterUrl: chapter,
       pages: loaded.pages.length,
       standIn: standIn,
       offline: loaded.offline,
@@ -138,13 +146,19 @@ class MangaOpener {
 
   Future<T> _step<T>(
     OpenStage stage,
+    MangaKey key,
     String? chapterUrl,
     Future<T> Function() body,
   ) async {
     try {
       return await body();
     } on Object catch (e) {
-      throw OpenFailure(stage, e, chapterUrl: chapterUrl);
+      throw OpenFailure(
+        stage,
+        e,
+        chapterUrl: chapterUrl,
+        elsewhere: stage == OpenStage.pages ? standIns?.whyNone(key) : null,
+      );
     }
   }
 }

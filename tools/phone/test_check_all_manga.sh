@@ -78,7 +78,7 @@ says() { grep -qF -- "$1" "$SANDBOX/log" || fail "no '$1' in: $(cat "$SANDBOX/lo
 asked() { grep -qF -- "$1" "$SANDBOX/files/open-check/request.json" || fail "no '$1' asked"; }
 
 readonly OPENED='{"key":"s|a","title":"A","try":1,"standIn":true}'
-readonly BROKEN='{"key":"s|b","title":"B","try":1,"stage":"pages","error":"HTTP 403 https://x.test/b"}'
+readonly BROKEN='{"key":"s|b","title":"B","try":1,"stage":"pages","error":"HTTP 403 https://x.test/b","elsewhere":"MangaDex: no pages"}'
 
 test_all_open() {
     setup
@@ -86,7 +86,7 @@ test_all_open() {
     expect_status 0
     says "2 of 2 manga open (1 from another source), 0 do not"
     asked '"newest": false'
-    [[ "$(stat -c %a "$SANDBOX/files/open-check")" == 777 ]] || fail "the app cannot write there"
+    [[ "$(stat -c %a "$SANDBOX/files/open-check")" == 2777 ]] || fail "the app cannot write there, or adb not read it"
     [[ "$(stat -c %a "$SANDBOX/files/open-check/request.json")" == 666 ]] || fail "the app cannot read it"
     grep -q 'settings put global stay_on_while_plugged_in 0' "$SANDBOX/calls" || fail "screen not restored"
 }
@@ -97,6 +97,7 @@ test_failed_are_listed_and_asked_again() {
     expect_status 1 --newest
     says "1 x pages: HTTP 403"
     says "B  [s|b]"
+    says "MangaDex: no pages"
     asked '"newest": true'
     expect_status 1 --failed
     asked '"keys": ["s|b"]'

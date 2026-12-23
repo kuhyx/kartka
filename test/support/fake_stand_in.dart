@@ -2,6 +2,7 @@ import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/stand_in.dart';
+import 'package:kartka/core/source/unknown_source_error.dart';
 
 /// What a source that blocks this device throws.
 class FakeBlock implements Exception {
@@ -12,8 +13,8 @@ class FakeBlock implements Exception {
   String toString() => 'site.test blocks this network (Cloudflare)';
 }
 
-/// Reads a chapter its own source blocks as [other]'s chapter at the same
-/// url; with no [other] the block is the error.
+/// Reads a chapter its own source blocks, or that has no source, as
+/// [other]'s chapter at the same url; with no [other] that is the error.
 class FakeStandIns implements StandInPages {
   /// Stands in with [other].
   new([this.other]);
@@ -30,13 +31,19 @@ class FakeStandIns implements StandInPages {
   /// Runs once the search began, before its answer.
   void Function()? onSearch;
 
+  /// The answer of [whyNone].
+  String? why;
+
+  @override
+  String? whyNone(MangaKey key) => why;
+
   @override
   bool blocked(String sourceId) => blocks.contains(sourceId);
 
   @override
   Future<List<PageRef>> pages(
     MangaKey key,
-    MangaSource own,
+    MangaSource? own,
     String chapterUrl,
     PageFetch fetch, {
     bool fresh = false,
@@ -44,10 +51,13 @@ class FakeStandIns implements StandInPages {
   }) async {
     freshCalls.add(fresh);
     try {
+      if (own == null) throw UnknownSourceError(splitMangaKey(key).$1);
       return await fetch(own, chapterUrl);
     } on Object catch (e) {
-      if (!isBlockedError(e)) rethrow;
-      blocks.add(own.ref.id);
+      if (own != null) {
+        if (!isBlockedError(e)) rethrow;
+        blocks.add(own.ref.id);
+      }
       onStandIn?.call();
       onSearch?.call();
       final from = other;

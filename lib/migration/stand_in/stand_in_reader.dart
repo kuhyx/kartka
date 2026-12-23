@@ -6,6 +6,7 @@ import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/stale_chapter_error.dart';
 import 'package:kartka/core/source/stand_in.dart';
+import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/migration/dedupe/dupe_facts.dart';
 import 'package:kartka/migration/same_manga.dart';
 import 'package:kartka/migration/stand_in/stand_in_finder.dart';
@@ -22,6 +23,7 @@ class StandInReader implements StandInPages {
     required this.entryOf,
     required this.stored,
     required this.known,
+    required this.numberOf,
     required this._kv,
     StandInFinder? finder,
     this.limit = const Duration(seconds: 25),
@@ -54,8 +56,11 @@ class StandInReader implements StandInPages {
   /// What this device stored of a manga.
   final Future<DupeFacts?> Function(MangaKey key) stored;
 
-  /// What a metadata service knows of the series with this title.
-  final Future<MangaFacts?> Function(String title) known;
+  /// What a metadata service knows of this series.
+  final Future<MangaFacts?> Function(LibraryEntry entry) known;
+
+  /// The number of a chapter the reading position is in; null for others.
+  final Future<double?> Function(MangaKey key, String chapterUrl) numberOf;
 
   /// Longest search for a stand-in; past it the block itself is the answer.
   final Duration limit;
@@ -65,6 +70,10 @@ class StandInReader implements StandInPages {
   final DateTime Function() _now;
   final _blocks = <String, ({Object error, DateTime at})>{};
   final _lists = <MangaKey, ({StandIn found, DateTime at})>{};
+  final _misses = <MangaKey, List<String>>{};
+
+  @override
+  String? whyNone(MangaKey key) => _misses[key]?.join('\n');
 
   @override
   bool blocked(String sourceId) => _block(sourceId) != null;
@@ -83,41 +92,53 @@ class StandInReader implements StandInPages {
   @override
   Future<List<PageRef>> pages(
     MangaKey key,
-    MangaSource own,
+    MangaSource? own,
     String chapterUrl,
     PageFetch fetch, {
     bool fresh = false,
     void Function()? onStandIn,
   }) async {
-    var block = fresh ? null : _block(own.ref.id);
+    final ownId = splitMangaKey(key).$1;
+    // Why the own source gives no pages: thrown when nothing else does.
+    var refusal = own == null
+        ? UnknownSourceError(ownId)
+        : (fresh ? null : _block(ownId));
     var stack = StackTrace.current;
-    if (block == null) {
+    if (own != null && refusal == null) {
       try {
         final pages = await fetch(own, chapterUrl);
-        _blocks.remove(own.ref.id);
+        _blocks.remove(ownId);
         return pages;
       } on Object catch (e, s) {
         final met = e is StaleChapterError ? await _listBlock(key, own) : e;
-        if (met == null || !isBlockedError(met)) rethrow;
+        if (met == null ||
+            !(isBlockedError(met) || isMissingChapterError(met))) {
+          rethrow;
+        }
         _heard(own, met);
-        (block, stack) = (met, s);
+        (refusal, stack) = (met, s);
       }
     }
     onStandIn?.call();
+    final misses = _misses[key] = [];
     List<PageRef>? pages;
     try {
-      pages = await _elsewhere(
-        key,
-        own.ref.id,
-        chapterUrl,
-        fetch,
-      ).timeout(limit, onTimeout: () => null);
+      pages = await _elsewhere(key, ownId, chapterUrl, fetch, misses.add)
+          .timeout(
+            limit,
+            onTimeout: () {
+              misses.add('no answer in ${limit.inSeconds} s');
+              return null;
+            },
+          );
     } on ExtensionCallCancelled {
       rethrow;
-    } on Object {
-      // The search failed (a store, a lookup): the block is the answer.
+    } on Object catch (e) {
+      // The search failed (a store, a lookup): the refusal is the answer.
+      misses.add('$e');
     }
-    return pages ?? Error.throwWithStackTrace(block, stack);
+    if (pages != null) _misses.remove(key);
+    return pages ?? Error.throwWithStackTrace(refusal!, stack);
   }
 
   /// What [own]'s chapter list of [key] fails with; null when it loads. An
@@ -140,22 +161,32 @@ class StandInReader implements StandInPages {
     String ownId,
     String chapterUrl,
     PageFetch fetch,
+    void Function(String why) onMiss,
   ) async {
-    final (listed, facts) = await (targets(ownId), stored(key)).wait;
+    final (listed, facts, number) = await (
+      targets(ownId),
+      stored(key),
+      numberOf(key, chapterUrl),
+    ).wait;
+    for (final s in listed) {
+      if (_block(s.ref.id) case final e?) onMiss('${s.ref.name}: $e');
+    }
     final left = [
       for (final s in listed)
         if (!blocked(s.ref.id)) s,
     ];
     final own = facts?.chapters ?? const <ChapterInfo>[];
+    List<String> urlsIn(StandIn s) =>
+        sameChapter(chapterUrl, own, s.chapters, number: number);
     final kept = await _remembered(key, left);
     if (kept != null) {
-      final pages = await _pagesOf(kept, chapterUrl, own, fetch);
+      final pages = await _pagesOf(kept, urlsIn(kept), fetch);
       if (pages != null) return pages;
       _lists.remove(key);
     }
     final entry = await entryOf(key) ?? entryOfDetails(key, facts?.details);
     if (entry == null) return null;
-    final names = await known(entry.title);
+    final names = await known(entry);
     while (left.isNotEmpty) {
       final found = await _finder.find(
         entry,
@@ -163,10 +194,12 @@ class StandInReader implements StandInPages {
         left,
         stored: facts,
         known: names,
+        number: number,
         onError: _heard,
+        onMiss: onMiss,
       );
       if (found == null) return null;
-      final pages = await _pagesOf(found, chapterUrl, own, fetch);
+      final pages = await _pagesOf(found, urlsIn(found), fetch);
       if (pages != null) {
         _lists[key] = (found: found, at: _now());
         await _kv.set(
@@ -175,6 +208,7 @@ class StandInReader implements StandInPages {
         );
         return pages;
       }
+      onMiss('${found.source.ref.name}: no pages');
       left.removeWhere((s) => s.ref.id == found.source.ref.id);
     }
     return null;
@@ -206,15 +240,13 @@ class StandInReader implements StandInPages {
     return null;
   }
 
-  /// The pages of [chapterUrl] (in the [own] list) on [found]; null when it
-  /// has none or fails.
+  /// The pages of the first of [urls] on [found]; null when it has none or
+  /// fails.
   Future<List<PageRef>?> _pagesOf(
     StandIn found,
-    String chapterUrl,
-    List<ChapterInfo> own,
+    List<String> urls,
     PageFetch fetch,
   ) async {
-    final urls = sameChapter(chapterUrl, own, found.chapters);
     for (final url in urls.take(maxUploads)) {
       final pages = await _orNull(
         found.source,

@@ -6,6 +6,7 @@ import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
+import 'package:kartka/migration/address_name.dart';
 import 'package:kartka/migration/auto/auto_lookup.dart' show lookupTitleScore;
 import 'package:kartka/migration/same_manga.dart' show titleSimilarity;
 import 'package:kartka/platform/cover_cache.dart';
@@ -14,14 +15,6 @@ import 'package:kartka/platform/key_value_store.dart';
 
 /// Loads the bytes of an image url.
 typedef ImageLoad = Future<Uint8List> Function(String url);
-
-/// The name in a manga's address: `/title/<id>-<name>` (MangaFire) or
-/// `/manga/<id>/<name>` (AllManga).
-final _urlName = RegExp('^/(?:title/[^/-]+-|manga/[^/]+/)([^/]+)\$');
-
-/// The second of two equal letters at the end. MangaFire's addresses often
-/// have one too many there (`lunch-zakee`, 152 of 522 in the library).
-final _doubled = RegExp(r'(?<=([a-z]))\1$');
 
 /// What a site put in a title that is no part of the name.
 final _noise = RegExp(
@@ -175,15 +168,7 @@ class CoverFinder {
   /// near match is not used, as it would show another manga's cover. The
   /// address of the manga can have a second name, which [names] may know.
   Future<String?> _lookedUp(LibraryEntry e, TitleLookup names) async {
-    final inUrl = _urlName
-        .firstMatch(e.mangaUrl)
-        ?.group(1)
-        ?.replaceAll('-', ' ');
-    for (final name in {
-      e.title,
-      ?inUrl?.replaceFirst(_doubled, ''),
-      ?inUrl,
-    }.map(_clean)) {
+    for (final name in {e.title, ...addressNames(e.mangaUrl)}.map(_clean)) {
       // A long name with one word spelled another way finds nothing at all.
       final words = name.split(' ');
       for (final query in {name, words.take(_queryWords).join(' ')}) {

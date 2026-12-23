@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/migration/address_name.dart';
 import 'package:kartka/migration/candidates/migration_candidate.dart';
 import 'package:kartka/migration/same_manga.dart';
 import 'package:kartka/source_health/install/keep_plan.dart';
@@ -59,6 +60,7 @@ class CandidateFinder {
     this.targets, {
     this.timeout = const Duration(seconds: 15),
     this.detailedHits = defaultDetailedHits,
+    this.enough = closeTitleScore,
     this.onError,
   });
 
@@ -71,6 +73,10 @@ class CandidateFinder {
   /// Hits per entry whose details are fetched (a hit without them cannot
   /// reach [strongMatch] once the entry's own are known).
   final int detailedHits;
+
+  /// The title score of a hit that ends the search on its source; under it
+  /// the other names are searched too.
+  final double enough;
 
   /// Hears every failed request, also those a score is made without.
   final void Function(Object error)? onError;
@@ -119,7 +125,11 @@ class CandidateFinder {
               ((MangaDetails?, List<ChapterInfo>?) r) =>
                   (r.$1 ?? storedDetails, r.$2 ?? storedChapters),
             );
-    var wanted = MangaFacts(title: entry.title, readChapter: readChapter);
+    var wanted = MangaFacts(
+      title: entry.title,
+      altTitles: addressNames(entry.mangaUrl).take(1).toList(),
+      readChapter: readChapter,
+    );
     if (known != null) wanted = wanted.withKnown(known);
     if (query != null) wanted = wanted.withName(query);
     var match = SameManga(wanted);
@@ -144,7 +154,7 @@ class CandidateFinder {
         if (t < minTitleScore) continue;
         if (hits.any((h) => h.rank == i && h.manga.url == m.url)) continue;
         hits.add(_Hit(picked[i], i, m, t, hits.length));
-        good |= t >= closeTitleScore;
+        good |= t >= enough;
       }
       return good;
     }

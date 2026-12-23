@@ -105,8 +105,9 @@ main() {
             >"$DEST/request.json" || die "no failed manga to check again"
         phone shell mkdir -p "$REMOTE"
         phone push "$DEST/request.json" "$REMOTE/request.json" >/dev/null || die "adb push failed"
-        # What adb makes there belongs to the shell user, closed to the app.
-        phone shell chmod 777 "$REMOTE" || die "chmod failed"
+        # What adb makes there is closed to the app; the set group lets adb read
+        # what the app writes back.
+        phone shell chmod 2777 "$REMOTE" || die "chmod failed"
         phone shell chmod 666 "$REMOTE/request.json" || die "chmod failed"
     fi
     start_app
