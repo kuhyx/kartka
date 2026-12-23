@@ -61,6 +61,14 @@ void main() {
     expect(other.pageCalls, ['/c/2', '/c/3']);
   });
 
+  test('pages of another part come with a note', () async {
+    final s = f.make(source: _Blocks(), standIns: standIns..note = 'part 2');
+    expect(s.note, isNull);
+    await s.open();
+    await pumpEventQueue();
+    expect(s.note, 'part 2');
+  });
+
   test('Retry asks the source itself again', () async {
     await f.make(source: _Blocks(), standIns: standIns, fresh: true).open();
     expect(standIns.freshCalls.first, isTrue);

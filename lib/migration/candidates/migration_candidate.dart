@@ -114,6 +114,15 @@ DateTime? newestOf(List<ChapterInfo>? chapters) {
   return newest;
 }
 
+/// How many chapters [chapters] holds: one per number, as some sites list
+/// every upload (XCOMIC: 711 lines for 194 chapters, bcf6a474), and each one
+/// without a number. Null when there is no list.
+int? countOf(List<ChapterInfo>? chapters) {
+  if (chapters == null) return null;
+  final numbers = {for (final c in chapters) ?c.number};
+  return numbers.length + chapters.where((c) => c.number == null).length;
+}
+
 /// The lowest-numbered of [chapters]; the last listed (sources list newest
 /// first) when none is numbered; null when there are none.
 ChapterInfo? firstOf(List<ChapterInfo>? chapters) {

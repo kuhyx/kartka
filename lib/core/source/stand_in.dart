@@ -23,6 +23,10 @@ abstract interface class StandInPages {
   /// [own] is not asked again for a while after a block, unless [fresh]
   /// (Retry). [onStandIn] is called when the search for one begins.
   ///
+  /// With [onNear], a chapter no source has is answered with the nearest
+  /// part of the same one, and [onNear] gets the words that say so: they
+  /// have to be shown. Without it (downloads) that is a failure.
+  ///
   /// Throws [own]'s error when no other source has the chapter, an
   /// `UnknownSourceError` for a null [own].
   Future<List<PageRef>> pages(
@@ -32,6 +36,7 @@ abstract interface class StandInPages {
     PageFetch fetch, {
     bool fresh = false,
     void Function()? onStandIn,
+    void Function(String note)? onNear,
   });
 
   /// Why the last search for a stand-in of [key] found none, one line per

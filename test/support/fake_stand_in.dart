@@ -31,6 +31,9 @@ class FakeStandIns implements StandInPages {
   /// Runs once the search began, before its answer.
   void Function()? onSearch;
 
+  /// Said of the stand-in's pages: they are of another part.
+  String? note;
+
   /// The answer of [whyNone].
   String? why;
 
@@ -48,6 +51,7 @@ class FakeStandIns implements StandInPages {
     PageFetch fetch, {
     bool fresh = false,
     void Function()? onStandIn,
+    void Function(String note)? onNear,
   }) async {
     freshCalls.add(fresh);
     try {
@@ -62,6 +66,7 @@ class FakeStandIns implements StandInPages {
       onSearch?.call();
       final from = other;
       if (from == null) rethrow;
+      if (note case final n?) onNear?.call(n);
       return await fetch(from, chapterUrl);
     }
   }

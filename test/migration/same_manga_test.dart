@@ -128,6 +128,33 @@ void main() {
     );
   });
 
+  test('names that settle it: a synopsis in other words is no sign', () {
+    const other = MangaFacts(
+      title: 'Knight and Penguin',
+      authors: ['Kenji Sato'],
+      description: _cook,
+      chapters: 40,
+    );
+    expect(match.sameByName(other), isTrue);
+    expect(match.score(other), closeTo(0.875, 1e-9));
+    const alike = MangaFacts(title: 'Knight Penguin', authors: ['Kenji Sato']);
+    expect(match.sameByName(alike), isFalse);
+    // No author, but a title too long to be two manga's.
+    const title =
+        'Otaku tomodachi ga aru hi totsuzen otaku ni yasashii gyaru ni natta';
+    const long = SameManga(
+      MangaFacts(title: title, description: _knight, chapters: 1),
+    );
+    const hit = MangaFacts(title: title, description: _cook, chapters: 1);
+    expect(long.score(hit), closeTo(titleOnlyMatch, 1e-9));
+    const short = MangaFacts(title: 'Knight and Penguin', description: _cook);
+    expect(match.sameByName(short), isFalse);
+    expect(
+      long.sameByName(const MangaFacts(title: 'Another title altogether')),
+      isFalse,
+    );
+  });
+
   test('chapter counts: far fewer than kuhy has is implausible', () {
     expect(match.chapterScore(const MangaFacts(title: 'x', chapters: 38)), 1);
     expect(

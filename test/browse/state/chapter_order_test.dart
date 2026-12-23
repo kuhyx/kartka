@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/browse/state/chapter_order.dart';
-import 'package:kartka/core/models/chapter_info.dart';
+import 'package:kartka/core/models/models.dart';
 
 ChapterInfo ch(String url, [double? n]) =>
     ChapterInfo(url: url, name: url, number: n);
@@ -40,6 +40,30 @@ void main() {
 
     test('is null for no chapters', () {
       expect(firstUnread(const [], const {}), isNull);
+    });
+  });
+
+  group('continueUrl', () {
+    final order = [ch('a', 1), ch('b.swf', 2), ch('c', 3), ch('d.SWF', 4)];
+    ReadingProgress at(String url, double number) => ReadingProgress(
+      key: 's|m',
+      chapterUrl: url,
+      chapterNumber: number,
+      page: 0,
+      readAt: DateTime.utc(2026),
+    );
+
+    test('is the position, listed or not, else the first unread one', () {
+      expect(continueUrl(at('c', 3), order, const {}), 'c');
+      expect(continueUrl(at('gone', 9), const [], const {}), 'gone');
+      expect(continueUrl(null, order, {'a'}), 'c');
+      expect(continueUrl(null, const [], const {}), isNull);
+    });
+
+    test('a Flash animation gives way to the next, or the last one', () {
+      expect(continueUrl(at('b.swf', 2), order, {'a', 'c'}), 'c');
+      expect(continueUrl(at('d.SWF', 4), order, {'a', 'c'}), 'c');
+      expect(continueUrl(at('b.swf', 2), const [], const {}), isNull);
     });
   });
 

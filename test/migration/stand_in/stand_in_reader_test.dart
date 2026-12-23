@@ -238,7 +238,7 @@ void main() {
       r.whyNone(_key)!.split('\n'),
       unorderedEquals([
         contains('other=empty'),
-        'short: not the chapter, in "One Two Three" 1',
+        'short: not the chapter 1 2 3 -> 2.0, in "One Two Three" 1',
         contains('down=failed'),
       ]),
     );
@@ -321,6 +321,31 @@ void main() {
     ];
     final pages = await reader().pages(_key, fire, '/own/2', fetch);
     expect(pages.first.imageUrl, 'dex/m/2#0');
+  });
+
+  test('a part no source has is the nearest one, and it is said', () async {
+    savedNumber = 2.5;
+    others = [_has('bare'), _has('dex')];
+    answers['bare/m/2'] = () => const [];
+    final r = reader();
+    final notes = <String>[];
+    final pages = await r.pages(_key, fire, '/old/x', fetch, onNear: notes.add);
+    expect(pages.first.imageUrl, 'dex/m/2#0');
+    expect(notes.single, contains('This is chapter 2 from'));
+    expect(r.whyNone(_key), isNull);
+    // Found again next time, not kept as the manga's stand-in for good.
+    expect(await kv.get('${StandInReader.prefix}$_key'), isNull);
+
+    // A download has nobody to tell: it fails.
+    await expectLater(
+      r.pages(_key, fire, '/old/x', fetch),
+      throwsA(same(_block)),
+    );
+    // The chapter itself, where a source has it, comes without a word.
+    notes.clear();
+    savedNumber = 2;
+    await r.pages(_key, fire, '/old/x', fetch, onNear: notes.add);
+    expect(notes, isEmpty);
   });
 
   test('an address of an older list uses the saved number', () async {

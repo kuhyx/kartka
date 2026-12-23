@@ -119,6 +119,9 @@ class MangadexUrls {
   Uri atHome(String chapterId) =>
       Uri.https(apiHost, '/at-home/server/$chapterId');
 
+  /// One chapter entity.
+  Uri chapter(String id) => Uri.https(apiHost, '/chapter/$id');
+
   /// URL of one page image on a MangaDex@Home node.
   static String pageImage(
     String baseUrl,

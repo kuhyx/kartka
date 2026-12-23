@@ -87,6 +87,8 @@ Parameter facts from the OpenAPI spec:
   `attributes.externalUrl` and are not hosted on MD@Home (`pages` count not
   verified here). Exclude them (`includeExternalUrl=0`) or show them as
   "opens externally". They cannot be read offline.
+- Some links open a `pixiv` page.
+  The app reads those pages from `pixiv`.
 
 ### Mapping to contract §1
 

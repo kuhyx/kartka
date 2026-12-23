@@ -40,6 +40,7 @@ Object? answer(String m, Map<String, Object?> a) => switch (m) {
   'chapters' => [
     {'url': '/c/2', 'name': 'Ch 2', 'number': 2.0, 'dateUpload': 1000},
     {'url': '/c/x', 'name': 'Extra', 'number': -1.0, 'dateUpload': 0},
+    {'url': '/c/f#https://i/f.swf', 'name': 'Flash', 'number': 3.0},
   ],
   'pages' => [
     {'index': 0, 'url': '', 'imageUrl': 'https://i/0.jpg'},

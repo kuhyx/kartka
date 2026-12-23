@@ -8,8 +8,9 @@ import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/reader/data/page_list_cache.dart';
 
-/// Pages of one chapter and where they came from.
-typedef ChapterPages = ({List<PageRef> pages, bool offline});
+/// Pages of one chapter and where they came from; [note] says so when they
+/// are of another part than the one asked for ([StandInPages.pages]).
+typedef ChapterPages = ({List<PageRef> pages, bool offline, String? note});
 
 /// Why a chapter could not be opened.
 class ReaderLoadException implements Exception {
@@ -59,13 +60,14 @@ Future<ChapterPages> loadChapterPages({
   final offline = await downloads?.offlinePages(key, chapterUrl);
   onStep?.call('offline');
   if (offline != null && offline.isNotEmpty) {
-    return (pages: _sorted(offline), offline: true);
+    return (pages: _sorted(offline), offline: true, note: null);
   }
   final found = await source;
   onStep?.call('source');
   Future<List<PageRef>> fetch(MangaSource from, String url) =>
       cache?.pages(from, url, fresh: fresh) ?? from.pages(url);
   final List<PageRef> pages;
+  String? note;
   if (standIns != null) {
     try {
       pages = await standIns.pages(
@@ -75,6 +77,7 @@ Future<ChapterPages> loadChapterPages({
         fetch,
         fresh: fresh,
         onStandIn: onStandIn,
+        onNear: (n) => note = n,
       );
     } on Object catch (e) {
       if (e is UnknownSourceError) throw const ChapterUnavailable();
@@ -87,7 +90,7 @@ Future<ChapterPages> loadChapterPages({
     throw const ChapterUnavailable();
   }
   onStep?.call('pages');
-  return (pages: _sorted(pages), offline: false);
+  return (pages: _sorted(pages), offline: false, note: note);
 }
 
 /// Loads the chapter the reader advances into, failing on [timeout] and on

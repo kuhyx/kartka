@@ -46,13 +46,15 @@ class OpenFailure implements Exception {
 }
 
 /// A chapter that opened: whether its pages came from a stand-in source or
-/// from this device, how many there are and which host serves the first.
+/// from this device, how many there are, which host serves the first and
+/// what the reader says when they are of another part of the chapter.
 typedef Opened = ({
   String chapterUrl,
   int pages,
   bool standIn,
   bool offline,
   String host,
+  String? note,
 });
 
 /// Opens a library manga as a tap on Continue would, without a screen: the
@@ -96,7 +98,8 @@ class MangaOpener {
     final source = await findSource(entry.sourceId);
     final facts = await stored(entry.key);
     // The reading position opens without a chapter list, as in the reader.
-    var url = newest ? null : (await progress(entry.key))?.chapterUrl;
+    final position = newest ? null : await progress(entry.key);
+    var url = continueUrl(position, const [], const {});
     if (url == null) {
       final order = readingOrder(
         facts?.chapters ??
@@ -107,7 +110,7 @@ class MangaOpener {
       );
       url = newest
           ? order.lastOrNull?.url
-          : firstUnread(order, facts?.readUrls ?? const {})?.url;
+          : continueUrl(position, order, facts?.readUrls ?? const {});
     }
     if (url == null) {
       throw const OpenFailure(OpenStage.chapter, 'the list has no chapters');
@@ -141,6 +144,7 @@ class MangaOpener {
       standIn: standIn,
       offline: loaded.offline,
       host: Uri.tryParse(first.imageUrl)?.host ?? '',
+      note: loaded.note,
     );
   }
 

@@ -154,6 +154,10 @@ class ReaderSession extends ChangeNotifier {
   /// The chapter being read and its neighbours.
   ChapterNeighbours get neighbours => _current?.neighbours ?? _noNeighbours;
 
+  /// What to tell when [pages] are of another part of the chapter being read:
+  /// no source has this one (bcf6a474).
+  String? get note => _current?.note;
+
   /// Display name of the chapter being read.
   String get chapterName => _current?.name ?? 'Chapter';
 

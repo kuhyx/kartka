@@ -113,14 +113,16 @@ class DeviceExtSource implements MangaSource, BackgroundPaced, PageAddressed {
     );
   }
 
+  /// Flash animations are left out ([isFlashChapter]).
   @override
   Future<List<ChapterInfo>> chapters(String mangaUrl) async {
     final list = (await _manga('chapters', mangaUrl))! as List<Object?>;
     return [
       for (final e in list)
-        if (e case final Map<Object?, Object?> c)
+        if (e case final Map<Object?, Object?> c && {'url': final String url}
+            when !isFlashChapter(url))
           ChapterInfo(
-            url: c['url']! as String,
+            url: url,
             name: c['name']! as String,
             number: switch (c['number']) {
               final num n when n >= 0 => n.toDouble(),

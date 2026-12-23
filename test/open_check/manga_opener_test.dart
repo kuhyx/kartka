@@ -84,6 +84,7 @@ void main() {
       standIn: false,
       offline: false,
       host: 'own.test',
+      note: null,
     ));
   });
 
@@ -101,6 +102,22 @@ void main() {
       expect((await open(newest: true)).chapterUrl, 'm/3');
     },
   );
+
+  test('a position on a Flash animation goes on from there', () async {
+    facts = (
+      details: null,
+      chapters: chaptersOf('m', [3, 2, 1]),
+      readUrls: {'m/1', 'm/2', 'm/3'},
+    );
+    progress = ReadingProgress(
+      key: _entry.key,
+      chapterUrl: 'm/4.swf',
+      chapterNumber: 4,
+      page: 0,
+      readAt: DateTime.utc(2026),
+    );
+    expect((await open()).chapterUrl, 'm/3');
+  });
 
   test('a blocked source: the stand-in counts, without one it fails', () async {
     own.blocked = const FakeBlock();

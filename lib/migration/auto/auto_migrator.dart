@@ -38,7 +38,12 @@ const autoMigrateFailKind = 'migration.autofail';
 /// Device-local key of the last finished run's instant.
 const autoMigrateLastRunKey = 'migration.auto.lastRun';
 
-/// A run is skipped when one finished less than this ago.
+/// Device-local key of the ids of the sources the finished runs had, one per
+/// line.
+const autoMigrateSourcesKey = 'migration.auto.sources';
+
+/// A run is skipped when one finished less than this ago, unless a source was
+/// installed since: an entry that found no home may have one there.
 const autoMigrateEvery = Duration(hours: 6);
 
 /// How often the gate is checked while the app stays open.
@@ -145,8 +150,17 @@ class AutoMigrator implements LibraryStartTask {
   Future<void> _gated() async {
     final at = await local.get(autoMigrateLastRunKey);
     final last = DateTime.tryParse(at ?? '');
-    if (last != null && clock().difference(last) < autoMigrateEvery) return;
+    if (last != null && clock().difference(last) < autoMigrateEvery) {
+      final had = await _hadSources();
+      final listed = had.isEmpty ? null : await sources();
+      if (listed == null || listed.every((s) => had.contains(s.ref.id))) return;
+    }
     await run();
+  }
+
+  Future<Set<String>> _hadSources() async {
+    final ids = await local.get(autoMigrateSourcesKey);
+    return {...?ids?.split('\n')};
   }
 
   /// One pass over the library; a call while one is in flight joins it.
@@ -263,6 +277,9 @@ class AutoMigrator implements LibraryStartTask {
     final offline = missed[offlineCause] ?? 0;
     if (moved > 0 || offline == 0 || offline < missedCount) {
       await local.set(autoMigrateLastRunKey, writeDate(clock()));
+      // The earlier ones stay: a server that is away for one run is not new.
+      final had = {...await _hadSources(), ...installed.keys};
+      await local.set(autoMigrateSourcesKey, had.join('\n'));
     }
     if (moving.isNotEmpty) {
       await _line(

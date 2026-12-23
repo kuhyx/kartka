@@ -77,7 +77,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   late ReaderSession _session;
   bool _menu = false;
   bool _fullscreen = false;
-  int _shownSegment = 0;
+  int? _shownSegment;
   bool _leaving = false;
   int? _precacheAt;
   int? _precacheWidth;
@@ -110,28 +110,37 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   void _changed() {
     final s = _session;
-    if (s.segment != _shownSegment) {
+    if (s.phase == ReaderPhase.ready && s.segment != _shownSegment) {
+      final opened = _shownSegment == null;
       _shownSegment = s.segment;
-      _toast(s.chapterName);
+      if (s.note case final note?) {
+        _toast(note, const Duration(seconds: 8));
+      } else if (!opened) {
+        _toast(s.chapterName);
+      }
     }
     setState(() {});
     _precacheAround();
   }
 
-  /// Names the chapter the reader just moved into.
-  void _toast(String name) => ScaffoldMessenger.maybeOf(context)
+  /// Names the chapter the reader just moved into, or says that its pages
+  /// are of another part.
+  void _toast(
+    String text, [
+    Duration duration = const Duration(milliseconds: 1500),
+  ]) => ScaffoldMessenger.maybeOf(context)
     ?..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: Text(name),
-        duration: const Duration(milliseconds: 1500),
+        content: Text(text),
+        duration: duration,
         behavior: SnackBarBehavior.floating,
       ),
     );
 
   void _retryOpen() {
     _session.dispose();
-    _shownSegment = 0;
+    _shownSegment = null;
     setState(() => _session = _open(fresh: true));
   }
 

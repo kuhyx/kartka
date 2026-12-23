@@ -153,6 +153,7 @@ class OpenCheck implements LibraryStartTask {
         if (got.standIn) 'standIn': true,
         if (got.offline) 'offline': true,
         'host': got.host,
+        'note': ?got.note,
       });
     } on Object catch (e) {
       if (await _ready()) return await _one(entry, attempt, newest: newest);

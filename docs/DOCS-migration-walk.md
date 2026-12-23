@@ -61,6 +61,7 @@ The `lib/migration/auto/` folder holds the code.
 The `library` starts a run on its first load.
 Each `update all` starts a run too, and a clock checks each hour.
 The key `migration.auto.lastRun` holds the last run for a 6 hour gap.
+A new `source` starts a run before that.
 
 - It takes each entry that `moveReason` names.
 - It takes the entries with no installed `source` first.

@@ -6,6 +6,7 @@ import 'package:kartka/reader/ui/chapter_transition.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/spoken_icon.dart';
+import '../../support/fake_stand_in.dart';
 import '../support/fakes.dart';
 import 'reader_harness.dart';
 
@@ -34,6 +35,15 @@ class _FlakyNext extends FakeSource {
   }
 }
 
+/// Its site blocks this device, but lists the chapters.
+class _Blocks extends FakeSource {
+  new() : super(chapterList: harnessChapters);
+
+  @override
+  Future<List<PageRef>> pages(String chapterUrl) async =>
+      throw const FakeBlock();
+}
+
 void main() {
   late ReaderHarness h;
 
@@ -50,6 +60,23 @@ void main() {
     await tester.sendKeyEvent(k);
     await h.settle(tester);
   }
+
+  testWidgets('pages of another part are said to be, long enough to read', (
+    tester,
+  ) async {
+    h = ReaderHarness(
+      source: _Blocks(),
+      standIns: FakeStandIns(_threeChapters())..note = 'This is chapter 1.',
+    );
+    await ltr(tester);
+    expect(find.widgetWithText(SnackBar, 'This is chapter 1.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await h.settle(tester);
+    expect(find.byType(SnackBar), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await h.settle(tester);
+    expect(find.byType(SnackBar), findsNothing);
+  });
 
   testWidgets('the last page marks read; one more lands on the next chapter', (
     tester,

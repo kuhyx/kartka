@@ -74,6 +74,7 @@ extension _Advance on ReaderSession {
         neighbours: neighboursOf(_chapters, url),
         pages: loaded.pages,
         offline: loaded.offline,
+        note: loaded.note,
         recorder: ProgressRecorder(
           pageCount: loaded.pages.length,
           landing: landing,

@@ -60,6 +60,8 @@ The split keeps each file small.
 - A spare holds at least 60 of 100 test books.
 - It never picks one with a mark, or one in `rejectedIds`.
 - The app leaves your `library` where it is.
+- A spare can lack the `chapter` you want.
+- Then the reader opens a close part and tells you.
 - A new `installPlan` starts one more run on each device.
 
 ## It tests each new source

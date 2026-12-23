@@ -1,5 +1,9 @@
 import 'package:kartka/core/models/json_fields.dart';
 
+/// Whether the chapter at [url] is a Flash animation: a comic of a site like
+/// Cyanide & Happiness can be one, and no reader shows a .swf (bcf6a474).
+bool isFlashChapter(String url) => url.toLowerCase().endsWith('.swf');
+
 /// One chapter of a manga (DOCS-contracts §1).
 class ChapterInfo {
   /// Creates chapter info.

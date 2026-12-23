@@ -32,8 +32,7 @@ class ContinueFab extends StatelessWidget {
   Widget build(BuildContext context) => StreamBuilder<ReadingProgress?>(
     stream: progress,
     builder: (context, snap) {
-      final target =
-          snap.data?.chapterUrl ?? firstUnread(controller.chapters, read)?.url;
+      final target = continueUrl(snap.data, controller.chapters, read);
       if (target == null) return const SizedBox.shrink();
       return FloatingActionButton(
         key: const ValueKey('continue'),

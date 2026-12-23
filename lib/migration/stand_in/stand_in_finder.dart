@@ -7,7 +7,10 @@ import 'package:kartka/migration/auto/auto_pick.dart';
 import 'package:kartka/migration/candidates/candidate_finder.dart';
 import 'package:kartka/migration/dedupe/dupe_facts.dart';
 import 'package:kartka/migration/same_manga.dart';
+import 'package:kartka/migration/stand_in/same_chapter.dart';
 import 'package:kartka/platform/extension_runtime.dart';
+
+export 'package:kartka/migration/stand_in/same_chapter.dart';
 
 /// A manga on another source, with its chapter list there.
 typedef StandIn = ({
@@ -15,44 +18,6 @@ typedef StandIn = ({
   String mangaUrl,
   List<ChapterInfo> chapters,
 });
-
-final _numberInUrl = RegExp(r'chapter-(\d+(?:\.\d+)?)');
-
-/// The urls in [list] (another source's) of the chapter [url] is in [own]:
-/// the ones with its number, or the only chapter when both have one, as a
-/// one-shot often has no number. The number is the one in [own], else in
-/// [url] itself, else [number] (the reading position's).
-///
-/// A one-shot is chapter 0 or 1 at one site and has no number at another
-/// (MangaDex): it is the only one without a number there.
-List<String> sameChapter(
-  String url,
-  List<ChapterInfo> own,
-  List<ChapterInfo> list, {
-  double? number,
-}) {
-  if (own.length == 1 && own.first.url == url && list.length == 1) {
-    return [list.first.url];
-  }
-  final wanted =
-      own.where((c) => c.url == url).firstOrNull?.number ??
-      double.tryParse(_numberInUrl.firstMatch(url)?.group(1) ?? '') ??
-      number;
-  if (wanted == null) return const [];
-  // [url] may be in a form the source no longer lists.
-  if (own.length == 1 && list.length == 1 && wanted <= 1) {
-    if ((list.first.number ?? 0) <= 1) return [list.first.url];
-  }
-  final same = [
-    for (final c in list)
-      if (c.number == wanted) c.url,
-  ];
-  if (same.isNotEmpty || wanted > 1) return same;
-  final blank = list.where((c) => c.number == null);
-  return blank.length == 1 && (wanted == 0 || list.length == 1)
-      ? [blank.first.url]
-      : const [];
-}
 
 /// A manga read outside the library as the entry to search for; null when
 /// this device stored no [details] of it.
@@ -93,7 +58,7 @@ class StandInFinder {
   /// this device stored of the entry, [known] what a metadata service knows,
   /// [number] the chapter's number when neither has it ([sameChapter]).
   /// [onError] hears every failed request to a target, [onMiss] why one of
-  /// them has nothing.
+  /// them has nothing, [onSure] each sure match that lacks the chapter.
   Future<StandIn?> find(
     LibraryEntry entry,
     String chapterUrl,
@@ -103,6 +68,7 @@ class StandInFinder {
     double? number,
     void Function(MangaSource source, Object error)? onError,
     void Function(String why)? onMiss,
+    void Function(StandIn found)? onSure,
   }) async {
     final result = Completer<StandIn?>();
     final asking = <Future<void>>[];
@@ -112,16 +78,13 @@ class StandInFinder {
           _on(
             target,
             entry,
-            (list) => sameChapter(
-              chapterUrl,
-              stored?.chapters ?? const [],
-              list,
-              number: number,
-            ).isNotEmpty,
+            chapterUrl,
+            number,
             stored,
             known,
             onError,
             onMiss,
+            onSure,
           ).then(
             (found) {
               if (found != null && !result.isCompleted) result.complete(found);
@@ -153,15 +116,19 @@ class StandInFinder {
   Future<StandIn?> _on(
     MangaSource target,
     LibraryEntry entry,
-    bool Function(List<ChapterInfo> list) hasChapter,
+    String chapterUrl,
+    double? number,
     DupeFacts? stored,
     MangaFacts? known,
     void Function(MangaSource source, Object error)? onError,
     void Function(String why)? onMiss,
+    void Function(StandIn found)? onSure,
   ) async {
     // The finder scores around a request that failed: a cancelled one has to
     // go again, not count as "nothing there".
     ExtensionCallCancelled? cancelled;
+    final own = stored?.chapters ?? const <ChapterInfo>[];
+    final wanted = chapterNumber(chapterUrl, own, number);
     final found =
         await CandidateFinder(
           [target],
@@ -173,6 +140,7 @@ class StandInFinder {
           },
         ).find(
           entry,
+          readChapter: wanted,
           storedDetails: stored?.details,
           storedChapters: stored?.chapters,
           known: known,
@@ -181,17 +149,21 @@ class StandInFinder {
     final sure = sureTargets(found);
     // The serialized series and its `(Pre-Serialization)` one are both sure
     // matches, and only one of them has the chapter.
+    final near = <String>[];
     for (final to in sure) {
       final list = await target.chapters(to.manga.url).timeout(timeout);
-      if (hasChapter(list)) {
-        return (source: target, mangaUrl: to.manga.url, chapters: list);
+      final here = (source: target, mangaUrl: to.manga.url, chapters: list);
+      if (sameChapter(chapterUrl, own, list, number: number).isNotEmpty) {
+        return here;
       }
+      onSure?.call(here);
+      near.add('"${to.manga.title}" ${numbersNear(wanted, list)}');
     }
     onMiss?.call(
       sure.isEmpty
           ? describe(found)
-          : '${target.ref.name}: not the chapter, in '
-                '${[for (final c in sure) '"${c.manga.title}" ${c.chapters}'].join(', ')}',
+          : '${target.ref.name}: not the chapter '
+                '${numbersNear(wanted, own)} -> $wanted, in ${near.join(', ')}',
     );
     return null;
   }

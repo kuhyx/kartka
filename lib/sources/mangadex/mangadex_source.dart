@@ -9,6 +9,7 @@ import 'package:kartka/sources/mangadex/mangadex_mapper.dart';
 import 'package:kartka/sources/mangadex/mangadex_parse.dart';
 import 'package:kartka/sources/mangadex/mangadex_settings_store.dart';
 import 'package:kartka/sources/mangadex/mangadex_urls.dart';
+import 'package:kartka/sources/mangadex/pixiv_pages.dart';
 import 'package:kartka/sources/mangadex/rate_limiter.dart';
 
 /// A MangaDex API error (non-2xx with MangaDex's error body).
@@ -139,8 +140,21 @@ class MangaDexSource
   @override
   Future<List<PageRef>> pages(String chapterUrl) async {
     final (urls, map) = await _ctx();
-    final body = await _get(urls.atHome(MangadexUrls.idOf(chapterUrl)));
-    return map.pages(body, headers);
+    final id = MangadexUrls.idOf(chapterUrl);
+    final hosted = map.pages(await _get(urls.atHome(id)), headers);
+    if (hosted.isNotEmpty) return hosted;
+    final chapter = (await _get(urls.chapter(id)))['data'];
+    final list = switch (chapter) {
+      {'attributes': {'externalUrl': final String link}} => PixivPages.listOf(
+        link,
+      ),
+      _ => null,
+    };
+    if (list == null) return hosted;
+    final res = await _http.get(list, headers: PixivPages.headers);
+    final body = _decode(res.body);
+    if (res.ok) return PixivPages.of(body);
+    throw MangadexApiException(list, res.statusCode, '${body['message']}');
   }
 
   Future<Json> _get(Uri url) async {

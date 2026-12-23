@@ -84,7 +84,7 @@ expect_status() {
 says() { grep -qF -- "$1" "$SANDBOX/log" || fail "no '$1' in: $(cat "$SANDBOX/log")"; }
 asked() { grep -qF -- "$1" "$SANDBOX/files/open-check/request.json" || fail "no '$1' asked"; }
 
-readonly OPENED='{"key":"s|a","title":"A","try":1,"standIn":true}'
+readonly OPENED='{"key":"s|a","title":"A","try":1,"standIn":true,"note":"This is chapter 2 from X."}'
 readonly BROKEN='{"key":"s|b","title":"B","try":1,"stage":"pages","error":"HTTP 403 https://x.test/b","elsewhere":"MangaDex: no pages"}'
 
 test_all_open() {
@@ -92,6 +92,7 @@ test_all_open() {
     printf '%s\n' "$OPENED" "$BROKEN" '{"key":"s|b","title":"B","try":2}' '{"done":true}' >"$SANDBOX/lines"
     expect_status 0
     says "2 of 2 manga open (1 from another source), 0 do not"
+    says "A: This is chapter 2 from X."
     asked '"newest": false'
     [[ "$(stat -c %a "$SANDBOX/files/open-check")" == 2777 ]] || fail "the app cannot write there, or adb not read it"
     [[ "$(stat -c %a "$SANDBOX/files/open-check/request.json")" == 666 ]] || fail "the app cannot read it"

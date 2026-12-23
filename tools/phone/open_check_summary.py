@@ -44,6 +44,9 @@ def summary(report: str) -> int:
     bad = failed(last)
     elsewhere = sum(1 for line in last.values() if line.get("standIn") and not line.get("stage"))
     print(f"{len(last) - len(bad)} of {total} manga open ({elsewhere} from another source), {len(bad)} do not")
+    for line in last.values():
+        if line.get("note") and not line.get("stage"):
+            print(f"  {line['title']}: {line['note']}")
     groups = defaultdict(list)
     for line in bad:
         groups[cause(line)].append(line)

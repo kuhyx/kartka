@@ -10,7 +10,8 @@
 ///   case aside), 0 when both list authors and none agree;
 /// - description (0.25): the overlap coefficient of their content words
 ///   (|A ∩ B| / min(|A|, |B|), so one source's longer blurb does not dilute
-///   it), mapped from 0.15 → 0 to 0.5 → 1;
+///   it), mapped from 0.15 → 0 to 0.5 → 1; under 0.5 it counts as unknown
+///   when the names settle it ([SameManga.sameByName]);
 /// - chapters (0.1): the smaller over the larger count, 0.5 or more being
 ///   plausible (1); against what kuhy has read when the wanted count is
 ///   unknown.
@@ -176,13 +177,31 @@ class SameManga {
     return null;
   }
 
+  /// Whether the names alone tell that [hit] is [wanted], so a synopsis in
+  /// other words is no sign against it: the exact title with the same author,
+  /// or, with an author unknown, an exact title of [_longTitle] words or more.
+  bool sameByName(MangaFacts hit) => switch (authorScore(hit)) {
+    1 => titleScore(hit) >= 1,
+    null => wanted.names.any(
+      (a) =>
+          _titleWords(a).length >= _longTitle &&
+          hit.names.any((b) => titleSimilarity(a, b) >= 1),
+    ),
+    _ => false,
+  };
+
   /// How sure it is that [hit] is [wanted], in [0, 1].
-  double score(MangaFacts hit) =>
-      titleWeight * titleScore(hit) +
-      _authorWeight * (authorScore(hit) ?? _unknown) +
-      _descriptionWeight * (descriptionScore(hit) ?? _unknown) +
-      _chapterWeight * (chapterScore(hit) ?? _unknown);
+  double score(MangaFacts hit) {
+    var synopsis = descriptionScore(hit) ?? _unknown;
+    if (synopsis < _unknown && sameByName(hit)) synopsis = _unknown;
+    return titleWeight * titleScore(hit) +
+        _authorWeight * (authorScore(hit) ?? _unknown) +
+        _descriptionWeight * synopsis +
+        _chapterWeight * (chapterScore(hit) ?? _unknown);
+  }
 }
+
+const _longTitle = 6;
 
 const _minWords = 6;
 

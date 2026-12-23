@@ -1,4 +1,4 @@
-import 'package:kartka/core/models/chapter_info.dart';
+import 'package:kartka/core/models/models.dart';
 
 /// [chapters] oldest-first. When every chapter has a number they are sorted
 /// by it (stable, so same-number releases keep source order); otherwise the
@@ -22,6 +22,28 @@ ChapterInfo? firstUnread(List<ChapterInfo> order, Set<String> read) {
     if (!read.contains(c.url)) return c;
   }
   return order.isEmpty ? null : order.first;
+}
+
+/// The chapter Continue opens: the one at the reading [position], else the
+/// first unread one of [order]. A position on a Flash animation
+/// ([isFlashChapter]) goes on with the chapter after it, or the last one.
+String? continueUrl(
+  ReadingProgress? position,
+  List<ChapterInfo> order,
+  Set<String> read,
+) {
+  if (position != null && !isFlashChapter(position.chapterUrl)) {
+    return position.chapterUrl;
+  }
+  final shown = [
+    for (final c in order)
+      if (!isFlashChapter(c.url)) c,
+  ];
+  if (position == null) return firstUnread(shown, read)?.url;
+  for (final c in shown) {
+    if ((c.number ?? -1) > position.chapterNumber) return c.url;
+  }
+  return shown.lastOrNull?.url;
 }
 
 /// Chapters of [order] whose url is not in [read], order kept.

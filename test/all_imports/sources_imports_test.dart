@@ -26,6 +26,7 @@ import 'package:kartka/sources/mangadex/mangadex_settings_store.dart';
 import 'package:kartka/sources/mangadex/mangadex_settings_tile.dart';
 import 'package:kartka/sources/mangadex/mangadex_source.dart';
 import 'package:kartka/sources/mangadex/mangadex_urls.dart';
+import 'package:kartka/sources/mangadex/pixiv_pages.dart';
 import 'package:kartka/sources/mangadex/rate_limiter.dart';
 import 'package:kartka/sources/suwayomi/legacy_urls.dart';
 import 'package:kartka/sources/suwayomi/search_slots.dart';

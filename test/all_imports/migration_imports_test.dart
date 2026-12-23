@@ -30,6 +30,8 @@ import 'package:kartka/migration/migration_outcome.dart';
 import 'package:kartka/migration/migration_target.dart';
 import 'package:kartka/migration/migrator.dart';
 import 'package:kartka/migration/same_manga.dart';
+import 'package:kartka/migration/stand_in/near_chapter.dart';
+import 'package:kartka/migration/stand_in/same_chapter.dart';
 import 'package:kartka/migration/stand_in/stand_in_finder.dart';
 import 'package:kartka/migration/stand_in/stand_in_reader.dart';
 import 'package:kartka/migration/stand_in/stand_in_wiring.dart';

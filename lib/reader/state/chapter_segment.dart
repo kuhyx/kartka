@@ -11,6 +11,7 @@ class ChapterSegment {
     required this.pages,
     required this.offline,
     required this.recorder,
+    this.note,
   });
 
   /// Chapter URL.
@@ -28,6 +29,9 @@ class ChapterSegment {
   /// Debounced progress writes and the read mark, for this chapter only.
   final ProgressRecorder recorder;
 
+  /// What to tell when [pages] are of another part than this chapter.
+  final String? note;
+
   /// This segment with [n] as its neighbours (a chapter list fetched
   /// again), keeping its pages and recorder.
   ChapterSegment withNeighbours(ChapterNeighbours n) => ChapterSegment(
@@ -36,6 +40,7 @@ class ChapterSegment {
     pages: pages,
     offline: offline,
     recorder: recorder,
+    note: note,
   );
 
   /// Display name of the chapter.

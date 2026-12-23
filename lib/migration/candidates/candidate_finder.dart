@@ -202,7 +202,7 @@ class CandidateFinder {
       );
     });
     final (ownDetails, ownChapters) = await ownFacts;
-    wanted = wanted.withDetails(ownDetails, chapters: ownChapters?.length);
+    wanted = wanted.withDetails(ownDetails, chapters: countOf(ownChapters));
     match = SameManga(wanted);
     _sortHits(hits);
     final kept = hits.take(maxCandidates).toList();
@@ -220,10 +220,10 @@ class CandidateFinder {
         manga: h.manga,
         score: match.score(
           MangaFacts(title: h.manga.title)
-              .withDetails(details, chapters: chapters?.length),
+              .withDetails(details, chapters: countOf(chapters)),
         ),
         rank: h.rank,
-        chapters: chapters?.length,
+        chapters: countOf(chapters),
         newest: newestOf(chapters),
         description: details?.description,
         previewChapterUrl: firstOf(chapters)?.url,
@@ -233,7 +233,7 @@ class CandidateFinder {
       wanted: wanted,
       lanes: lanes(),
       best: best.nonNulls.toList()..sort(MigrationCandidate.compare),
-      ownChapters: ownChapters?.length,
+      ownChapters: countOf(ownChapters),
       ownNewest: newestOf(ownChapters),
       searchError: searchError,
     );

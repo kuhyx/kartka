@@ -229,6 +229,15 @@ void main() {
 void _firstOfTests() {
   ChapterInfo ch(String url, [double? n]) =>
       ChapterInfo(url: url, name: url, number: n);
+  test(
+    'countOf: every upload of a chapter is one, each without a number too',
+    () {
+      expect(countOf([ch('/a', 1), ch('/b', 1), ch('/c', 1.5), ch('/d')]), 3);
+      expect(countOf([ch('/a'), ch('/b')]), 2);
+      expect(countOf(const []), 0);
+      expect(countOf(null), isNull);
+    },
+  );
   test('firstOf: lowest number, else the last listed, else none', () {
     expect(firstOf([ch('/3', 3), ch('/x'), ch('/1', 1)])?.url, '/1');
     expect(firstOf([ch('/b'), ch('/a')])?.url, '/a');

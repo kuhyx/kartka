@@ -54,6 +54,9 @@ AllManga needs the manga to find a chapter.
 The host keeps the last chapter lists.
 The extension gets the chapter from that list.
 
+The app leaves `.swf` chapters out of the list.
+The app opens the next chapter instead.
+
 Downloads run inside `runAsBackground`, so each of their calls carries
 `background: true`. A shown page that starts loading sends
 `cancelBackground`; each cancelled call fails with code `cancelled`

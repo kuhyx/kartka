@@ -393,6 +393,18 @@ void main() {
     updater.cycle();
     await auto.idle;
     expect(await a.local.get(autoMigrateLastRunKey), first);
+    // A source installed since then: an entry may have a home there now.
+    await a.local.set(autoMigrateSourcesKey, 'gone');
+    updater.cycle();
+    await pumpEventQueue();
+    await auto.idle;
+    final early = await a.local.get(autoMigrateLastRunKey);
+    expect(early, isNot(first));
+    expect(await a.local.get(autoMigrateSourcesKey), startsWith('gone\n'));
+    updater.cycle();
+    await pumpEventQueue();
+    await auto.idle;
+    expect(await a.local.get(autoMigrateLastRunKey), early);
     a.now = a.now.add(autoMigrateEvery);
     a.ticks.add(null);
     await pumpEventQueue();

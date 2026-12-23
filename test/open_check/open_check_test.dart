@@ -66,6 +66,7 @@ void main() {
           standIn: entry.mangaUrl == 'b',
           offline: entry.mangaUrl == 'c',
           host: 'own.test',
+          note: 'part 1',
         );
       },
     ).start();
@@ -92,6 +93,7 @@ void main() {
           containsPair('key', 'own|b'),
           containsPair('title', 'Manga b'),
           containsPair('standIn', true),
+          containsPair('note', 'part 1'),
           containsPair('chapter', 'b/1'),
           isNot(contains('stage')),
         ),

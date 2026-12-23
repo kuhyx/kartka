@@ -10,6 +10,7 @@ import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/migration/dedupe/dupe_facts.dart';
 import 'package:kartka/migration/same_manga.dart';
+import 'package:kartka/migration/stand_in/near_chapter.dart';
 import 'package:kartka/migration/stand_in/stand_in_finder.dart';
 import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/platform/key_value_store.dart';
@@ -98,6 +99,7 @@ class StandInReader implements StandInPages {
     PageFetch fetch, {
     bool fresh = false,
     void Function()? onStandIn,
+    void Function(String note)? onNear,
   }) async {
     final (ownId, mangaUrl) = splitMangaKey(key);
     // Why the own source gives no pages: thrown when nothing else does.
@@ -122,9 +124,10 @@ class StandInReader implements StandInPages {
     }
     onStandIn?.call();
     final misses = _misses[key] = [];
+    final near = NearChapters();
     List<PageRef>? pages;
     try {
-      pages = await _elsewhere(key, ownId, chapterUrl, fetch, misses.add)
+      pages = await _elsewhere(key, ownId, chapterUrl, fetch, misses.add, near)
           .timeout(
             limit,
             onTimeout: () {
@@ -137,6 +140,14 @@ class StandInReader implements StandInPages {
     } on Object catch (e) {
       // The search failed (a store, a lookup): the refusal is the answer.
       misses.add('$e');
+    }
+    if (onNear != null && pages == null) {
+      for (final n in near.best(maxUploads)) {
+        pages = await _pagesOf(n.found, n.urls, fetch);
+        if (pages == null) continue;
+        onNear(n.note);
+        break;
+      }
     }
     if (pages != null) _misses.remove(key);
     return pages ?? Error.throwWithStackTrace(refusal!, stack);
@@ -156,13 +167,14 @@ class StandInReader implements StandInPages {
 
   /// The chapter's pages on the first source that has them: the remembered
   /// stand-in, else the ones the finder brings, one after another. Null when
-  /// none has.
+  /// none has; [near] then holds those with a part near it.
   Future<List<PageRef>?> _elsewhere(
     MangaKey key,
     String ownId,
     String chapterUrl,
     PageFetch fetch,
     void Function(String why) onMiss,
+    NearChapters near,
   ) async {
     final (listed, facts, number) = await (
       targets(ownId),
@@ -188,6 +200,7 @@ class StandInReader implements StandInPages {
     final entry = await entryOf(key) ?? entryOfDetails(key, facts?.details);
     if (entry == null) return null;
     final names = await known(entry);
+    final wanted = chapterNumber(chapterUrl, own, number);
     while (left.isNotEmpty) {
       final found = await _finder.find(
         entry,
@@ -198,6 +211,7 @@ class StandInReader implements StandInPages {
         number: number,
         onError: _heard,
         onMiss: onMiss,
+        onSure: (found) => near.add(found, wanted),
       );
       if (found == null) return null;
       final pages = await _pagesOf(found, urlsIn(found), fetch);
