@@ -40,10 +40,11 @@ case "$1 ${2:-}" in
     "shell chmod") chmod "$3" "$(local_path "$4")" ;;
     "shell settings") [[ "$3" == put ]] || echo 0 ;;
     "shell dumpsys")
-        # The home screen is in front until the app is started once more.
-        if [[ -n "${STUB_HOME:-}" && "$(grep -c monkey "$STUB_DIR/calls")" == 1 ]]; then
-            echo "  mCurrentFocus=Window{1 u0 x/.NexusLauncherActivity}"
-        fi
+        echo "  mCurrentFocus=Window{1 u0 x/.${STUB_TOP:-NexusLauncherActivity}}"
+        ;;
+    "shell pidof")
+        # A closed app has no process until it is started once more.
+        if [[ -z "${STUB_CLOSED:-}" || "$(grep -c monkey "$STUB_DIR/calls")" != 1 ]]; then echo 42; fi
         ;;
     "shell monkey")
         dir="$STUB_DIR/files/open-check"
@@ -128,13 +129,30 @@ test_a_stuck_app() {
     expect_status 1 --resume
 }
 
-test_an_app_off_screen_is_brought_back() {
+starts() { [[ "$(grep -c monkey "$SANDBOX/calls")" == "$1" ]] || fail "not started $1 time(s)"; }
+
+test_the_run_goes_on_off_screen() {
     setup
     echo "$OPENED" >"$SANDBOX/lines"
-    STUB_HOME=1 expect_status 2
-    says "the app was off screen: brought back"
-    [[ "$(grep -c monkey "$SANDBOX/calls")" == 2 ]] || fail "not brought back once"
-    [[ "$(grep -c force-stop "$SANDBOX/calls")" == 1 ]] || fail "restarted"
+    expect_status 2
+    asked '"offScreen": true'
+    starts 1
+    (($(grep -c 'deviceidle tempwhitelist -d 1800000 com.kuhy.kartka' "$SANDBOX/calls") > 1)) ||
+        fail "the allow-list is not renewed"
+}
+
+test_a_closed_app_is_started_again() {
+    setup
+    echo "$OPENED" >"$SANDBOX/lines"
+    STUB_CLOSED=1 expect_status 2
+    says "the app was closed: started again"
+    starts 2
+    [[ "$(grep -c force-stop "$SANDBOX/calls")" == 1 ]] || fail "stopped twice"
+    setup
+    echo "$OPENED" >"$SANDBOX/lines"
+    # Another app is in front: kuhy uses the phone.
+    STUB_CLOSED=1 STUB_TOP=OtherActivity expect_status 2
+    starts 1
 }
 
 test_no_device_and_bad_option() {
@@ -149,7 +167,8 @@ main() {
     test_failed_are_listed_and_asked_again
     test_nothing_failed_before
     test_a_stuck_app
-    test_an_app_off_screen_is_brought_back
+    test_the_run_goes_on_off_screen
+    test_a_closed_app_is_started_again
     test_no_device_and_bad_option
     if ((FAILS > 0)); then
         echo "$FAILS check(s) failed"

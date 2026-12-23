@@ -14,9 +14,9 @@ import 'package:kartka/platform/blob_store.dart';
 /// `tools/phone/check_all_manga.sh` asks for a run by putting [requestKey]
 /// into the store a PC can reach, starts the app, and reads [reportKey]:
 ///
-/// - the request: `{"id": "<any>", "newest": false, "keys": [..]}`; `keys`
-///   absent = the whole library, `newest` = each manga's last chapter
-///   instead of its Continue one;
+/// - the request: `{"id": "<any>", "newest": false, "offScreen": true,
+///   "keys": [..]}`; `keys` absent = the whole library, `newest` = each
+///   manga's last chapter instead of its Continue one;
 /// - the report, one JSON line each: `{"id", "total"}`, then one line per
 ///   manga opened, then `{"done": true}`. A failed manga goes once more at
 ///   the end (`"try": 2`), as a dropped connection is no broken manga; the
@@ -24,7 +24,8 @@ import 'package:kartka/platform/blob_store.dart';
 ///
 /// A run the app did not finish goes on at the next start, and one waits
 /// while the app is off screen: Android cuts its network there, and every
-/// manga would fail for that.
+/// manga would fail for that. `offScreen` = the PC keeps the network open, so
+/// the run goes on behind whatever kuhy does with the phone.
 class OpenCheck implements LibraryStartTask {
   /// A check over [files], the store shared with the PC.
   new({
@@ -69,6 +70,10 @@ class OpenCheck implements LibraryStartTask {
   final Future<void> Function(Duration) _sleep;
   final _lines = <Map<String, Object?>>[];
   Future<void> _written = Future.value();
+  bool _offScreen = false;
+
+  /// Waits for the screen when the run needs it: true if it had to wait.
+  Future<bool> _ready() => _offScreen ? Future.syncValue(false) : onScreen();
 
   @override
   Future<void> start() async {
@@ -82,6 +87,7 @@ class OpenCheck implements LibraryStartTask {
     }
     final only = (asked['keys'] as List<Object?>?)?.toSet();
     final newest = asked['newest'] == true;
+    _offScreen = asked['offScreen'] == true;
     final all = [
       for (final e in await library())
         if (only == null || only.contains(e.key)) e,
@@ -119,7 +125,7 @@ class OpenCheck implements LibraryStartTask {
       while (running.length >= parallel) {
         await Future.any(running);
       }
-      await onScreen();
+      await _ready();
       final one = _one(entry, attempt, newest: newest);
       running.add(one);
       unawaited(one.whenComplete(() => running.remove(one)));
@@ -149,7 +155,7 @@ class OpenCheck implements LibraryStartTask {
         'host': got.host,
       });
     } on Object catch (e) {
-      if (await onScreen()) return await _one(entry, attempt, newest: newest);
+      if (await _ready()) return await _one(entry, attempt, newest: newest);
       final failure = e is OpenFailure ? e : null;
       line.addAll({
         'chapter': failure?.chapterUrl,

@@ -7,9 +7,12 @@
 # a stand-in source when the site blocks the phone. This script leaves the
 # request in the app's files dir, starts the app, and reads the report.
 # About 25 min for 700 manga (MangaDex allows 40 page lists a minute). It
-# restarts the app and keeps its screen on; reading marks do not change.
-# Off screen the app waits, as Android cuts its network there: left on the
-# home screen for HOME_S it is brought back, another app in front is let be.
+# restarts the app and keeps the screen on; reading marks do not change.
+# The phone stays free for other apps: Android cuts the network of an app off
+# screen and freezes it, so the app is put on the phone's temporary allow-list,
+# renewed at every look, which runs out by itself after ALLOW_MS. Should
+# Android still close the app, it is started again once the phone sat on its
+# home screen for HOME_S; another app in front is let be.
 # A run cut off (cable, reboot) goes on when the app starts: use --resume.
 #
 # Usage: tools/phone/check_all_manga.sh [--newest] [--failed | --resume]
@@ -30,6 +33,7 @@ readonly DEST="${KARTKA_CHECK_DEST:-$HOME/data/claude-scratch/kartka-open-check}
 readonly POLL_S="${POLL_S:-15}"
 readonly STALL_S="${STALL_S:-300}"
 readonly HOME_S="${HOME_S:-45}"
+readonly ALLOW_MS=1800000
 readonly APP=com.kuhy.kartka
 readonly REMOTE="/sdcard/Android/data/$APP/files/open-check"
 readonly REPORT="$DEST/report.jsonl"
@@ -65,15 +69,25 @@ start_app() {
     phone shell input keyevent KEYCODE_WAKEUP
     phone shell am force-stop "$APP"
     show_app || die "the app did not start"
+    allow_off_screen || die "the phone did not allow the app its network off screen"
 }
 
 show_app() {
     phone shell monkey -p "$APP" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 }
 
-# Brings the app back once the phone sat on its home screen for HOME_S.
-keep_in_front() {
+# Leaves the app its network and its processor time while it is off screen.
+allow_off_screen() {
+    phone shell cmd deviceidle tempwhitelist -d "$ALLOW_MS" "$APP" >/dev/null
+}
+
+# Starts a closed app again once the phone sat on its home screen for HOME_S.
+keep_running() {
     local top
+    if [[ -n "$(phone shell pidof "$APP" || true)" ]]; then
+        HOME_SINCE=""
+        return
+    fi
     top="$(phone shell dumpsys window | grep mCurrentFocus || true)"
     if [[ "$top" != *auncher* ]]; then
         HOME_SINCE=""
@@ -81,7 +95,7 @@ keep_in_front() {
     fi
     HOME_SINCE="${HOME_SINCE:-$SECONDS}"
     if ((SECONDS - HOME_SINCE >= HOME_S)); then
-        echo "the app was off screen: brought back"
+        echo "the app was closed: started again"
         show_app || true
         HOME_SINCE=""
     fi
@@ -101,9 +115,10 @@ watch_run() {
             last=$SECONDS
             python3 "$HERE/open_check_summary.py" --progress "$REPORT" "$now"
         elif ((SECONDS - last > STALL_S)); then
-            die "no news for ${STALL_S}s (screen locked, or the app was left?); --resume goes on"
+            die "no news for ${STALL_S}s (the app was closed?); --resume goes on"
         fi
-        keep_in_front
+        allow_off_screen || true
+        keep_running
         sleep "$POLL_S"
     done
 }

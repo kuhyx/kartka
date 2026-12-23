@@ -66,7 +66,7 @@ def main(args: list[str]) -> int:
         print(f"{len(last)} of {total} opened, {len(failed(last))} failed so far", flush=True)
         return 0
     if args[0] == "--request":
-        request = {"id": args[1], "newest": args[2] == "true"}
+        request = {"id": args[1], "newest": args[2] == "true", "offScreen": True}
         if len(args) > 3:
             request["keys"] = [line["key"] for line in failed(results(args[4])[1])]
         print(json.dumps(request))

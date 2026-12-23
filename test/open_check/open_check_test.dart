@@ -148,6 +148,17 @@ void main() {
     },
   );
 
+  test('with the network kept open the run needs no screen', () async {
+    await put(OpenCheck.requestKey, '{"id":"1","offScreen":true}');
+    errors = {
+      'a': [Exception('dropped')],
+    };
+    screen = Completer();
+    await run();
+    expect(opened, ['a', 'b', 'c', 'd', 'e', 'a']);
+    expect((await report()).last, {'done': true});
+  });
+
   test('keys and newest narrow the run', () async {
     await put(
       OpenCheck.requestKey,
