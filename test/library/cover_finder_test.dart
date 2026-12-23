@@ -252,7 +252,9 @@ void main() {
       path: '/manga/BqeY/japanese-flag-icon-tonari-no-seki',
     ).get(_server);
     expect(names.asked.last, 'Tonari no Seki');
-    expect(loaded, ['yes', 'yes', 'yes']);
+    names.series = [_series('The Senpai', 'yes')];
+    await finder({}, title: 'The Senpai (3-page Manga)').get(_server);
+    expect(loaded, ['yes', 'yes', 'yes', 'yes']);
   });
 
   test('a cover whose site is gone comes from the Internet Archive last, one '

@@ -25,7 +25,7 @@ final _doubled = RegExp(r'(?<=([a-z]))\1$');
 
 /// What a site put in a title that is no part of the name.
 final _noise = RegExp(
-  r'^\w+ flag icon | Project dj(?= - )| \(Doujinshi\)$',
+  r'^\w+ flag icon | Project dj(?= - )| \((Doujinshi|\d+-page Manga)\)$',
   caseSensitive: false,
 );
 
