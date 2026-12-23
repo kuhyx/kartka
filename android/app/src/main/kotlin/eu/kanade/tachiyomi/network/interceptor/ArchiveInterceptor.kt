@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.network.interceptor
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
+import okhttp3.Request
 import okhttp3.Response
 import java.net.UnknownHostException
 
@@ -23,7 +24,7 @@ class ArchiveInterceptor : Interceptor {
         } catch (gone: UnknownHostException) {
             val copy = SITES[request.url.host]?.invoke(request.url) ?: throw gone
             val answer = try {
-                chain.proceed(request.newBuilder().url(copy).build())
+                askTwice(chain, request.newBuilder().url(copy).build())
             } catch (_: UnknownHostException) {
                 // No name has an address: the phone is offline.
                 throw gone
@@ -33,7 +34,17 @@ class ArchiveInterceptor : Interceptor {
         }
     }
 
+    /** The archive answers about one request in 16 with 503 (2026-12-23). */
+    private fun askTwice(chain: Interceptor.Chain, request: Request): Response {
+        val first = chain.proceed(request)
+        if (first.code != BUSY) return first
+        first.close()
+        return chain.proceed(request)
+    }
+
     private companion object {
+        const val BUSY = 503
+
         /** A closed site's host, and where the copy of one of its URLs is. */
         val SITES = mapOf<String, (HttpUrl) -> HttpUrl>(
             "www.blastwave-comic.com" to { url ->

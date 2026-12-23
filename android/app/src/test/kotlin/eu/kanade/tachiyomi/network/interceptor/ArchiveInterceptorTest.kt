@@ -14,6 +14,7 @@ import java.net.UnknownHostException
 
 class ArchiveInterceptorTest {
     private val asked = mutableListOf<String>()
+    private var busy = 0
 
     /** Asks for [url] while only the hosts in [alive] have an address. */
     private fun get(url: String, vararg alive: String): Response {
@@ -23,7 +24,8 @@ class ArchiveInterceptorTest {
             val sent = args[0] as Request
             asked += sent.url.toString()
             if (sent.url.host !in alive) throw UnknownHostException(sent.url.host)
-            Response.Builder().request(sent).protocol(Protocol.HTTP_2).code(200)
+            val code = if (busy-- > 0) 503 else 200
+            Response.Builder().request(sent).protocol(Protocol.HTTP_2).code(code)
                 .message("").body("ok".toResponseBody()).build()
         }
         val chain = Proxy.newProxyInstance(
@@ -49,6 +51,14 @@ class ArchiveInterceptorTest {
     fun aStripIsAskedForWhereItWasSaved() {
         get("$SITE/index.php?nro=93", ARCHIVE)
         assertEquals("$COPY/index.php?p=comic&nro=93", asked.last())
+    }
+
+    @Test
+    fun aBusyArchiveIsAskedOnceMore() {
+        busy = 1
+        assertEquals(200, get("$SITE/index.php", ARCHIVE).code)
+        busy = 2
+        assertEquals(503, get("$SITE/index.php", ARCHIVE).code)
     }
 
     @Test
