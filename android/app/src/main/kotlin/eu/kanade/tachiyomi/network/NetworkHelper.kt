@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.network
 
 import android.content.Context
 import com.kuhy.kartka.ext.KartkaUserAgent
+import eu.kanade.tachiyomi.network.interceptor.ArchiveInterceptor
 import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UncaughtExceptionInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
@@ -31,6 +32,7 @@ class NetworkHelper(context: Context) {
             // Keiyoushi's lib refuses a client with BrotliInterceptor and
             // needs one named CloudflareInterceptor (Mihon's layout).
             .addInterceptor(CloudflareInterceptor())
+            .addInterceptor(ArchiveInterceptor())
             // Holds downloads back in front of a limiter the extension
             // brings itself, so a shown page finds a permit free (Pace).
             .addInterceptor(Pace.interceptor)

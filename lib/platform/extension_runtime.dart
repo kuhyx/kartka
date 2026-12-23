@@ -163,10 +163,13 @@ String extImageUrl(
   queryParameters: {'i': '$index', 'u': url, 'img': ?imageUrl},
 ).toString();
 
-/// The source whose extension serves [imageUrl]; null for a plain URL.
+/// The source whose extension serves [imageUrl], by its `SourceRef.id`: the
+/// URL has the extension's own id, without `suwayomi:`. Null for a plain URL.
 String? extImageSource(String imageUrl) {
   final uri = Uri.tryParse(imageUrl);
-  return uri?.scheme == kartkaExtScheme ? uri?.pathSegments.firstOrNull : null;
+  return uri != null && uri.scheme == kartkaExtScheme
+      ? 'suwayomi:${uri.pathSegments.single}'
+      : null;
 }
 
 /// Loads a [kartkaExtScheme] URL through [runtime].

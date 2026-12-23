@@ -95,6 +95,7 @@ void main() {
     expect(chapters.last.number, 1.1);
     final pages = await source.pages('/c/2');
     expect(pages.map((p) => p.index), [0, 1]);
+    expect(extImageSource(pages.first.imageUrl), source.ref.id);
     final loader = PageImageLoader(
       http: FakeKartkaHttp(),
       blobs: MemoryBlobStore(),

@@ -7,7 +7,7 @@ import 'package:kartka/platform/memory/memory_stores.dart';
 
 import '../fakes.dart';
 
-const _key = 'dot|/m/one';
+const _key = 'suwayomi:1|/m/one';
 const _challenge = ExtensionRuntimeException(
   'Cloudflare challenge: open the source in WebView once',
 );
@@ -21,24 +21,25 @@ ScriptedSource _has(String id) => ScriptedSource(id)
     chapterCount: 3,
   );
 
+/// As DeviceExtSource makes them: with the extension's own id.
 PageRef _pageOf(String id) =>
-    PageRef(index: 0, imageUrl: extImageUrl(id, index: 0));
+    PageRef(index: 0, imageUrl: extImageUrl(id.split(':').last, index: 0));
 
 /// A site that lists a chapter's pages but refuses their images (bcf6a474).
 void main() {
   late List<ScriptedSource> others;
   late DateTime clock;
   late StandInReader reader;
-  final own = ScriptedSource('dot');
+  final own = ScriptedSource('suwayomi:1');
 
   setUp(() {
-    others = [_has('a'), _has('b')];
+    others = [_has('suwayomi:2'), _has('suwayomi:3')];
     clock = DateTime.utc(2026, 12, 23);
     reader = StandInReader(
       targets: (_) async => others,
       entryOf: (key) async => LibraryEntry(
         key: key,
-        sourceId: 'dot',
+        sourceId: 'suwayomi:1',
         mangaUrl: '/m/one',
         title: 'One Two Three',
         addedAt: DateTime.utc(2026),
@@ -46,7 +47,7 @@ void main() {
       ),
       stored: (_) async => (
         details: const MangaDetails(
-          sourceId: 'dot',
+          sourceId: 'suwayomi:1',
           url: '/m/one',
           title: 'One Two Three',
           authors: ['Ann Author'],
@@ -76,38 +77,44 @@ void main() {
   }
 
   test('one after another is left, for this manga only', () async {
-    expect(await from(), 'dot');
-    expect(reader.imageFailed(_key, _pageOf('dot'), _challenge), 'dot');
-    expect(await from(), 'a');
-    expect(await from(key: 'dot|/m/two'), 'dot');
-    expect(reader.blocked('dot'), isFalse);
-    expect(reader.imageFailed(_key, _pageOf('a'), _challenge), 'a');
-    expect(await from(), 'b');
+    expect(await from(), 'suwayomi:1');
+    expect(
+      reader.imageFailed(_key, _pageOf('suwayomi:1'), _challenge),
+      'suwayomi:1',
+    );
+    expect(await from(), 'suwayomi:2');
+    expect(await from(key: 'suwayomi:1|/m/two'), 'suwayomi:1');
+    expect(reader.blocked('suwayomi:1'), isFalse);
+    expect(
+      reader.imageFailed(_key, _pageOf('suwayomi:2'), _challenge),
+      'suwayomi:2',
+    );
+    expect(await from(), 'suwayomi:3');
     expect(reader.whyNone(_key), isNull);
   });
 
   test('Retry, and a later open, ask the source again', () async {
-    reader.imageFailed(_key, _pageOf('dot'), _challenge);
-    expect(await from(fresh: true), 'dot');
-    expect(await from(), 'a');
+    reader.imageFailed(_key, _pageOf('suwayomi:1'), _challenge);
+    expect(await from(fresh: true), 'suwayomi:1');
+    expect(await from(), 'suwayomi:2');
     clock = clock.add(StandInReader.rest);
-    expect(await from(), 'dot');
+    expect(await from(), 'suwayomi:1');
   });
 
   test('with nothing else, its pages come again, and why', () async {
     reader
-      ..imageFailed(_key, _pageOf('dot'), _challenge)
-      ..imageFailed(_key, _pageOf('a'), _challenge);
-    others = [_has('a')];
-    expect(await from(), 'dot');
+      ..imageFailed(_key, _pageOf('suwayomi:1'), _challenge)
+      ..imageFailed(_key, _pageOf('suwayomi:2'), _challenge);
+    others = [_has('suwayomi:2')];
+    expect(await from(), 'suwayomi:1');
     expect(reader.whyNone(_key), contains('Cloudflare challenge'));
   });
 
   test('any other failure, and a plain image, change nothing', () async {
     const gone = ExtensionRuntimeException('HTTP error 404');
-    expect(reader.imageFailed(_key, _pageOf('dot'), gone), isNull);
+    expect(reader.imageFailed(_key, _pageOf('suwayomi:1'), gone), isNull);
     const plain = PageRef(index: 0, imageUrl: 'https://img.test/1.png');
     expect(reader.imageFailed(_key, plain, _challenge), isNull);
-    expect(await from(), 'dot');
+    expect(await from(), 'suwayomi:1');
   });
 }
