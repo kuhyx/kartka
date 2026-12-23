@@ -182,12 +182,19 @@ class DownloadEngine {
     final key = pageBlobKey(task.mangaKey, task.chapter.url, page.index);
     final existing = stored.contains(key) ? await blobs.get(key) : null;
     if (existing != null) return existing.length;
-    final data = await _guarded(hostOf(page.imageUrl), shouldStop, () async {
-      // In the host's slot, so a shown page that starts mid-chapter holds
-      // back every page after it, not only the ones not yet queued.
-      await shownPageIdle();
-      return await loadPage(page);
-    });
+    final Uint8List data;
+    try {
+      data = await _guarded(hostOf(page.imageUrl), shouldStop, () async {
+        // In the host's slot, so a shown page that starts mid-chapter holds
+        // back every page after it, not only the ones not yet queued.
+        await shownPageIdle();
+        return await loadPage(page);
+      });
+    } on Object catch (e) {
+      // Images a site refuses: the next run reads another source.
+      standIns()?.imageFailed(task.mangaKey, page, e);
+      rethrow;
+    }
     await blobs.put(key, data);
     return data.length;
   }

@@ -110,6 +110,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   void _changed() {
     final s = _session;
+    // Read from another source from here on: its note is new.
+    if (s.phase == ReaderPhase.loading) _shownSegment = null;
     if (s.phase == ReaderPhase.ready && s.segment != _shownSegment) {
       final opened = _shownSegment == null;
       _shownSegment = s.segment;

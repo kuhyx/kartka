@@ -43,6 +43,7 @@ void main() {
   late ReadingProgress? progress;
   late Uint8List image;
   late FakeStandIns standIns;
+  String? refused;
   late FakeDownloads downloads;
 
   setUp(() {
@@ -52,6 +53,7 @@ void main() {
     progress = null;
     image = tinyPng;
     standIns = FakeStandIns();
+    refused = null;
     downloads = FakeDownloads();
   });
 
@@ -61,7 +63,9 @@ void main() {
     progress: (_) async => progress,
     downloads: downloads,
     standIns: standIns,
-    loadImage: (_) async => image,
+    loadImage: (p) async => p.imageUrl.startsWith('https://$refused')
+        ? throw const FakeBlock()
+        : image,
   ).open(_entry, newest: newest);
 
   Matcher failsAt(OpenStage stage, {String? chapter, String? says}) => throwsA(
@@ -135,6 +139,18 @@ void main() {
           'other: not the chapter',
         ),
       ),
+    );
+    standIns.other = _Source('other');
+    final got = await open();
+    expect((got.standIn, got.host), (true, 'other.test'));
+  });
+
+  test('a source whose images are refused is left, or that is it', () async {
+    refused = 'own.test';
+    standIns.why = 'other: not the chapter';
+    await expectLater(
+      open(),
+      failsAt(OpenStage.image, chapter: 'm/1', says: 'blocks this network'),
     );
     standIns.other = _Source('other');
     final got = await open();

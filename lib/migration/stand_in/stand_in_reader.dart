@@ -73,6 +73,9 @@ class StandInReader implements StandInPages {
   final _blocks = <String, ({Object error, DateTime at})>{};
   final _lists = <MangaKey, ({StandIn found, DateTime at})>{};
   final _misses = <MangaKey, List<String>>{};
+  // By manga, not for the whole source: one site can have several image
+  // hosts, and MangaDot's others served (bcf6a474).
+  final _imageless = <(MangaKey, String), ({Object error, DateTime at})>{};
 
   @override
   String? whyNone(MangaKey key) => _misses[key]?.join('\n');
@@ -80,10 +83,23 @@ class StandInReader implements StandInPages {
   @override
   bool blocked(String sourceId) => _block(sourceId) != null;
 
-  Object? _block(String sourceId) => switch (_blocks[sourceId]) {
-    final b? when _now().difference(b.at) < rest => b.error,
-    _ => null,
-  };
+  Object? _block(String sourceId) => _resting(_blocks[sourceId]);
+
+  Object? _noImages(MangaKey key, String sourceId) =>
+      _resting(_imageless[(key, sourceId)]);
+
+  Object? _resting(({Object error, DateTime at})? refused) =>
+      refused != null && _now().difference(refused.at) < rest
+      ? refused.error
+      : null;
+
+  @override
+  String? imageFailed(MangaKey key, PageRef page, Object error) {
+    final id = extImageSource(page.imageUrl);
+    if (id == null || !isBlockedError(error)) return null;
+    _imageless[(key, id)] = (error: error, at: _now());
+    return id;
+  }
 
   void _heard(MangaSource source, Object error) {
     if (isBlockedError(error)) {
@@ -106,11 +122,16 @@ class StandInReader implements StandInPages {
     var refusal = own == null
         ? UnknownSourceError(ownId)
         : (fresh ? null : _block(ownId));
+    final noImages = own != null && !fresh && refusal == null
+        ? _noImages(key, ownId)
+        : null;
+    refusal ??= noImages;
     var stack = StackTrace.current;
     if (own != null && refusal == null) {
       try {
         final pages = await fetch(own, pageAddress(own, mangaUrl, chapterUrl));
         _blocks.remove(ownId);
+        _misses.remove(key);
         return pages;
       } on Object catch (e, s) {
         final met = e is StaleChapterError ? await _listBlock(key, own) : e;
@@ -150,6 +171,10 @@ class StandInReader implements StandInPages {
       }
     }
     if (pages != null) _misses.remove(key);
+    if (pages == null && noImages != null) {
+      // Each page then says why it fails, with a Retry of its own.
+      return await fetch(own!, pageAddress(own, mangaUrl, chapterUrl));
+    }
     return pages ?? Error.throwWithStackTrace(refusal!, stack);
   }
 
@@ -182,11 +207,13 @@ class StandInReader implements StandInPages {
       numberOf(key, chapterUrl),
     ).wait;
     for (final s in listed) {
-      if (_block(s.ref.id) case final e?) onMiss('${s.ref.name}: $e');
+      if (_block(s.ref.id) ?? _noImages(key, s.ref.id) case final e?) {
+        onMiss('${s.ref.name}: $e');
+      }
     }
     final left = [
       for (final s in listed)
-        if (!blocked(s.ref.id)) s,
+        if (!blocked(s.ref.id) && _noImages(key, s.ref.id) == null) s,
     ];
     final own = facts?.chapters ?? const <ChapterInfo>[];
     List<String> urlsIn(StandIn s) =>
@@ -233,7 +260,9 @@ class StandInReader implements StandInPages {
   /// and still lists it.
   Future<StandIn?> _remembered(MangaKey key, List<MangaSource> sources) async {
     if (_lists[key] case final l? when _now().difference(l.at) < listKeep) {
-      if (!blocked(l.found.source.ref.id)) return l.found;
+      if (sources.any((s) => s.ref.id == l.found.source.ref.id)) {
+        return l.found;
+      }
     }
     final raw = await _kv.get('$prefix$key');
     if (raw == null) return null;

@@ -90,4 +90,81 @@ void main() {
     await opened;
     expect(s.slowSource, isFalse);
   });
+
+  group('a source whose images are refused', () {
+    final spare = FakeSource(
+      id: 'other',
+      pageMap: {
+        for (final (c, n) in [('/c/2', 3), ('/c/3', 2)])
+          c: [
+            for (var i = 0; i < n; i++)
+              PageRef(index: i, imageUrl: 'https://spare.test$c/$i.png'),
+          ],
+      },
+    );
+    late FakeSource own;
+
+    setUp(() {
+      f.refused = 'https://img.test';
+      own = FakeSource(
+        chapterList: sessionChapters,
+        pageMap: {'/c/2': fakePages('/c/2', 5), '/c/3': fakePages('/c/3', 5)},
+      );
+    });
+
+    int lists() => own.pageCalls.where((c) => c == '/c/2').length;
+
+    test('is left for another one, at the page being read', () async {
+      final s = f.make(source: own, standIns: FakeStandIns(spare));
+      final phases = <ReaderPhase>[];
+      s.addListener(() => phases.add(s.phase));
+      await s.open();
+      s.onItem(s.strip.itemForPage(1));
+      await expectLater(s.image(1), throwsA(isA<FakeBlock>()));
+      await pumpEventQueue();
+      expect(phases, contains(ReaderPhase.loading));
+      expect(s.phase, ReaderPhase.ready);
+      expect((s.pages.length, s.page), (3, 1));
+      expect(await s.image(1), hasLength(1));
+
+      s.onItem(s.strip.itemForPage(2));
+      await pumpEventQueue();
+      expect(s.segments, hasLength(2));
+      expect(s.segments.last.pages.first.imageUrl, contains('spare.test'));
+    });
+
+    test('a shorter chapter shows its last page and is not read', () async {
+      final s = f.make(source: own, standIns: FakeStandIns(spare));
+      await s.open();
+      s.onItem(s.strip.itemForPage(3));
+      await s.image(3).then<void>((_) {}, onError: (Object _) {});
+      await pumpEventQueue();
+      expect((s.pages.length, s.page), (3, 2));
+      s.onItem(s.strip.itemForPage(2));
+      await pumpEventQueue();
+      expect(f.progress.markedRead, isEmpty);
+    });
+
+    test('with no other one each page keeps its error, asked once', () async {
+      final s = f.make(source: own, standIns: FakeStandIns());
+      await s.open();
+      for (var i = 0; i < 3; i++) {
+        await expectLater(s.image(0), throwsA(isA<FakeBlock>()));
+        await pumpEventQueue();
+      }
+      expect((s.phase, s.pages.length), (ReaderPhase.ready, 5));
+      expect(lists(), 2, reason: 'the open and one search');
+    });
+
+    test("any other failure stays the page's own", () async {
+      f
+        ..refused = null
+        ..imageError = StateError('broken');
+      final s = f.make(source: own, standIns: FakeStandIns(spare));
+      await s.open();
+      await expectLater(s.image(0), throwsStateError);
+      await pumpEventQueue();
+      expect((s.pages.length, lists()), (5, 1));
+    });
+  });
 }

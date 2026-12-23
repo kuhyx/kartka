@@ -163,6 +163,12 @@ String extImageUrl(
   queryParameters: {'i': '$index', 'u': url, 'img': ?imageUrl},
 ).toString();
 
+/// The source whose extension serves [imageUrl]; null for a plain URL.
+String? extImageSource(String imageUrl) {
+  final uri = Uri.tryParse(imageUrl);
+  return uri?.scheme == kartkaExtScheme ? uri?.pathSegments.firstOrNull : null;
+}
+
 /// Loads a [kartkaExtScheme] URL through [runtime].
 Future<Uint8List> loadExtImage(ExtensionRuntime runtime, Uri uri) {
   final q = uri.queryParameters;

@@ -39,6 +39,13 @@ abstract interface class StandInPages {
     void Function(String note)? onNear,
   });
 
+  /// Tells that [page] of [key] failed with [error]. When its site refuses
+  /// this device the images, though its page list came, the source is put
+  /// aside for this manga and its id returned: [pages] then looks elsewhere,
+  /// and brings the refused pages again only when no other source has them.
+  /// Null for any other failure.
+  String? imageFailed(MangaKey key, PageRef page, Object error);
+
   /// Why the last search for a stand-in of [key] found none, one line per
   /// source asked; null when it found one or there was none. For the check
   /// that opens every manga (`lib/open_check/`), not for the reader.

@@ -25,6 +25,9 @@ class FakeStandIns implements StandInPages {
   /// Ids of the sources that blocked.
   final Set<String> blocks = {};
 
+  /// Hosts of the images that were refused.
+  final Set<String> imageless = {};
+
   /// The `fresh` of every call.
   final List<bool> freshCalls = [];
 
@@ -41,6 +44,14 @@ class FakeStandIns implements StandInPages {
   String? whyNone(MangaKey key) => why;
 
   @override
+  String? imageFailed(MangaKey key, PageRef page, Object error) {
+    if (!isBlockedError(error)) return null;
+    final id = Uri.parse(page.imageUrl).host;
+    imageless.add(id);
+    return id;
+  }
+
+  @override
   bool blocked(String sourceId) => blocks.contains(sourceId);
 
   @override
@@ -54,6 +65,11 @@ class FakeStandIns implements StandInPages {
     void Function(String note)? onNear,
   }) async {
     freshCalls.add(fresh);
+    if (other case final from? when imageless.isNotEmpty) {
+      onStandIn?.call();
+      if (note case final n?) onNear?.call(n);
+      return await fetch(from, chapterUrl);
+    }
     try {
       if (own == null) throw UnknownSourceError(splitMangaKey(key).$1);
       return await fetch(own, chapterUrl);

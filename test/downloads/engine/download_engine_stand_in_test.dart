@@ -98,6 +98,20 @@ void main() {
     expect(again.calls, isEmpty);
   });
 
+  test('a source whose images are refused is left by the next run', () async {
+    own.blocks = false;
+    final loader = FakeLoader(failures: 1, error: const FakeBlock());
+    await expectLater(
+      engine(loader).download(task, onProgress: (_) {}),
+      throwsA(isA<FakeBlock>()),
+    );
+    await engine(FakeLoader()).download(task, onProgress: (_) {});
+    expect(await stored(2), [
+      fakeImage('https://other.test/0.png'),
+      fakeImage('https://other.test/1.png'),
+    ]);
+  });
+
   test('a block nobody stands in for fails at once', () async {
     standIns.other = null;
     await expectLater(

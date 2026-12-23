@@ -15,6 +15,7 @@ import 'package:kartka/reader/logic/shown_page_wait.dart';
 import 'package:kartka/reader/state/reader_deps.dart';
 import 'package:kartka/reader/state/reader_session.dart';
 
+import '../../support/fake_stand_in.dart';
 import '../support/fakes.dart';
 
 /// Chapters 1-3, newest first.
@@ -38,6 +39,9 @@ class SessionFixture {
 
   /// When set, every page image load throws it.
   Object? imageError;
+
+  /// When set, every image under this URL is refused ([FakeBlock]).
+  String? refused;
 
   /// Page images (by URL) whose next load throws, once.
   final Set<String> failOnce = {};
@@ -104,6 +108,9 @@ class SessionFixture {
           await imageWait?.call();
           await imageGates[p.imageUrl]?.future;
           if (imageError case final e?) throw e;
+          if (refused case final r? when p.imageUrl.startsWith(r)) {
+            throw const FakeBlock();
+          }
           if (failOnce.remove(p.imageUrl)) throw StateError('once');
           return Uint8List(1);
         },

@@ -23,6 +23,7 @@ import 'package:kartka/reader/state/reader_deps.dart';
 
 part 'reader_session_ahead.dart';
 part 'reader_session_advance.dart';
+part 'reader_session_elsewhere.dart';
 part 'reader_session_open.dart';
 part 'reader_session_wait.dart';
 
@@ -126,6 +127,8 @@ class ReaderSession extends ChangeNotifier {
   bool _openShared = false;
   // The opened chapter comes from another source (bcf6a474).
   bool _standIn = false;
+  // Chapters left for another source, with the source that refused images.
+  final Set<(String, String)> _refused = {};
   bool _listPending = false;
   // The stored list names the neighbours while the fresh one is due: its
   // end is shown as the end, not as a wait (19643be5).

@@ -21,7 +21,11 @@ extension _Wait on ReaderSession {
         _pageWait.asked(flat, bytes, edge: edge);
       }
     }
-    return bytes.onError<Object>(_pageFailed);
+    final ref = isShown ? _flat[flat] : null;
+    return bytes.onError<Object>((e, stack) {
+      if (ref != null) unawaited(_readElsewhere(ref, e));
+      return _pageFailed(e, stack);
+    });
   }
 
   /// Loads page [i], telling the probe when its fetch started: now, or

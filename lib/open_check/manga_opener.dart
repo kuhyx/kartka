@@ -45,6 +45,14 @@ class OpenFailure implements Exception {
   String toString() => '$error';
 }
 
+/// The first image, [page], failed.
+class _ImageFailure extends OpenFailure {
+  const new(this.page, Object error, {super.chapterUrl, super.elsewhere})
+    : super(OpenStage.image, error);
+
+  final PageRef page;
+}
+
 /// A chapter that opened: whether its pages came from a stand-in source or
 /// from this device, how many there are, which host serves the first and
 /// what the reader says when they are of another part of the chapter.
@@ -115,11 +123,28 @@ class MangaOpener {
     if (url == null) {
       throw const OpenFailure(OpenStage.chapter, 'the list has no chapters');
     }
+    final left = <String>{};
+    while (true) {
+      try {
+        return await _show(entry.key, url, source);
+      } on _ImageFailure catch (e) {
+        // As the reader does: a source whose images are refused is left.
+        final id = standIns?.imageFailed(entry.key, e.page, e.error);
+        if (id == null || !left.add(id)) rethrow;
+      }
+    }
+  }
+
+  /// The page list of [chapter] and its first image.
+  Future<Opened> _show(
+    MangaKey key,
+    String chapter,
+    MangaSource? source,
+  ) async {
     var standIn = false;
-    final chapter = url;
-    final loaded = await _step(OpenStage.pages, entry.key, chapter, () async {
+    final loaded = await _step(OpenStage.pages, key, chapter, () async {
       final got = await loadChapterPages(
-        key: entry.key,
+        key: key,
         chapterUrl: chapter,
         downloads: downloads,
         source: source,
@@ -132,12 +157,16 @@ class MangaOpener {
       return got;
     });
     final first = loaded.pages.first;
-    await _step(
-      OpenStage.image,
-      entry.key,
-      chapter,
-      () async => await decode(await loadImage(first)),
-    );
+    try {
+      await decode(await loadImage(first));
+    } on Object catch (e) {
+      throw _ImageFailure(
+        first,
+        e,
+        chapterUrl: chapter,
+        elsewhere: standIns?.whyNone(key),
+      );
+    }
     return (
       chapterUrl: chapter,
       pages: loaded.pages.length,
