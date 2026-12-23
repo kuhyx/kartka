@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:kartka/app/feature.dart';
+import 'package:kartka/core/source/library_only.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/source_provider.dart';
 
@@ -42,6 +43,12 @@ class SourceRegistry {
 
   /// The current sources, deduplicated by id.
   List<MangaSource> get current => _current;
+
+  /// The sources of [list] to browse and search in.
+  static List<MangaSource> browsable(List<MangaSource> list) => [
+    for (final s in list)
+      if (s is! LibraryOnly) s,
+  ];
 
   /// The source with [id], or null when none is registered right now.
   MangaSource? byId(String id) => _byId[id];

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kartka/app/shown_wait_watch.dart';
 import 'package:kartka/browse/browse_routes.dart';
 import 'package:kartka/browse/browse_scope.dart';
+import 'package:kartka/browse/source_registry.dart';
 import 'package:kartka/browse/state/global_search_controller.dart';
 import 'package:kartka/browse/ui/content_type_toggle.dart';
 import 'package:kartka/browse/ui/manga_grid.dart';
@@ -38,11 +39,16 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     final deps = BrowseScope.of(context);
     final registry = deps.sources;
     final type = _type = deps.contentType..addListener(_retype);
-    final c = GlobalSearchController(registry.current, type: () => type.value);
+    final c = GlobalSearchController(
+      SourceRegistry.browsable(registry.current),
+      type: () => type.value,
+    );
     _search = c;
     if (widget.query.trim().isNotEmpty) unawaited(c.search(widget.query));
     // Runtime sources (Suwayomi, plugins) join the running search live.
-    _sources = registry.watch().listen((l) => unawaited(c.updateSources(l)));
+    _sources = registry.watch().listen(
+      (l) => unawaited(c.updateSources(SourceRegistry.browsable(l))),
+    );
   }
 
   Listenable? _type;

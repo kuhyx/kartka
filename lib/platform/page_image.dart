@@ -74,11 +74,15 @@ class PageImageLoader {
     if (url.scheme != 'http' && url.scheme != 'https') {
       throw ArgumentError.value(page.imageUrl, 'imageUrl', 'unknown scheme');
     }
+    var at = url;
+    for (final site in imageHeaders.whereType<ImageAddress>()) {
+      at = await site.imageAt(url) ?? at;
+    }
     final response = await http.get(
-      url,
-      headers: headersFor(page.imageUrl, page.headers),
+      at,
+      headers: headersFor('$at', page.headers),
     );
-    if (!response.ok) throw KartkaHttpException(url, response.statusCode);
+    if (!response.ok) throw KartkaHttpException(at, response.statusCode);
     return response.bodyBytes;
   }
 }

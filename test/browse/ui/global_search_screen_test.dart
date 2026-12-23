@@ -6,6 +6,7 @@ import 'package:kartka/browse/ui/global_search_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/spoken_icon.dart';
+import '../fake_library_only.dart';
 import '../fakes.dart';
 import 'harness.dart';
 
@@ -56,5 +57,20 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Late'), findsOneWidget);
     expect(find.text('Title 0'), findsOneWidget);
+  });
+
+  testWidgets('a source for library entries only is not searched', (t) async {
+    final only = FakeLibraryOnly('l', name: 'Hidden');
+    final h = Harness(
+      sources: [
+        FakeSource('a', name: 'Good'),
+        only,
+      ],
+    );
+    await h.pump(t, const SizedBox(), at: globalSearchRoute('gate'));
+    h.provider.controller.add([only]);
+    await t.pumpAndSettle();
+    expect(find.text('Hidden'), findsNothing);
+    expect(only.calls, isEmpty);
   });
 }

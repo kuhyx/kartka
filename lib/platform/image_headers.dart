@@ -8,3 +8,11 @@ abstract interface class ImageHeaders {
   /// recognise the host.
   Map<String, String> forUrl(String url);
 }
+
+/// [ImageHeaders] of a site that gives an image its address only when it is
+/// asked for; `PageImageLoader` asks before it fetches.
+abstract interface class ImageAddress implements ImageHeaders {
+  /// Where the image of the page [url] is now; null when [url] is no page
+  /// of this site.
+  Future<Uri?> imageAt(Uri url);
+}

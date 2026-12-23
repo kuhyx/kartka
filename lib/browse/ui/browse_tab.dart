@@ -8,6 +8,7 @@ import 'package:kartka/browse/browse_scope.dart';
 import 'package:kartka/browse/language_filter.dart';
 import 'package:kartka/browse/source_health_lookup.dart';
 import 'package:kartka/browse/source_ordering.dart';
+import 'package:kartka/browse/source_registry.dart';
 import 'package:kartka/browse/state/shared_health_lookup.dart';
 import 'package:kartka/browse/ui/browse_filters.dart';
 import 'package:kartka/browse/ui/language_picker.dart';
@@ -33,7 +34,9 @@ class _BrowseTabState extends State<BrowseTab> {
   // Subscribed once per mount: a stream built in build() resubscribed on
   // every sources emission, re-reading the source_health tree each time.
   late final BrowseDeps _deps = BrowseScope.of(context);
-  late final Stream<List<MangaSource>> _sources = _deps.sources.watch();
+  late final Stream<List<MangaSource>> _sources = _deps.sources.watch().map(
+    SourceRegistry.browsable,
+  );
   late final Stream<Map<String, SourceHealthSummary>>? _ranks = _deps.health
       ?.watch();
 
@@ -60,7 +63,7 @@ class _BrowseTabState extends State<BrowseTab> {
       ),
       body: StreamBuilder<List<MangaSource>>(
         stream: _sources,
-        initialData: deps.sources.current,
+        initialData: SourceRegistry.browsable(deps.sources.current),
         builder: (context, sources) =>
             StreamBuilder<Map<String, SourceHealthSummary>>(
               stream: _ranks,

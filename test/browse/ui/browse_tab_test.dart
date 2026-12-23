@@ -7,6 +7,7 @@ import 'package:kartka/core/models/models.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/spoken_icon.dart';
+import '../fake_library_only.dart';
 import '../fakes.dart';
 import 'harness.dart';
 
@@ -64,6 +65,18 @@ void main() {
       find.descendant(of: sheet, matching: find.text('badge:keep')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a source for library entries only is left out', (t) async {
+    final h = Harness(
+      sources: [
+        FakeSource('a', name: 'Good'),
+        FakeLibraryOnly('l', name: 'L'),
+      ],
+    );
+    await h.pump(t, const BrowseTab());
+    expect(find.text('Good'), findsOneWidget);
+    expect(find.text('L'), findsNothing);
   });
 
   testWidgets('a rank without a badge is shown on the tile', (t) async {

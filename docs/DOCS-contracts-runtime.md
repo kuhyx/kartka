@@ -75,6 +75,9 @@ Continues [`DOCS-contracts.md`](DOCS-contracts.md) (§1-§9); same rules.
 - `ImageHeaders { Map<String,String> forUrl(String url); }` (lib/platform/) is
   merged into every image request by page_image and the cover widget, with
   PageRef headers winning. Credentials never go into synced URLs.
+- `ImageAddress` finds the link of an image.
+  The app asks it for the link first.
+- `LibraryOnly` marks a source. The app does not search that source.
 - Suwayomi entries the server has never seen are resolved by searching their
   title on that source and matching the exact url, then retrying. Kartka never
   restores the .tachibk into Suwayomi.
