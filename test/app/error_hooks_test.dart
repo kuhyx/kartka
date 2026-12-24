@@ -7,7 +7,6 @@ import 'package:kartka/browse/state/refresh_outcome.dart';
 import 'package:kartka/browse/state/source_wait.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
-import 'package:kartka/core/ui/snack_mark.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
 import 'package:kartka/source_health/ui/health_icons.dart';
 import 'package:material_ui/material_ui.dart';

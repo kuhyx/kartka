@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:kartka/core/ui/snack_mark.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_extensions.dart';
 import 'package:material_ui/material_ui.dart';

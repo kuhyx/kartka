@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:kartka/core/redact.dart';
-import 'package:kartka/core/ui/snack_mark.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What holding a page opens: a sheet whose one button runs [save], then

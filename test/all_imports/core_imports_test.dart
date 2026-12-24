@@ -47,7 +47,6 @@ import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
 import 'package:kartka/core/ui/confirm_mark.dart';
 import 'package:kartka/core/ui/section_mark.dart';
-import 'package:kartka/core/ui/snack_mark.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
 import 'package:kartka/core/updates/chapter_addition_sink.dart';
 import 'package:kartka/core/updates/chapter_backfill.dart';

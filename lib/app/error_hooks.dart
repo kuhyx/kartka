@@ -6,7 +6,6 @@ library;
 import 'package:design_system/design_system.dart';
 import 'package:kartka/app/screen_observer.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
-import 'package:kartka/core/ui/snack_mark.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
 import 'package:kartka/source_health/ui/health_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,7 +56,7 @@ class _ReportingMessengerState extends ScaffoldMessengerState {
     SnackBar snackBar, {
     AnimationStyle? snackBarAnimationStyle,
   }) {
-    final text = _snackText(snackBar.content);
+    final text = _snackText(context, snackBar.content);
     final danger = snackBar.backgroundColor == context.statusColors.danger;
     if (danger || (text != null && _failureText.hasMatch(text))) {
       (widget as ReportingScaffoldMessenger).reporter.report(
@@ -74,25 +73,25 @@ class _ReportingMessengerState extends ScaffoldMessengerState {
 }
 
 /// A snackbar's message: its text, or, for a word-free snackbar (textgate),
-/// the spoken label of its glyph; null when it has neither.
-String? _snackText(Widget content) => switch (content) {
+/// the spoken label of its glyph; null when it has neither. design_system's
+/// `showError` and `showMark` wrap the content in theme builders, which are
+/// built here to reach it.
+String? _snackText(BuildContext context, Widget content) => switch (content) {
   Text(:final data, :final textSpan) => data ?? textSpan?.toPlainText(),
   Icon(:final semanticLabel) => semanticLabel,
   SpokenLabel(:final semanticLabel) => semanticLabel,
-  SnackMark(:final mark) => _snackText(mark),
   IconValue(:final semanticLabel, :final value) => '$semanticLabel: $value',
+  Builder(:final builder) => _snackText(context, builder(context)),
+  IconTheme(:final child) => _snackText(context, child),
+  DefaultTextStyle(:final child) => _snackText(context, child),
   _ => null,
 };
 
-/// The current stack minus this file's and snack_mark's own frames, so its
-/// first kartka frame is the screen that showed the snackbar.
+/// The current stack minus this file's frames, so its first kartka frame is
+/// the screen that showed the snackbar.
 StackTrace _callerStack() => StackTrace.fromString(
   '${StackTrace.current}'
       .split('\n')
-      .where(
-        (f) =>
-            !f.contains('app/error_hooks.dart') &&
-            !f.contains('core/ui/snack_mark.dart'),
-      )
+      .where((f) => !f.contains('app/error_hooks.dart'))
       .join('\n'),
 );
