@@ -13,14 +13,13 @@ jobs:
   app:
     name: app (analyze, format, test, coverage)
     runs-on: ubuntu-latest
+    timeout-minutes: 26
     steps:
       - uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
+      - uses: kuhyx/utils/flutter-setup@flutter-setup-v1
         with:
           flutter-version: 3.50.3
-          channel: stable
-          cache: true
 
       - run: flutter pub get
 
@@ -44,6 +43,7 @@ jobs:
   desktop:
     name: desktop wrapper (analyze, test, coverage)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: desktop
