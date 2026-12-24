@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
+import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:kartka/app/shown_wait_watch.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/redact.dart';
@@ -124,15 +125,18 @@ class _ExtensionsState extends State<ExtensionsScreen> {
     }
   }
 
-  bool _matches(SuwayomiExtension e) {
-    final q = _filter.trim().toLowerCase();
-    return q.isEmpty ||
-        e.name.toLowerCase().contains(q) ||
-        e.lang.toLowerCase() == q;
+  /// A language code picks its extensions; anything else is part of a name.
+  List<SuwayomiExtension> _found(List<SuwayomiExtension> items) {
+    final lang = _filter.trim().toLowerCase();
+    return fuzzyFilter(
+      _filter,
+      items,
+      (e) => [e.name, if (e.lang.toLowerCase() == lang) e.lang],
+    );
   }
 
   List<Widget> _rows(List<SuwayomiExtension> items) {
-    final shown = items.where(_matches);
+    final shown = _found(items);
     final installed = shown.where((e) => e.isInstalled).toList();
     final available = shown.where((e) => !e.isInstalled).toList();
     Widget tile(SuwayomiExtension e) => ExtensionTile(

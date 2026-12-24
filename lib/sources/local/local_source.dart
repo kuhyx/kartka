@@ -1,3 +1,4 @@
+import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/platform/platform.dart';
@@ -50,11 +51,8 @@ class LocalSource implements MangaSource {
 
   @override
   Future<SearchPage> search(String query, int page) async {
-    final q = seriesKey(query);
-    final manga = (await library.load()).manga.where(
-      (m) => seriesKey(m.title).contains(q),
-    );
-    return _page(page, manga);
+    final all = (await library.load()).manga;
+    return _page(page, fuzzyFilter(query, all, (m) => [m.title]));
   }
 
   @override

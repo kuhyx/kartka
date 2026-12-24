@@ -14,7 +14,7 @@ dependencies:
   # Android deep link kartka://oauth for OAuthRedirect.
   app_links: 7.2.2
   # gzip for .tachibk and CBZ/ZIP for the local source (pure Dart, web too).
-  archive: 4.7.1
+  archive: 4.8.0
   # Deep ==/hashCode for the list and map fields of the core models.
   collection: 1.19.1
   # Merge primitives (Hlc) and the Firebase RTDB client for sync (lib/sync/).
@@ -48,6 +48,11 @@ dependencies:
   # Credentials in the Android Keystore (KartkaPlatform.secrets on io).
   flutter_secure_storage: 11.2.0
   # Router (DOCS-contracts §10); lib/app/routes.dart builds and parses paths.
+  fuzzy_search:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: fuzzy_search-v0.1.0
+      path: fuzzy_search
   go_router: 18.2.1
   # Google sign-in for the sync account. The web half renders the GIS button
   # (lib/sync/ui/gis_button_web.dart); Android goes through crdt_sync_flutter
@@ -63,7 +68,7 @@ dependencies:
   # test/platform/import_boundaries_test.dart); sources go through KartkaHttp.
   http: 1.7.0
   # IndexedDB on web (KeyValueStore); the in-memory backend keeps tests fast.
-  idb_shim: 2.11.5
+  idb_shim: 2.11.7
   # Shared kuhy credit logo: tap opens a "Created by kuhy" panel.
   kuhy_credit:
     git:

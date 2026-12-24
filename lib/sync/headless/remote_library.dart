@@ -4,6 +4,7 @@
 library;
 
 import 'package:crdt_sync/crdt_sync.dart' show Hlc;
+import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/sync/merge/merge_rules.dart';
 import 'package:kartka/sync/rtdb_transport.dart';
@@ -98,10 +99,16 @@ class RemoteLibrary {
               if (e.title.toLowerCase().contains(low)) e,
           ];
     if (hits.length == 1) return hits.single;
+    // Never picked by itself: the caller changes or deletes the entry.
+    final close = fuzzySearch(
+      wanted,
+      all,
+      (e) => [e.title],
+    ).take(3).map((e) => '; close: ${e.title} [${e.key}]').join();
     final some = hits.take(5).map((e) => '${e.title} [${e.key}]').join('; ');
     throw RemoteLibraryException(
       hits.isEmpty
-          ? 'no entry matches "$wanted"'
+          ? 'no entry matches "$wanted"$close'
           : '"$wanted" matches ${hits.length} entries: $some',
     );
   }

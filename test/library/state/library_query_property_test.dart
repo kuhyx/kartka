@@ -80,10 +80,17 @@ void main() {
       expect(out.toSet().length, out.length);
       for (final i in out) {
         expect(items, contains(i));
-        expect(q.matches(i), isTrue);
+        expect(q.passes(i), isTrue);
       }
-      final dropped = items.where((i) => !out.contains(i));
-      expect(dropped.every((i) => !q.matches(i)), isTrue);
+      final dropped = items.where((i) => !out.contains(i) && q.passes(i));
+      if (q.search.trim().isEmpty) expect(dropped, isEmpty);
+    },
+  );
+
+  Glados2(any.library, any.libraryQuery, _explore).test(
+    'never empty: a search shows an item while one passes the filters',
+    (items, q) {
+      expect(applyQuery(items, q).isEmpty, !items.any(q.passes));
     },
   );
 

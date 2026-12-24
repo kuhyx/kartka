@@ -61,10 +61,10 @@ packages:
     dependency: "direct main"
     description:
       name: archive
-      sha256: "2fda90592c0afd219c5e285618a98da835cd10df38372666093d25dfe457a2d0"
+      sha256: "57670d6054bd89d25a1ad52c56ffb8e126e2bef28302e0d36c9a1368a7e74cce"
       url: "https://pub.dev"
     source: hosted
-    version: "4.7.1"
+    version: "4.8.0"
   args:
     dependency: transitive
     description:
@@ -473,6 +473,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.2.0"
+  fuzzy_search:
+    dependency: "direct main"
+    description:
+      path: fuzzy_search
+      ref: "fuzzy_search-v0.1.0"
+      resolved-ref: "5ec5c47b6330b6725b0fdb2ad05bfb7a49d6aaec"
+      url: "https://github.com/kuhyx/utils"
+    source: git
+    version: "0.1.0"
   glados:
     dependency: "direct dev"
     description:
@@ -566,10 +575,10 @@ packages:
     dependency: "direct main"
     description:
       name: idb_shim
-      sha256: "8dc5d730e6130dbb345e63c4f69031052e2ab5a071be107daacc87a04da75a84"
+      sha256: "9b6f2caa1509d540ae35ab1736a323349eb09fc6c782e15065c6718ed844ef29"
       url: "https://pub.dev"
     source: hosted
-    version: "2.11.5"
+    version: "2.11.7"
   image:
     dependency: transitive
     description:

@@ -59,7 +59,9 @@ void main() {
   test('search matches titles case- and space-insensitively', () async {
     final page = await source.search('  BLUE   l', 1);
     expect(page.items.map((m) => m.title), ['Blue Lock']);
-    expect((await source.search('zzz', 1)).items, isEmpty);
+    // A slip finds it, and no search is ever empty.
+    expect((await source.search('bleu l', 1)).items, page.items);
+    expect((await source.search('zzz', 1)).items, isNotEmpty);
     expect((await source.search('blue', 2)).items, isEmpty);
   });
 

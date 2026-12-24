@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:kartka/library/state/library_item.dart';
 
 /// Library sort keys.
@@ -71,18 +72,16 @@ class LibraryQuery {
     search: search ?? this.search,
   );
 
-  /// Whether [item] passes the tab, every filter and the search. A search
-  /// spans every tab, so no manga is unreachable from any tab.
-  bool matches(LibraryItem item) {
-    final needle = search.trim().toLowerCase();
+  /// Whether [item] passes the tab and every filter. A search spans every tab,
+  /// so no manga is unreachable from any tab.
+  bool passes(LibraryItem item) {
     final inTab = categoryId == null
         ? item.categoryIds.isEmpty
         : item.categoryIds.contains(categoryId);
-    return (needle.isNotEmpty || inTab) &&
+    return (search.trim().isNotEmpty || inTab) &&
         (!unreadOnly || item.unreadCount > 0) &&
         (!downloadedOnly || item.downloaded) &&
-        (!trackedOnly || item.tracked) &&
-        (needle.isEmpty || item.title.toLowerCase().contains(needle));
+        (!trackedOnly || item.tracked);
   }
 
   /// Total order used for display. Ties on the sort key fall back to title
@@ -132,6 +131,11 @@ class LibraryQuery {
   );
 }
 
-/// Filters and sorts [items] for display.
+/// Filters, sorts and searches [items] for display. The search is never empty
+/// while an item passes the filters: with no real match the closest one stays.
 List<LibraryItem> applyQuery(List<LibraryItem> items, LibraryQuery query) =>
-    items.where(query.matches).toList()..sort(query.compare);
+    fuzzyFilter(
+      query.search,
+      items.where(query.passes).toList()..sort(query.compare),
+      (item) => [item.title],
+    );
