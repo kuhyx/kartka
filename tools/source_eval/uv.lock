@@ -246,7 +246,7 @@ wheels = [
 [[package]]
 name = "crdt-sync"
 version = "0.11.1"
-source = { git = "https://github.com/kuhyx/utils?subdirectory=crdt-sync&rev=crdt-sync-v0.11.1#317448062419e3faf48aee8a50452c5572d244f9" }
+source = { git = "https://github.com/kuhyx/utils?subdirectory=crdt-sync&rev=crdt-sync-v0.11.1#49a26e71ce8ec6a3508e986f5e6e6c8b32f585a4" }
 dependencies = [
     { name = "argon2-cffi" },
     { name = "pynacl" },
