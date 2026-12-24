@@ -8,9 +8,20 @@ import 'package:kartka/source_health/model/source_health_record.dart';
 import 'package:kartka/source_health/ui/health_badge.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The app's dark theme, whose page transitions draw no snapshot: on a
+/// [tallSurface] the software renderer took two seconds for one page change.
+ThemeData tallTheme() => buildDarkTheme().copyWith(
+  pageTransitionsTheme: PageTransitionsTheme(
+    builders: {
+      for (final platform in TargetPlatform.values)
+        platform: const ZoomPageTransitionsBuilder(allowSnapshotting: false),
+    },
+  ),
+);
+
 /// [child] inside the app's dark theme.
 Widget host(Widget child) => MaterialApp(
-  theme: buildDarkTheme(),
+  theme: tallTheme(),
   home: Scaffold(body: child),
 );
 

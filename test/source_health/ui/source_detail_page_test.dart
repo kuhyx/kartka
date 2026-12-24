@@ -1,4 +1,3 @@
-import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
@@ -17,7 +16,7 @@ Future<void> pumpDetail(
   tallSurface(tester);
   await tester.pumpWidget(
     MaterialApp(
-      theme: buildDarkTheme(),
+      theme: tallTheme(),
       home: Builder(
         builder: (context) => TextButton(
           onPressed: () => Navigator.of(context).push(
