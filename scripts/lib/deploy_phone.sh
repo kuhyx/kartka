@@ -9,8 +9,10 @@
 
 phone() { adb -s "${SERIAL}" "$@"; }
 
+# Asked by serial: over the phone link `adb devices` lists it as SERIAL:15555,
+# and `adb -s SERIAL` reaches that too.
 phone_present() {
-    adb devices | grep -q "^${SERIAL}[[:space:]]*device$" ||
+    [[ "$(phone get-state 2>/dev/null)" == device ]] ||
         die "phone ${SERIAL} not connected; nothing installed"
 }
 

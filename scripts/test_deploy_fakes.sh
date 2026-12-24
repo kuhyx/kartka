@@ -21,14 +21,10 @@ fake adb <<'EOF'
 set -euo pipefail
 P="$FAKE/phone"
 echo "$*" >> "$FAKE/adb.log"
-if [[ "${1:-}" == devices ]]; then
-    echo "List of devices attached"
-    [[ -e "$P/present" ]] && printf '%s\tdevice\n' "$ANDROID_SERIAL"
-    exit 0
-fi
 [[ "$1" == -s ]] && shift 2
 [[ -e "$P/present" ]] || { echo "error: device not found" >&2; exit 1; }
 case "$*" in
+    get-state) cat "$P/present" ;;
     "shell date +%s") date +%s ;;
     "shell getprop persist.sys.timezone") echo UTC ;;
     install\ -r\ *)
