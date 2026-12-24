@@ -9,7 +9,8 @@
 # Steps, in cold-build order (each one resumable, each < 60 s under
 # `CAP_MEM=4G CAP_CPU_PCT=20 ~/.claude/scripts/capped.sh`):
 #   kernel   Dart front end (`flutter assemble kernel_snapshot_program`)
-#   snapshot gen_snapshot alone (`flutter assemble android_aot_<mode>_...`)
+#   snapshot gen_snapshot alone (`flutter assemble android_aot_bundle_<mode>_...`,
+#            the only AOT names assemble lists)
 #   aot      Flutter assets (Gradle compileFlutterBuild<Mode>; with the
 #            snapshot step in one call it ran past 60 s under load)
 #   kotlin   plugin + app Kotlin sources (Gradle compile<Mode>Kotlin), the
@@ -169,7 +170,7 @@ run_step() {
     local name="$1" t0=$SECONDS
     case "$1" in
         kernel) assemble kernel_step.d kernel_snapshot_program ;;
-        snapshot) assemble snapshot_step.d "android_aot_${MODE}_${TARGET_PLATFORM}" ;;
+        snapshot) assemble snapshot_step.d "android_aot_bundle_${MODE}_${TARGET_PLATFORM}" ;;
         aot) gradle ":app:compileFlutterBuild${CAP_MODE}" ;;
         kotlin) gradle ":app:compile${CAP_MODE}Kotlin" ;;
         java) gradle ":app:compile${CAP_MODE}JavaWithJavac" ;;

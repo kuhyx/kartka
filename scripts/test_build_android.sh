@@ -46,6 +46,10 @@ setup() {
 #!/bin/bash
 set -euo pipefail
 echo "$*" >> "${FAKE}/calls"
+if [[ "$*" == "flutter --quiet assemble "* ]]; then
+    printf '%s\n' "${!#}" > "${FAKE}/target"
+    exit 0
+fi
 [[ "$*" == "flutter build apk --config-only" ]] || exit 1
 [[ ! -f "${FAKE}/queued" ]] || exit 75
 [[ -f android/local.properties ]] ||
@@ -56,6 +60,9 @@ chmod +x android/gradlew
 FVM
     chmod +x "${FAKE}/bin/fvm"
     export PATH="${FAKE}/bin:${PATH}"
+    local kt="${FAKE}/sdk/packages/flutter_tools/gradle/src/main/kotlin"
+    mkdir -p "${kt}"
+    echo 'val minSdkVersion: Int = 24' > "${kt}/FlutterExtension.kt"
     git -C "${REPO}" init -q
     git -C "${REPO}" add pubspec.yaml
     git -C "${REPO}" -c user.name=t -c user.email=t@t commit -qm init
@@ -108,6 +115,14 @@ main() {
     if [[ "${rc}" == 75 ]]; then pass "exit 75 passes through"; else fail "exit 75 passes through (got ${rc})"; fi
     rm "${FAKE}/queued"
     expect $((calls + 2)) "a queued config-only runs again"
+
+    # assemble lists only the bundle names; the bare AOT target is unknown.
+    "${REPO}/scripts/build_android.sh" release snapshot > "${TMP}/out" 2>&1 || true
+    if [[ "$(cat "${FAKE}/target" 2>/dev/null)" == android_aot_bundle_release_android-arm64 ]]; then
+        pass "the snapshot step names a target assemble knows"
+    else
+        fail "the snapshot step names a target assemble knows"
+    fi
 
     if ((FAILS)); then
         printf '%s case(s) failed\n' "${FAILS}"
