@@ -44,7 +44,7 @@ readonly CAPPED="${KARTKA_CAPPED-${HOME}/.claude/scripts/capped.sh}"
 readonly WAIT_SECS="${KARTKA_WAIT_SECS:-120}"
 readonly APK="${SRC}/build/app/outputs/flutter-apk/app-release.apk"
 readonly WEB_STEPS=(shell kernel world types js finish)
-readonly ANDROID_STEPS=(kernel aot java res r8 apk extapi)
+readonly ANDROID_STEPS=(kernel snapshot aot java res r8 apk extapi)
 
 log() { printf '==> %s\n' "$1"; }
 die() { printf 'deploy: %s\n' "$1" >&2; exit 1; }

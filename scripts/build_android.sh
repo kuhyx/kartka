@@ -9,7 +9,9 @@
 # Steps, in cold-build order (each one resumable, each < 60 s under
 # `CAP_MEM=4G CAP_CPU_PCT=20 ~/.claude/scripts/capped.sh`):
 #   kernel   Dart front end (`flutter assemble kernel_snapshot_program`)
-#   aot      gen_snapshot + Flutter assets (Gradle compileFlutterBuild<Mode>)
+#   snapshot gen_snapshot alone (`flutter assemble android_aot_<mode>_...`)
+#   aot      Flutter assets (Gradle compileFlutterBuild<Mode>; with the
+#            snapshot step in one call it ran past 60 s under load)
 #   kotlin   plugin + app Kotlin sources (Gradle compile<Mode>Kotlin), the
 #            larger half of `java` (on a loaded machine the two together
 #            ran past 60 s after an app .kt change)
@@ -143,28 +145,31 @@ gradle() {
         "$@")
 }
 
-# The Dart front end alone, with the exact -d set the Gradle task passes so
-# both share one flutter assemble build prefix (then `aot` skips the kernel).
-# Own depfile: the Gradle task's flutter_build.d drives its up-to-date check.
-kernel() {
+# One flutter assemble target alone (the Dart front end, gen_snapshot), with
+# the exact -d set the Gradle task passes so both share one build prefix (then
+# `aot` skips both). Own depfile per step: the Gradle task's flutter_build.d
+# drives its up-to-date check.
+assemble() {
+    local depfile="$1" target="$2"
     local min_sdk
     min_sdk="$(sed -n 's/.*val minSdkVersion: Int = \([0-9]*\).*/\1/p' \
         "$(local_prop flutter.sdk)/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt")"
     [[ -n "$min_sdk" ]] || die "cannot read flutter.minSdkVersion from the SDK"
     local out="${ROOT}/build/app/intermediates/flutter/${MODE}"
     (cd "${ROOT}" && fvm flutter --quiet assemble --no-version-check \
-        --depfile "${out}/kernel_step.d" --output "${out}" \
+        --depfile "${out}/${depfile}" --output "${out}" \
         -dTargetFile=lib/main.dart -dTargetPlatform=android \
         "-dBuildMode=${MODE}" -dTrackWidgetCreation=true -dTreeShakeIcons=true \
         "--DartDefines=${DEFINES}" -dFlavor= \
         "-dAndroidArchs=${TARGET_PLATFORM}" "-dMinSdkVersion=${min_sdk}" \
-        kernel_snapshot_program)
+        "${target}")
 }
 
 run_step() {
     local name="$1" t0=$SECONDS
     case "$1" in
-        kernel) kernel ;;
+        kernel) assemble kernel_step.d kernel_snapshot_program ;;
+        snapshot) assemble snapshot_step.d "android_aot_${MODE}_${TARGET_PLATFORM}" ;;
         aot) gradle ":app:compileFlutterBuild${CAP_MODE}" ;;
         kotlin) gradle ":app:compile${CAP_MODE}Kotlin" ;;
         java) gradle ":app:compile${CAP_MODE}JavaWithJavac" ;;
