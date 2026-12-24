@@ -19,6 +19,7 @@ embedder, which manages ~20 fps at 4K.
   `scripts/test_all.sh` is resumable: each call runs the next 1-2 shards, keeps a cursor in
   `build/test_all.cursor`, exits 0 while green and prints `suite complete` after the last
   (6 calls of 26-48 s measured at 2G / 10 %)
+- nightly: `scripts/nightly.sh`
 - test-changed: `scripts/test_changed.sh`
 - lint: n/a: dropped (kuhy, 2026-11-27)
 - coverage: n/a: dropped (kuhy, 2026-11-27)
@@ -50,10 +51,10 @@ for each id of `... full --list`; the last one stamps HEAD. `steps -j 1` in the
 background runs them all (side by side they share one CPU budget and each
 compiles cold: killed at 60 s). Skipped as already passed: a step whose `.gate-inputs`
 files are unchanged, a test file whose own code is (`test_receipts.py`;
-`KARTKA_TEST_ALL=1` runs all, CI always does). Test shards:
+`KARTKA_TEST_ALL=1` runs all; the nightly run uses plain `flutter test`, so it runs all). Test shards:
 `scripts/test_shards.txt` (19 shards, every test file in one;
 `check_test_shards.sh`). Every gate call runs at <= 4G / 20 % CPU (capped.sh's
-ceiling) and < 45 s: `test_bundle.py` compiles a shard as one file (not in CI);
+ceiling) and < 45 s: `test_bundle.py` compiles a shard as one file (not when `CI` is set);
 shards use `flutter test -j 2` (peak ~1.9 GiB; the default
 4 workers OOM at 4G). `check_shard_limits.sh` guards both; rebalance by time.
 
