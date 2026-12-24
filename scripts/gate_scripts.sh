@@ -17,6 +17,9 @@ scripts/test_deploy.sh
 # When run.sh builds the web bundle and when it reuses it (a fake fvm).
 scripts/test_build_web.sh
 
+# When build_android.sh runs a flutter step before its own (a fake fvm).
+scripts/test_build_android.sh
+
 # The agent flows' reader-header parsing (no agent needed).
 tools/agent/flows/test_reader_nav.sh
 

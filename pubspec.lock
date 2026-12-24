@@ -232,11 +232,11 @@ packages:
     dependency: "direct main"
     description:
       path: design_system
-      ref: "design_system-v0.6.3"
-      resolved-ref: "4b9bd1a4179f04511252588a3ba404ea4d5526f0"
+      ref: "design_system-v0.6.5"
+      resolved-ref: "53c3e3f62404c0c76b6d634c4a73304dbe53577c"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.6.3"
+    version: "0.6.4"
   fake_async:
     dependency: "direct dev"
     description:

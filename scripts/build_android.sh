@@ -63,15 +63,20 @@ die() { printf 'error: %s\n' "$1" >&2; exit 1; }
 usage() { sed -n '4,29p' "$0"; exit "${1:-0}"; }
 
 # pub get + gradlew + local.properties, only when missing or stale.
-# local.properties carries versionName/versionCode from pubspec.yaml.
+# local.properties carries versionName/versionCode from pubspec.yaml and the
+# SDK .fvmrc names. flutter leaves it alone when nothing in it changes, so its
+# date is set here: without that a pubspec newer than the file (any pull) ran
+# this step on every later build.
 ensure_config() {
     local props="${ROOT}/android/local.properties"
     if [[ -x "${ROOT}/android/gradlew" && -f "${ROOT}/.dart_tool/package_config.json" &&
-        "$props" -nt "${ROOT}/pubspec.yaml" && "$props" -nt "${ROOT}/pubspec.lock" ]]; then
+        "$props" -nt "${ROOT}/pubspec.yaml" && "$props" -nt "${ROOT}/pubspec.lock" &&
+        "$props" -nt "${ROOT}/.fvmrc" ]]; then
         return
     fi
     log "flutter build apk --config-only (pub get, gradlew, local.properties)"
     (cd "${ROOT}" && fvm flutter build apk --config-only >/dev/null)
+    touch "$props"
 }
 
 b64() { printf '%s' "$1" | base64 -w0; }
@@ -88,10 +93,14 @@ dart_defines() {
         done < <(jq -r 'to_entries[] | "\(.key)\t\(.value)"' "${OAUTH_DEFINES}")
     fi
     version="$(sed -n 's/^version: *//p' "${ROOT}/pubspec.yaml")"
+    # What `flutter --version --machine` prints, read from the file the SDK
+    # keeps it in: a flutter run costs seconds of each step's 60 s.
+    local sdk_json
+    sdk_json="$(local_prop flutter.sdk)/bin/cache/flutter.version.json"
+    [[ -f "${sdk_json}" ]] || die "no SDK version file: ${sdk_json}"
     local -A sdk=()
     while IFS=$'\t' read -r key value; do sdk[$key]="$value"; done < <(
-        cd "${ROOT}" && fvm flutter --version --machine 2>/dev/null |
-            jq -r 'to_entries[] | "\(.key)\t\(.value)"')
+        jq -r 'to_entries[] | "\(.key)\t\(.value)"' "${sdk_json}")
     defs+=("$(b64 "KARTKA_BUILD=${KARTKA_BUILD}")")
     # The running app stamps these on every report (slow waits, errors).
     defs+=("$(b64 "KARTKA_VERSION_CODE=${KARTKA_VERSION_CODE}")")
