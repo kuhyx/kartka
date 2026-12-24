@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 import test_bundle
-from test_receipts import Receipts
+from test_receipts import Receipts, main
 
 A = Path("test/a_test.dart")
 FILES = {
@@ -99,6 +100,13 @@ class ReceiptsTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"KARTKA_TEST_ALL": "1"}):
             self.assertEqual(test_bundle.main(command), 0)
         self.assertIn("walks_test.dart", Path("calls").read_text(encoding="utf-8"))
+
+    def test_a_green_suite_keeps_every_receipt(self) -> None:
+        tests = test_bundle.test_files(["test"])
+        for code, kept in ((1, False), (0, True)):
+            self.assertEqual(main([sys.executable, "-c", f"raise SystemExit({code})"]), code)
+            receipts = Receipts()
+            self.assertEqual(set(receipts.digests(tests).values()) <= receipts.kept, kept)
 
 
 if __name__ == "__main__":

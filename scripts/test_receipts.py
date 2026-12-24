@@ -17,6 +17,7 @@ import hashlib
 import os
 import re
 import subprocess
+import sys
 from functools import cache
 from pathlib import Path
 
@@ -125,3 +126,22 @@ class Receipts:
             part = self.store.with_suffix(f".{os.getpid()}")
             part.write_text("".join(lines[-KEEP:]), encoding="utf-8")
             part.replace(self.store)
+
+
+def main(command: list[str]) -> int:
+    """Run the whole suite as command; when green, keep every test's receipt.
+
+    The gate's shards then skip flutter, and so the build queue, whose wait
+    counts against their 60 s cap.
+    """
+    receipts = Receipts()
+    every = [Path(f) for f in receipts.files if re.match(r"test/.*_test\.dart$", f)]
+    digests = receipts.digests([f for f in every if f.is_file()])
+    code = subprocess.run(command, check=False).returncode
+    if code == 0:
+        receipts.record(digests)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

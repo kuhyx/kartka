@@ -111,7 +111,7 @@ main() {
     "${ROOT}/scripts/check_test_shards.sh" >/dev/null
     local -a ids=("$@")
     if [[ ${#ids[@]} -eq 0 ]] && ((MEM_GIB == 0 || MEM_GIB >= 12)); then
-        exec fvm flutter test --reporter=compact
+        exec python3 "${ROOT}/scripts/test_receipts.py" fvm flutter test --reporter=compact
     fi
     local resumable=0
     if [[ ${#ids[@]} -eq 0 && ${MEM_GIB} -gt 0 && ${MEM_GIB} -lt 12 && -z "${TEST_ALL_FORCE:-}" ]]; then
