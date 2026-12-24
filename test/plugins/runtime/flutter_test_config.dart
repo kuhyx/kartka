@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../helpers/ram_temp_stub.dart'
+    if (dart.library.io) '../../helpers/ram_temp_io.dart';
 import 'quickjs_preload_stub.dart'
     if (dart.library.io) 'quickjs_preload_io.dart';
 
@@ -10,6 +12,7 @@ import 'quickjs_preload_stub.dart'
 /// (`libquickjs_c_bridge_plugin.so`), which the dynamic loader satisfies from
 /// the copy loaded here.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  useRamTemp();
   preloadQuickJs();
   await testMain();
 }
