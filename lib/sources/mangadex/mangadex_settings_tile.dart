@@ -15,7 +15,6 @@ String settingsSummary(MangadexSettings s) => [
 ].join(' · ');
 
 const _dataSaver = 'Data saver: smaller, compressed page images';
-const _tap = Size.square(48);
 
 /// Languages typed as "en, pt-br" -> `['en', 'pt-br']`.
 List<String> parseLanguages(String text) => {
@@ -135,13 +134,11 @@ class _DialogState extends State<MangadexSettingsDialog> {
     ),
     actions: [
       IconButton(
-        style: IconButton.styleFrom(minimumSize: _tap),
         onPressed: () => Navigator.of(context).pop(),
         icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
         tooltip: 'Cancel',
       ),
       IconButton.filled(
-        style: IconButton.styleFrom(minimumSize: _tap),
         onPressed: _save,
         icon: const Icon(Icons.check, semanticLabel: 'Save'),
         tooltip: 'Save',

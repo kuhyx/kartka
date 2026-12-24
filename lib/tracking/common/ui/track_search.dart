@@ -78,7 +78,6 @@ class _TrackSearchState extends State<TrackSearch> {
             ),
             const SizedBox(width: AppSpacing.sm),
             IconButton(
-              style: IconButton.styleFrom(minimumSize: const Size.square(48)),
               icon: const Icon(Icons.search, semanticLabel: 'Search'),
               tooltip: 'Search',
               onPressed: _busy ? null : () => unawaited(_search()),

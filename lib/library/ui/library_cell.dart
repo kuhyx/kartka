@@ -60,23 +60,17 @@ class _LibraryCellState extends State<LibraryCell> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final item = widget.item;
-    final ring = _focused || widget.selected
-        ? Border.all(color: AppPalette.accent, width: 2)
-        : null;
-    return Material(
-      color: theme.colorScheme.surfaceContainer,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: widget.onTap,
-        onLongPress: widget.onSelect,
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (f) => setState(() => _focused = f),
+      child: GestureDetector(
         onSecondaryTap: widget.onSelect,
-        onFocusChange: (f) => setState(() => _focused = f),
-        child: Container(
-          foregroundDecoration: BoxDecoration(
-            border: ring,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-          ),
+        child: AppCard(
+          onTap: widget.onTap,
+          onLongPress: widget.onSelect,
+          selected: widget.selected || _focused,
+          padding: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -93,7 +87,7 @@ class _LibraryCellState extends State<LibraryCell> {
                       Positioned(
                         top: AppSpacing.xs,
                         left: AppSpacing.xs,
-                        child: _Badge(item.unreadCount),
+                        child: Badge(label: Text('${item.unreadCount}')),
                       ),
                     if (!item.sourceAvailable)
                       const Positioned(
@@ -132,29 +126,4 @@ class _LibraryCellState extends State<LibraryCell> {
       ),
     );
   }
-}
-
-class _Badge extends StatelessWidget {
-  const new(this.count);
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: AppPalette.accent,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      child: Text(
-        '$count',
-        style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: AppPalette.onFill),
-      ),
-    ),
-  );
 }

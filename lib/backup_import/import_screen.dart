@@ -55,14 +55,12 @@ class ImportScreen extends StatelessWidget {
           ),
           gap,
           FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: _minSize),
             onPressed: c.runImport,
             icon: const Icon(Icons.download),
             label: Text('$entries', semanticsLabel: 'Import $entries entries'),
           ),
           gap,
           OutlinedButton(
-            style: OutlinedButton.styleFrom(minimumSize: _minSize),
             onPressed: c.pick,
             child: const Icon(
               Icons.folder_open,
@@ -86,7 +84,6 @@ class ImportScreen extends StatelessWidget {
           ImportOutcome(c.result!),
           gap,
           OutlinedButton(
-            style: OutlinedButton.styleFrom(minimumSize: _minSize),
             onPressed: c.reset,
             child: const Icon(Icons.check, semanticLabel: 'Done'),
           ),
@@ -106,11 +103,8 @@ class ImportScreen extends StatelessWidget {
     }
   }
 
-  static const _minSize = Size.square(48);
-
   Widget _action(IconData icon, String spoken, VoidCallback onTap) =>
       FilledButton(
-        style: FilledButton.styleFrom(minimumSize: _minSize),
         onPressed: onTap,
         child: Icon(icon, semanticLabel: spoken),
       );

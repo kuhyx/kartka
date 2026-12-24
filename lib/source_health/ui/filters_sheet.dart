@@ -39,7 +39,7 @@ class FiltersButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = activeFilterCount(query);
-    return IconButton.filledTonal(
+    return IconButton(
       key: const Key('open-filters'),
       icon: Badge(
         isLabelVisible: active > 0,
@@ -123,9 +123,8 @@ class FiltersSheet extends StatelessWidget {
   Widget _scoringButton(ScoringProfileStore store) =>
       ValueListenableBuilder<ScoringProfile>(
         valueListenable: store.profile,
-        builder: (context, p, _) => IconButton.outlined(
+        builder: (context, p, _) => IconButton(
           key: const Key('open-scoring'),
-          style: IconButton.styleFrom(minimumSize: const Size.square(48)),
           icon: Icon(
             p.isDefault ? Icons.tune : Icons.sync,
             semanticLabel: 'Scoring: ${p.name}',

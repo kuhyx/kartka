@@ -41,9 +41,8 @@ class KeepActionsBar extends StatelessWidget {
               : _status(context, state!, status),
         ),
         if (migrate != null)
-          IconButton.outlined(
+          IconButton(
             key: const Key('migrate-better'),
-            style: IconButton.styleFrom(minimumSize: const Size.square(48)),
             icon: const Icon(
               Icons.swap_horiz,
               semanticLabel: 'Migrate to better sources',

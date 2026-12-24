@@ -81,7 +81,6 @@ class _MigrationWalkScreenState extends State<MigrationWalkScreen> {
               const Icon(Icons.auto_fix_high, semanticLabel: 'Migrated'),
               Text('${_auto.moved}'),
               IconButton(
-                style: IconButton.styleFrom(minimumSize: const Size.square(48)),
                 onPressed: _auto.stop,
                 icon: const Icon(Icons.stop, semanticLabel: 'Stop'),
               ),
@@ -114,7 +113,6 @@ class _MigrationWalkScreenState extends State<MigrationWalkScreen> {
     String tip,
     VoidCallback onPressed,
   ) => IconButton(
-    style: IconButton.styleFrom(minimumSize: const Size.square(48)),
     onPressed: _c.busy || _auto.running ? null : onPressed,
     icon: Icon(icon, semanticLabel: label),
     tooltip: tip,

@@ -41,72 +41,62 @@ class SourceTile extends StatelessWidget {
           ? SourceHealthSummary(rank: s.rank, verdict: s.verdict)
           : s,
     );
-    return Material(
-      color: theme.colorScheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: ValueKey('source-${source.id}'),
-        onTap: () => unawaited(context.push(sourceRoute(source.id))),
-        onLongPress: () => showModalBottomSheet<void>(
-          context: context,
-          builder: (_) => SourceSheet(source, summary, health),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return AppCard(
+      key: ValueKey('source-${source.id}'),
+      onTap: () => unawaited(context.push(sourceRoute(source.id))),
+      onLongPress: () => showModalBottomSheet<void>(
+        context: context,
+        builder: (_) => SourceSheet(source, summary, health),
+      ),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            spacing: AppSpacing.sm,
             children: [
-              Row(
-                spacing: AppSpacing.sm,
-                children: [
-                  CircleAvatar(
-                    radius: AppSpacing.md,
-                    child: Text(_initial(source.name)),
-                  ),
-                  Expanded(
-                    child: SizedBox(
-                      height: AppSpacing.lg,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child:
-                            badge ??
-                            (rank == null
-                                ? const SizedBox.shrink()
-                                : Text(
-                                    '#$rank',
-                                    style: theme.textTheme.labelMedium,
-                                  )),
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    originIcons[source.origin],
-                    size: AppSpacing.md,
-                    color: theme.colorScheme.onSurfaceVariant,
-                    semanticLabel: originLabels[source.origin],
-                  ),
-                  if (engine)
-                    Icon(
-                      Icons.warning_amber_rounded,
-                      size: AppSpacing.md,
-                      color:
-                          (theme.extension<AppStatusColors>() ??
-                                  const AppStatusColors.standard())
-                              .warning,
-                      semanticLabel: 'Needs browser engine',
-                    ),
-                ],
+              CircleAvatar(
+                radius: AppSpacing.md,
+                child: Text(_initial(source.name)),
               ),
-              const SizedBox(height: AppSpacing.xs),
-              // The name gets the tile's full width (beside the avatar a
-              // 3-column tile cut "MangaDex" to "Manga…").
-              Text(source.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Expanded(
+                child: SizedBox(
+                  height: AppSpacing.lg,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child:
+                        badge ??
+                        (rank == null
+                            ? const SizedBox.shrink()
+                            : Text(
+                                '#$rank',
+                                style: theme.textTheme.labelMedium,
+                              )),
+                  ),
+                ),
+              ),
+              Icon(
+                originIcons[source.origin],
+                size: AppSpacing.md,
+                color: theme.colorScheme.onSurfaceVariant,
+                semanticLabel: originLabels[source.origin],
+              ),
+              if (engine)
+                Icon(
+                  Icons.warning_amber_rounded,
+                  size: AppSpacing.md,
+                  color: context.statusColors.warning,
+                  semanticLabel: 'Needs browser engine',
+                ),
             ],
           ),
-        ),
+          const SizedBox(height: AppSpacing.xs),
+          // The name gets the tile's full width (beside the avatar a
+          // 3-column tile cut "MangaDex" to "Manga…").
+          Text(source.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ],
       ),
     );
   }

@@ -80,7 +80,6 @@ class ChapterTransition extends StatelessWidget {
               Text(failure, textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.lg),
               IconButton.filled(
-                style: IconButton.styleFrom(minimumSize: const Size.square(48)),
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
                 tooltip: 'Retry',

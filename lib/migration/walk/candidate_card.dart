@@ -44,57 +44,51 @@ class _CandidateCardState extends State<CandidateCard> {
     final c = widget.candidate;
     final pages = widget.pageLoader;
     final chapter = c.previewChapterUrl;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: ValueKey('candidate-${c.manga.url}'),
-        onTap: widget.onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.md,
-            children: [
-              WalkCover(url: c.manga.coverUrl, loader: widget.loader),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: AppSpacing.xs,
-                  children: [
-                    Text(c.manga.title, style: theme.textTheme.titleMedium),
-                    Text(
-                      c.source.ref.name,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    ChapterFacts(chapters: c.chapters, newest: c.newest),
-                    MatchMeter(c.score),
-                    if (c.description case final d? when d.isNotEmpty)
-                      Text(d, maxLines: 3, overflow: TextOverflow.ellipsis),
-                    if (_previews && pages != null && chapter != null)
-                      PagePreviews(
-                        key: ValueKey('previews-${c.manga.url}'),
-                        source: c.source,
-                        chapterUrl: pageAddress(c.source, c.manga.url, chapter),
-                        loader: pages,
-                      ),
-                  ],
+    return AppCard(
+      key: ValueKey('candidate-${c.manga.url}'),
+      onTap: widget.onTap,
+      margin: const EdgeInsets.all(AppSpacing.xs),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.md,
+        children: [
+          WalkCover(url: c.manga.coverUrl, loader: widget.loader),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.xs,
+              children: [
+                Text(c.manga.title, style: theme.textTheme.titleMedium),
+                Text(
+                  c.source.ref.name,
+                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                 ),
-              ),
-              if (pages != null && chapter != null)
-                IconButton(
-                  isSelected: _previews,
-                  icon: const Icon(
-                    Icons.photo_library_outlined,
-                    semanticLabel: 'Page previews',
+                ChapterFacts(chapters: c.chapters, newest: c.newest),
+                MatchMeter(c.score),
+                if (c.description case final d? when d.isNotEmpty)
+                  Text(d, maxLines: 3, overflow: TextOverflow.ellipsis),
+                if (_previews && pages != null && chapter != null)
+                  PagePreviews(
+                    key: ValueKey('previews-${c.manga.url}'),
+                    source: c.source,
+                    chapterUrl: pageAddress(c.source, c.manga.url, chapter),
+                    loader: pages,
                   ),
-                  tooltip: 'Previews',
-                  onPressed: () => setState(() => _previews = !_previews),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
+          if (pages != null && chapter != null)
+            IconButton(
+              isSelected: _previews,
+              icon: const Icon(
+                Icons.photo_library_outlined,
+                semanticLabel: 'Page previews',
+              ),
+              tooltip: 'Previews',
+              onPressed: () => setState(() => _previews = !_previews),
+            ),
+        ],
       ),
     );
   }

@@ -28,61 +28,55 @@ class SourceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = record;
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onOpen,
-        onLongPress: onMenu,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return AppCard(
+      onTap: onOpen,
+      onLongPress: onMenu,
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            spacing: AppSpacing.xs,
             children: [
-              Row(
-                spacing: AppSpacing.xs,
-                children: [
-                  Expanded(
-                    child: Text(
-                      r.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                  ),
-                  if (r.needsBrowserEngine)
-                    Icon(
-                      Icons.warning_amber_rounded,
-                      size: AppTextSize.body,
-                      color: statusColors(context).warning,
-                      semanticLabel: 'Needs browser engine',
-                    ),
-                ],
-              ),
-              // Scales down rather than overflows on long ranks and verdicts.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  spacing: AppSpacing.sm,
-                  children: [
-                    HealthBadge(verdict: r.verdict, rank: r.rank),
-                    Text(scoreText(r.score), style: theme.textTheme.titleSmall),
-                    if (r.cutReasons.isNotEmpty)
-                      IconValue(
-                        Icons.error_outline,
-                        '${r.cutReasons.length}',
-                        semanticLabel: 'Failing checks',
-                        color: statusColors(context).danger,
-                      ),
-                  ],
+              Expanded(
+                child: Text(
+                  r.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
                 ),
               ),
-              SourceLineMark(r),
+              if (r.needsBrowserEngine)
+                Icon(
+                  Icons.warning_amber_rounded,
+                  size: AppTextSize.body,
+                  color: statusColors(context).warning,
+                  semanticLabel: 'Needs browser engine',
+                ),
             ],
           ),
-        ),
+          // Scales down rather than overflows on long ranks and verdicts.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              spacing: AppSpacing.sm,
+              children: [
+                HealthBadge(verdict: r.verdict, rank: r.rank),
+                Text(scoreText(r.score), style: theme.textTheme.titleSmall),
+                if (r.cutReasons.isNotEmpty)
+                  IconValue(
+                    Icons.error_outline,
+                    '${r.cutReasons.length}',
+                    semanticLabel: 'Failing checks',
+                    color: statusColors(context).danger,
+                  ),
+              ],
+            ),
+          ),
+          SourceLineMark(r),
+        ],
       ),
     );
   }

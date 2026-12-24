@@ -116,8 +116,7 @@ class ReaderPageImage extends StatelessWidget {
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
           const SizedBox(height: AppSpacing.sm),
-          IconButton.outlined(
-            style: IconButton.styleFrom(minimumSize: const Size.square(48)),
+          IconButton(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
             tooltip: 'Retry',

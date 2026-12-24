@@ -3,22 +3,13 @@
 # they carry no `expires`.
 
 exceptions:
-  - ecosystem: gittag
-    package: design_system
-    pinned: "0.4.1"
-    reason: >-
-      design_system 0.5.x depends on flutter_svg 2.5.0, whose
-      vector_graphics_compiler (newest, 1.3.6) caps xml at <=7.0.1, while this
-      repo pins xml 7.2.0 (newest): pub cannot resolve both, so the shared
-      theme waits for the SVG compiler.
-    blocked_by: transitive:vector_graphics_compiler@1.3.6
   - ecosystem: pub
-    package: material_ui
-    pinned: "1.14.0"
-    latest_known: "1.14.0"
+    package: cli_util
+    pinned: "0.6.2"
+    latest_known: "0.6.2"
     reason: >-
-      pubspec.yaml overrides material_ui to 1.14.0 (the newest):
-      crdt_sync_flutter 0.10.2 and sync_settings_ui 0.8.9 need it, while
-      design_system 0.4.1 (held, see above) depends on material_ui 1.11.1
-      exactly. The override goes when design_system moves.
-    blocked_by: transitive:vector_graphics_compiler@1.3.6
+      pubspec.yaml overrides cli_util to 0.6.2: design_system's flutter_svg
+      needs a vector_graphics_compiler that allows this repo's xml 7.2.0, which
+      needs cli_util 0.6, while flutter_launcher_icons 0.14.4 asks for 0.4. The
+      icon tool only runs by hand.
+    blocked_by: transitive:flutter_launcher_icons@0.14.4

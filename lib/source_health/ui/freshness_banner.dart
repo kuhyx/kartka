@@ -42,7 +42,7 @@ class FreshnessBanner extends StatelessWidget {
             semanticLabel:
                 'Stale: results are older than '
                 '${HealthThresholds.staleAfter.inDays} days',
-            fill: statusColors(context).warning,
+            tone: AppPillTone.warning,
           )
         : null;
     if (compact) {

@@ -11,8 +11,6 @@ import 'package:kartka/plugins/runtime/plugin_store.dart';
 import 'package:kartka/plugins/runtime/plugins_sections.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _tap = Size.square(48);
-
 /// More > Plugins: repos, what they offer, and what is installed.
 class PluginsScreen extends StatefulWidget {
   /// Creates the screen over [manager].
@@ -105,7 +103,6 @@ class _PluginsScreenState extends State<PluginsScreen> {
         title: const Icon(Icons.extension_outlined, semanticLabel: 'Plugins'),
         actions: [
           IconButton(
-            style: IconButton.styleFrom(minimumSize: _tap),
             icon: const Icon(Icons.refresh, semanticLabel: 'Refresh'),
             tooltip: 'Refresh',
             onPressed: _loading ? null : _refresh,
@@ -124,7 +121,6 @@ class _PluginsScreenState extends State<PluginsScreen> {
             ListTile(
               title: Text(r, overflow: TextOverflow.ellipsis),
               trailing: IconButton(
-                style: IconButton.styleFrom(minimumSize: _tap),
                 icon: const Icon(
                   Icons.delete_outline,
                   semanticLabel: 'Remove repository',

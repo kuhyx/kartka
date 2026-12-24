@@ -30,9 +30,9 @@ class UpdateTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entry = group.entry;
-    return InkWell(
+    return AppCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
+      padding: EdgeInsets.zero,
       child: LayoutBuilder(
         builder: (context, box) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -51,7 +51,12 @@ class UpdateTile extends StatelessWidget {
                     Positioned(
                       top: AppSpacing.xs,
                       left: AppSpacing.xs,
-                      child: _Badge(group.unread),
+                      child: Semantics(
+                        label: '${group.unread} unread',
+                        child: ExcludeSemantics(
+                          child: Badge(label: Text('${group.unread}')),
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -73,34 +78,4 @@ class UpdateTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Badge extends StatelessWidget {
-  const new(this.count);
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: '$count unread',
-    child: ExcludeSemantics(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppPalette.accent,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
-          ),
-          child: Text(
-            '$count',
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: AppPalette.onFill),
-          ),
-        ),
-      ),
-    ),
-  );
 }

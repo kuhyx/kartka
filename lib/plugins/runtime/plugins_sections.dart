@@ -8,7 +8,6 @@ import 'package:kartka/plugins/runtime/plugin_store.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Minimum tap target of an icon-only button.
-const _tap = Size.square(48);
 
 /// Text field plus button that adds a repo URL.
 class AddRepoRow extends StatelessWidget {
@@ -52,7 +51,6 @@ class AddRepoRow extends StatelessWidget {
           )
         else
           IconButton(
-            style: IconButton.styleFrom(minimumSize: _tap),
             icon: const Icon(Icons.add, semanticLabel: 'Add repository'),
             tooltip: 'Add',
             onPressed: onAdd,
@@ -146,14 +144,12 @@ class AvailableList extends StatelessWidget {
         Icons.check,
         semanticLabel: 'Installed',
       ),
-      PluginAvailability.available => IconButton.filled(
-        style: IconButton.styleFrom(minimumSize: _tap),
+      PluginAvailability.available => IconButton(
         onPressed: () => onInstall(p.entry),
         icon: const Icon(Icons.download, semanticLabel: 'Install'),
         tooltip: 'Install',
       ),
-      PluginAvailability.updatable => IconButton.filled(
-        style: IconButton.styleFrom(minimumSize: _tap),
+      PluginAvailability.updatable => IconButton(
         onPressed: () => onInstall(p.entry),
         icon: const Icon(Icons.upgrade, semanticLabel: 'Update'),
         tooltip: 'Update',
@@ -217,7 +213,6 @@ class _InstalledListState extends State<InstalledList> {
                 overflow: TextOverflow.ellipsis,
               ),
               trailing: IconButton(
-                style: IconButton.styleFrom(minimumSize: _tap),
                 icon: Icon(
                   Icons.delete_outline,
                   semanticLabel: 'Uninstall ${p.manifest.name}',

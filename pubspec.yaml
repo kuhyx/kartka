@@ -33,12 +33,12 @@ dependencies:
   crypto: 3.0.8
   # AES-GCM + PBKDF2 for synced secrets (lib/sync/settings/); WebCrypto on web.
   cryptography: 2.9.0
-  # The shared palette, scales and theme builders. Owns the tokens: there is
-  # deliberately no local theme file to drift from the frozen table.
+  # The shared palette, scales, theme builders and components. Owns the looks:
+  # there is deliberately no local theme file or button style.
   design_system:
     git:
       url: https://github.com/kuhyx/utils
-      ref: design_system-v0.4.1
+      ref: design_system-v0.6.2
       path: design_system
   # CBZ / folder import (FilePicker seam); web and Android implementations.
   file_picker: 13.6.3
@@ -95,11 +95,11 @@ dependencies:
   # ComicInfo.xml metadata in local CBZs and folders.
   xml: 7.2.0
 
-# design_system 0.4.1 (held: see dependency-freshness.allowlist.yaml) pins
-# material_ui 1.11.1 exactly; crdt_sync_flutter and sync_settings_ui need
-# 1.14.0. Drop this once design_system moves.
+# flutter_svg (design_system) needs a vector_graphics_compiler that allows xml
+# 7.2.0, which needs cli_util 0.6; flutter_launcher_icons 0.14.4 still asks for
+# 0.4. It only runs by hand to draw the icons. Drop this once it moves.
 dependency_overrides:
-  material_ui: 1.14.0
+  cli_util: 0.6.2
 
 dev_dependencies:
   fake_async: 1.3.3

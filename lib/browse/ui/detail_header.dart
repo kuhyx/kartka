@@ -35,68 +35,67 @@ class _DetailHeaderState extends State<DetailHeader> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final d = widget.details;
-    return InkWell(
+    return AppCard(
       key: const ValueKey('detail-header'),
       onTap: () => setState(() => _expanded = !_expanded),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  child: SizedBox(
-                    width: AppSpacing.xxl,
-                    height: AppSpacing.xxl * 1.4,
-                    child: CoverImage(d.coverUrl),
-                  ),
+      margin: const EdgeInsets.all(AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                child: SizedBox(
+                  width: AppSpacing.xxl,
+                  height: AppSpacing.xxl * 1.4,
+                  child: CoverImage(d.coverUrl),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        d.title,
-                        style: theme.textTheme.titleMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Row(
-                        spacing: AppSpacing.xs,
-                        children: [
-                          Icon(
-                            _statusIcons[d.status],
-                            size: AppTextSize.body,
-                            color: theme.colorScheme.onSurfaceVariant,
-                            semanticLabel: d.status.name,
-                          ),
-                          if (d.authors.isNotEmpty)
-                            Flexible(
-                              child: Text(
-                                d.authors.join(', '),
-                                style: theme.textTheme.bodySmall,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      d.title,
+                      style: theme.textTheme.titleMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      spacing: AppSpacing.xs,
+                      children: [
+                        Icon(
+                          _statusIcons[d.status],
+                          size: AppTextSize.body,
+                          color: theme.colorScheme.onSurfaceVariant,
+                          semanticLabel: d.status.name,
+                        ),
+                        if (d.authors.isNotEmpty)
+                          Flexible(
+                            child: Text(
+                              d.authors.join(', '),
+                              style: theme.textTheme.bodySmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                        ],
-                      ),
-                    ],
-                  ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
-                Icon(
-                  _expanded ? Icons.expand_less : Icons.expand_more,
-                  semanticLabel: _expanded ? 'Hide details' : 'Show details',
-                ),
-              ],
-            ),
-            if (_expanded) ..._details(theme, d),
-          ],
-        ),
+              ),
+              Icon(
+                _expanded ? Icons.expand_less : Icons.expand_more,
+                semanticLabel: _expanded ? 'Hide details' : 'Show details',
+              ),
+            ],
+          ),
+          if (_expanded) ..._details(theme, d),
+        ],
       ),
     );
   }

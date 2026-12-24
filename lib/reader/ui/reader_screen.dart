@@ -133,11 +133,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void _say(String note) => ScaffoldMessenger.maybeOf(context)
     ?..clearSnackBars()
     ..showSnackBar(
-      SnackBar(
-        content: Text(note),
-        duration: const Duration(seconds: 8),
-        behavior: SnackBarBehavior.floating,
-      ),
+      SnackBar(content: Text(note), duration: const Duration(seconds: 8)),
     );
 
   void _retryOpen() {

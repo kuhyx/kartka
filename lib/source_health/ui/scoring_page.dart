@@ -110,9 +110,8 @@ class ScoringPage extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Align(
             alignment: Alignment.centerLeft,
-            child: IconButton.filledTonal(
+            child: IconButton(
               key: const Key('reset-scoring'),
-              style: IconButton.styleFrom(minimumSize: const Size.square(48)),
               icon: const Icon(
                 Icons.restart_alt,
                 semanticLabel: 'Reset to evaluator defaults',

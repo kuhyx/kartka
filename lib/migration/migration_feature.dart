@@ -142,8 +142,7 @@ class _MigrateButtonState extends State<_MigrateButton> {
   Widget build(BuildContext context) => StreamBuilder<bool>(
     stream: _saved,
     builder: (context, saved) => saved.data ?? false
-        ? IconButton.outlined(
-            style: IconButton.styleFrom(minimumSize: const Size.square(48)),
+        ? IconButton(
             icon: const Icon(Icons.swap_horiz, semanticLabel: 'Migrate'),
             tooltip: 'Migrate',
             onPressed: () =>

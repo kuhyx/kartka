@@ -4,8 +4,6 @@ import 'package:kartka/core/ui/spoken_label.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_extensions.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _tap = Size.square(48);
-
 /// What the user asked to do with one extension.
 enum ExtensionAction {
   /// Install from the store.
@@ -78,22 +76,19 @@ class ExtensionTile extends StatelessWidget {
               spacing: AppSpacing.sm,
               children: [
                 if (!e.isInstalled)
-                  IconButton.filled(
-                    style: IconButton.styleFrom(minimumSize: _tap),
+                  IconButton(
                     onPressed: () => onAction(ExtensionAction.install),
                     icon: const Icon(Icons.download, semanticLabel: 'Install'),
                     tooltip: 'Install',
                   ),
                 if (e.isInstalled && e.hasUpdate)
-                  IconButton.filled(
-                    style: IconButton.styleFrom(minimumSize: _tap),
+                  IconButton(
                     onPressed: () => onAction(ExtensionAction.update),
                     icon: const Icon(Icons.upgrade, semanticLabel: 'Update'),
                     tooltip: 'Update',
                   ),
                 if (e.isInstalled)
-                  IconButton.outlined(
-                    style: IconButton.styleFrom(minimumSize: _tap),
+                  IconButton(
                     onPressed: () => onAction(ExtensionAction.uninstall),
                     icon: const Icon(
                       Icons.delete_outline,

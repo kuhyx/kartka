@@ -61,23 +61,20 @@ class SourceActionButton extends StatelessWidget {
 
   Widget _button(BuildContext context, String id) =>
       switch (installs.actionOf(record)) {
-        SourceAction.open => IconButton.outlined(
+        SourceAction.open => IconButton(
           key: ValueKey('open-$id'),
-          style: _size,
           icon: const Icon(Icons.open_in_new, semanticLabel: 'Open'),
           tooltip: 'Open',
           onPressed: () => installs.open(context, id),
         ),
-        SourceAction.install => IconButton.filledTonal(
+        SourceAction.install => IconButton(
           key: ValueKey('install-$id'),
-          style: _size,
           icon: const Icon(Icons.download, semanticLabel: 'Install'),
           tooltip: 'Install',
           onPressed: () => _install(context),
         ),
-        SourceAction.installing => IconButton.filledTonal(
+        SourceAction.installing => IconButton(
           key: ValueKey('installing-$id'),
-          style: _size,
           icon: const SpokenLabel(
             semanticLabel: 'Installing',
             child: SizedBox.square(
@@ -89,8 +86,4 @@ class SourceActionButton extends StatelessWidget {
           onPressed: null,
         ),
       };
-
-  static final ButtonStyle _size = IconButton.styleFrom(
-    minimumSize: const Size.square(48),
-  );
 }

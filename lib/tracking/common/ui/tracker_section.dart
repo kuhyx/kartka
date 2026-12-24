@@ -156,14 +156,12 @@ class _TrackerSectionState extends State<TrackerSection> {
       ),
       if (loggedIn)
         IconButton(
-          style: _button,
           onPressed: () => unawaited(_guard(_t.logout)),
           icon: const Icon(Icons.logout, semanticLabel: 'Log out'),
           tooltip: 'Logout',
         )
       else
         IconButton.filled(
-          style: _button,
           onPressed: () => unawaited(_guard(() => _login(context))),
           icon: Icon(Icons.login, semanticLabel: 'Log in to ${_t.name}'),
           tooltip: 'Login',
@@ -195,7 +193,6 @@ class _TrackerSectionState extends State<TrackerSection> {
           ),
         ),
         IconButton(
-          style: _button,
           onPressed: () => unawaited(
             _guard(() => widget.service.unbind(widget.mangaKey, _t.id)),
           ),
@@ -205,8 +202,4 @@ class _TrackerSectionState extends State<TrackerSection> {
       ],
     );
   }
-
-  static final ButtonStyle _button = IconButton.styleFrom(
-    minimumSize: const Size.square(48),
-  );
 }

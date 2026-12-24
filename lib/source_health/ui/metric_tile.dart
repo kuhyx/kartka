@@ -9,22 +9,32 @@ import 'package:kartka/source_health/ui/health_badge.dart';
 import 'package:kartka/source_health/ui/health_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The glyph, spoken word and fill of a [MetricStatus]; neutral states are
-/// unfilled.
-(IconData, String, Color?) metricStatusStyle(
-  BuildContext context,
-  MetricStatus s,
-) {
-  final c = statusColors(context);
-  return switch (s) {
-    MetricStatus.pass => (Icons.check, 'Passes', c.success),
-    MetricStatus.fail => (Icons.trending_down, 'Lowers score', c.danger),
-    MetricStatus.warn => (Icons.warning_amber_rounded, 'Warns', c.warning),
-    MetricStatus.pending => (Icons.hourglass_empty, 'Accruing', c.warning),
-    MetricStatus.info => (Icons.info_outline, 'Info', null),
-    MetricStatus.unknown => (Icons.remove, 'Not measured', null),
-  };
-}
+/// The glyph, spoken word and pill tone of a [MetricStatus].
+(IconData, String, AppPillTone) metricStatusStyle(MetricStatus s) =>
+    switch (s) {
+      MetricStatus.pass => (Icons.check, 'Passes', AppPillTone.success),
+      MetricStatus.fail => (
+        Icons.trending_down,
+        'Lowers score',
+        AppPillTone.danger,
+      ),
+      MetricStatus.warn => (
+        Icons.warning_amber_rounded,
+        'Warns',
+        AppPillTone.warning,
+      ),
+      MetricStatus.pending => (
+        Icons.hourglass_empty,
+        'Accruing',
+        AppPillTone.warning,
+      ),
+      MetricStatus.info => (Icons.info_outline, 'Info', AppPillTone.neutral),
+      MetricStatus.unknown => (
+        Icons.remove,
+        'Not measured',
+        AppPillTone.neutral,
+      ),
+    };
 
 /// One metric on the detail page: its glyph, value and status pill. The
 /// name, meaning and threshold are spoken only.
@@ -39,7 +49,7 @@ class MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = explanation;
     final theme = Theme.of(context);
-    final (icon, word, fill) = metricStatusStyle(context, e.status);
+    final (icon, word, tone) = metricStatusStyle(e.status);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: SpokenLabel(
@@ -59,7 +69,7 @@ class MetricTile extends StatelessWidget {
                 ],
               ),
             ),
-            StatusPill(icon: icon, semanticLabel: word, fill: fill),
+            StatusPill(icon: icon, semanticLabel: word, tone: tone),
           ],
         ),
       ),

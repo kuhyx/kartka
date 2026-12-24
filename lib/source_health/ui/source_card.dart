@@ -49,7 +49,9 @@ class SourceCard extends StatelessWidget {
     final r = record;
     // The action sits outside the InkWell: a disabled (installing) button
     // must not let the tap through to "open the detail page".
-    return Card(
+    return AppCard(
+      margin: const EdgeInsets.all(AppSpacing.xs),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -72,8 +74,8 @@ class SourceCard extends StatelessWidget {
   Widget _body(BuildContext context, SourceHealthRecord r) {
     final theme = Theme.of(context);
     final subset = r.subsetOf;
+    // one-look: only the body opens the source; the action below must not
     return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.md),
       onTap: () => onOpen(r.id),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),

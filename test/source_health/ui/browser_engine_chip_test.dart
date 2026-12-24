@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/browse/source_health_lookup.dart';
 import 'package:kartka/source_health/feed/fixture_feed.dart';
@@ -42,14 +43,10 @@ void main() {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(host(const BrowserEngineChip()));
     expect(find.bySemanticsLabel('Warning: needs a browser engine'), findsOne);
-    final pill = tester.widget<DecoratedBox>(
-      find.descendant(
-        of: find.byType(StatusPill),
-        matching: find.byType(DecoratedBox),
-      ),
+    expect(
+      tester.widget<AppPill>(find.byType(AppPill)).tone,
+      AppPillTone.warning,
     );
-    final ctx = tester.element(find.byType(StatusPill));
-    expect((pill.decoration as BoxDecoration).color, statusColors(ctx).warning);
     handle.dispose();
   });
 

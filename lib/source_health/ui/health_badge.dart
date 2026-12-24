@@ -15,21 +15,27 @@ Color verdictFill(BuildContext context, HealthVerdict v) {
   };
 }
 
+/// The pill tone for a verdict, as [verdictFill].
+AppPillTone verdictTone(HealthVerdict v) => switch (v) {
+  HealthVerdict.keep => AppPillTone.success,
+  HealthVerdict.cut => AppPillTone.danger,
+  HealthVerdict.pending => AppPillTone.warning,
+};
+
 /// The theme's status colours, falling back to the frozen palette.
 AppStatusColors statusColors(BuildContext context) =>
     Theme.of(context).extension<AppStatusColors>() ??
     const AppStatusColors.standard();
 
-/// A small pill: [icon] (plus an optional number [text]) in `on-fill` on a
-/// filled [fill], or muted in an outline when [fill] is null (for neutral
-/// states, which have no fill). It paints no words: [semanticLabel] names it.
+/// A status [AppPill]: [icon] plus an optional number [text]. It paints no
+/// words: [semanticLabel] names it.
 class StatusPill extends StatelessWidget {
   /// Creates a pill.
   const new({
     required this.icon,
     required this.semanticLabel,
     this.text,
-    this.fill,
+    this.tone = AppPillTone.neutral,
     super.key,
   });
 
@@ -42,51 +48,16 @@ class StatusPill extends StatelessWidget {
   /// What a screen reader says for the pill.
   final String semanticLabel;
 
-  /// Background; null draws an outlined, neutral pill.
-  final Color? fill;
+  /// Colour meaning.
+  final AppPillTone tone;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final filled = fill;
-    final fg = filled == null
-        ? scheme.onSurfaceVariant
-        : statusColors(context).onStatus;
-    return SpokenLabel(
-      semanticLabel: semanticLabel,
-      child: ExcludeSemantics(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: filled,
-            border: filled == null ? Border.all(color: scheme.outline) : null,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSpacing.xs,
-              children: [
-                Icon(icon, size: AppTextSize.body, color: fg),
-                if (text case final t?)
-                  Text(
-                    t,
-                    style: TextStyle(
-                      color: fg,
-                      fontSize: AppTextSize.caption,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SpokenLabel(
+    semanticLabel: semanticLabel,
+    child: ExcludeSemantics(
+      child: AppPill(text ?? '', icon: icon, tone: tone),
+    ),
+  );
 }
 
 /// The warning chip for a source whose extension needs a browser engine.
@@ -99,10 +70,10 @@ class BrowserEngineChip extends StatelessWidget {
   static const label = 'Warning: needs a browser engine';
 
   @override
-  Widget build(BuildContext context) => StatusPill(
+  Widget build(BuildContext context) => const StatusPill(
     icon: Icons.web_outlined,
     semanticLabel: label,
-    fill: statusColors(context).warning,
+    tone: AppPillTone.warning,
   );
 }
 
@@ -116,10 +87,10 @@ class ReprobeChip extends StatelessWidget {
   static const label = 'Only re-probed this run: still unreachable';
 
   @override
-  Widget build(BuildContext context) => StatusPill(
+  Widget build(BuildContext context) => const StatusPill(
     icon: Icons.replay,
     semanticLabel: label,
-    fill: statusColors(context).warning,
+    tone: AppPillTone.warning,
   );
 }
 
@@ -151,7 +122,7 @@ class HealthBadge extends StatelessWidget {
       icon: verdictIcon(verdict),
       text: rank == null ? null : '#$rank',
       semanticLabel: 'Source health: $ranked${verdict.name}',
-      fill: verdictFill(context, verdict),
+      tone: verdictTone(verdict),
     );
     if (!needsBrowserEngine) return pill;
     return Column(

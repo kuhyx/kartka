@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:kartka/core/ui/confirm_mark.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_extensions.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,10 +86,7 @@ class _KeepSheetState extends State<_KeepSheet> {
           ),
         ),
         IconButton.filled(
-          style: IconButton.styleFrom(
-            minimumSize: const Size.square(48),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
+          style: AppButton.filled(AppButtonTone.danger),
           onPressed: () => Navigator.of(context).pop([
             for (final e in widget.installed)
               if (!_keep.contains(e.pkgName)) e,

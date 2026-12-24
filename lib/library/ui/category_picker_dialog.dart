@@ -53,13 +53,11 @@ class _PickerState extends State<_Picker> {
     ),
     actions: [
       IconButton(
-        style: IconButton.styleFrom(minimumSize: const Size.square(48)),
         onPressed: () => Navigator.pop(context),
         icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
         tooltip: 'Cancel',
       ),
       IconButton.filled(
-        style: IconButton.styleFrom(minimumSize: const Size.square(48)),
         onPressed: () => Navigator.pop(context, {
           for (final MapEntry(:key, :value) in _value.entries)
             if (value != null && value != widget.initial[key]) key: value,

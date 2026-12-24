@@ -1,9 +1,5 @@
 part of 'reader_screen.dart';
 
-final ButtonStyle _square = IconButton.styleFrom(
-  minimumSize: const Size.square(48),
-);
-
 /// The reader body: the mode's view, its slots, the overlay and errors.
 extension on _ReaderScreenState {
   Widget _reader() {
@@ -145,15 +141,13 @@ extension on _ReaderScreenState {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton.outlined(
-                style: _square,
+              IconButton(
                 onPressed: widget.onExit,
                 icon: const Icon(Icons.arrow_back, semanticLabel: 'Back'),
                 tooltip: 'Back',
               ),
               const SizedBox(width: AppSpacing.sm),
               IconButton.filled(
-                style: _square,
                 onPressed: _retryOpen,
                 icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
                 tooltip: 'Retry',

@@ -177,7 +177,6 @@ class _ExtensionsState extends State<ExtensionsScreen> {
           ),
           Center(
             child: IconButton.filled(
-              style: IconButton.styleFrom(minimumSize: const Size.square(48)),
               onPressed: _load,
               icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
               tooltip: 'Retry',

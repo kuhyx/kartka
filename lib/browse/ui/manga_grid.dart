@@ -57,30 +57,32 @@ class _MangaTileState extends State<MangaTile> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final manga = widget.manga;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onHover: _hover,
-        onTapDown: (_) => _warm(),
-        onTap: () {
-          _warm(); // Enter on a focused tile has no press before it.
-          unawaited(context.push(mangaRoute(manga.sourceId, manga.url)));
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: CoverImage(manga.coverUrl)),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: Text(
-                manga.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium,
+    return MouseRegion(
+      onEnter: (_) => _hover(true),
+      onExit: (_) => _hover(false),
+      child: Listener(
+        onPointerDown: (_) => _warm(),
+        child: AppCard(
+          onTap: () {
+            _warm(); // Enter on a focused tile has no press before it.
+            unawaited(context.push(mangaRoute(manga.sourceId, manga.url)));
+          },
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: CoverImage(manga.coverUrl)),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: Text(
+                  manga.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

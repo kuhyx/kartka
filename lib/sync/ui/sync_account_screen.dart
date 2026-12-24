@@ -137,7 +137,6 @@ class _SyncAccountScreenState extends State<SyncAccountScreen> {
               ),
             ),
             trailing: IconButton(
-              style: IconButton.styleFrom(minimumSize: const Size.square(48)),
               onPressed: () => unawaited(_askPassphrase()),
               icon: Icon(
                 _hasPassphrase ? Icons.edit_outlined : Icons.add,

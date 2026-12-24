@@ -43,6 +43,7 @@ void showMark(BuildContext context, Widget mark, {bool error = false}) {
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
+        // one-look: showError's own fill; showToast/showError take words only.
         backgroundColor: error ? colors.danger : null,
         duration: Duration(seconds: error ? 6 : 3),
         content: SnackMark(mark: mark, fg: fg),

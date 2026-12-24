@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Word-free stand-in for design_system's `confirmDestructive`.
@@ -15,7 +16,6 @@ Future<bool> confirmMark(
   int count = 0,
 }) async {
   final error = Theme.of(context).colorScheme.error;
-  const size = Size.square(48);
   final ok = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
@@ -33,16 +33,12 @@ Future<bool> confirmMark(
       ),
       actions: [
         IconButton(
-          style: IconButton.styleFrom(minimumSize: size),
           icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
           tooltip: 'Cancel',
           onPressed: () => Navigator.of(dialog).pop(false),
         ),
         IconButton.filled(
-          style: IconButton.styleFrom(
-            minimumSize: size,
-            backgroundColor: error,
-          ),
+          style: AppButton.filled(AppButtonTone.danger),
           icon: Icon(confirmIcon, semanticLabel: confirmLabel),
           tooltip: 'Confirm',
           onPressed: () => Navigator.of(dialog).pop(true),

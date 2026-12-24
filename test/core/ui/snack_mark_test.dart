@@ -25,7 +25,8 @@ void main() {
 
   testWidgets('a mark shows in a neutral snack bar', (t) async {
     showMark(await pump(t), mark);
-    await t.pump();
+    // The floating bar fades in: its mark is silent on the first frame.
+    await t.pumpAndSettle();
     expect(find.bySemanticsLabel('Saved'), findsOneWidget);
     expect(t.widget<SnackBar>(find.byType(SnackBar)).backgroundColor, isNull);
   });

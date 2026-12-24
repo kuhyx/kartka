@@ -93,17 +93,15 @@ class CountsHeader extends StatelessWidget {
     );
     final m = meta;
     if (m == null) return line;
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.sm),
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: line,
+      trailing: const Icon(
+        Icons.chevron_right,
+        semanticLabel: 'Skipped candidates',
+      ),
       onTap: () => Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => SkippedPage(meta: m))),
-      child: Row(
-        spacing: AppSpacing.xs,
-        children: [
-          Expanded(child: line),
-          const Icon(Icons.chevron_right, semanticLabel: 'Skipped candidates'),
-        ],
-      ),
     );
   }
 }

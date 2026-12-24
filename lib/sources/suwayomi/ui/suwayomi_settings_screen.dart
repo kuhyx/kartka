@@ -8,8 +8,6 @@ import 'package:kartka/sources/suwayomi/suwayomi_exceptions.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_settings.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _tap = Size.square(48);
-
 /// Server URL and basic-auth credentials, with a connection test.
 class SuwayomiSettingsScreen extends StatefulWidget {
   /// Creates the screen.
@@ -201,13 +199,11 @@ class _SettingsState extends State<SuwayomiSettingsScreen> {
                     runSpacing: AppSpacing.sm,
                     children: [
                       IconButton.filled(
-                        style: IconButton.styleFrom(minimumSize: _tap),
                         onPressed: _save,
                         icon: const Icon(Icons.save, semanticLabel: 'Save'),
                         tooltip: 'Save',
                       ),
-                      IconButton.outlined(
-                        style: IconButton.styleFrom(minimumSize: _tap),
+                      IconButton(
                         onPressed: _testing ? null : _test,
                         icon: const Icon(
                           Icons.network_check,
@@ -216,7 +212,6 @@ class _SettingsState extends State<SuwayomiSettingsScreen> {
                         tooltip: 'Test',
                       ),
                       IconButton(
-                        style: IconButton.styleFrom(minimumSize: _tap),
                         onPressed: widget.onOpenExtensions,
                         icon: const Icon(
                           Icons.extension,
