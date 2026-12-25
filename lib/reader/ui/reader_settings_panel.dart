@@ -27,7 +27,7 @@ class ReaderSettingsPanel extends StatelessWidget {
           semanticLabel: 'Default reading mode',
         ),
         trailing: IntrinsicWidth(
-          child: DropdownButtonFormField<ReaderMode>(
+          child: AppMenuField<ReaderMode>(
             initialValue: settings.defaultMode,
             onChanged: (m) => onChanged(settings.copyWith(defaultMode: m)),
             items: [
@@ -46,7 +46,7 @@ class ReaderSettingsPanel extends StatelessWidget {
           semanticLabel: 'Tap zones',
         ),
         trailing: IntrinsicWidth(
-          child: DropdownButtonFormField<TapZoneLayout>(
+          child: AppMenuField<TapZoneLayout>(
             initialValue: settings.tapLayout,
             onChanged: (l) => onChanged(settings.copyWith(tapLayout: l)),
             items: [

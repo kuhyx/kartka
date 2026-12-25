@@ -35,7 +35,7 @@ class QueryBar extends StatelessWidget {
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       IntrinsicWidth(
-        child: DropdownButtonFormField<HealthSort>(
+        child: AppMenuField<HealthSort>(
           key: const Key('sort'),
           initialValue: query.sort,
           onChanged: (s) => onChanged(query.copyWith(sort: s)),
@@ -94,7 +94,7 @@ class QueryBar extends StatelessWidget {
     Widget Function(String) mark,
     ValueChanged<String?> pick,
   ) => IntrinsicWidth(
-    child: DropdownButtonFormField<String?>(
+    child: AppMenuField<String?>(
       key: key,
       // A filter whose value left the data (after an update) reads as "all".
       initialValue: values.contains(value) ? value : null,
