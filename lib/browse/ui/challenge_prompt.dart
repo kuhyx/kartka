@@ -38,7 +38,6 @@ class ChallengePrompt extends StatelessWidget {
         Text(challenge.url.host, textAlign: TextAlign.center),
         const SizedBox(height: AppSpacing.md),
         IconButton.filled(
-          iconSize: 32,
           onPressed: () => unawaited(_open(context)),
           icon: const Icon(
             Icons.open_in_browser,

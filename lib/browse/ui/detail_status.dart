@@ -67,7 +67,6 @@ Widget? staleBanner(MangaDetailController c) => switch (c.error) {
 };
 
 Widget _retry(MangaDetailController c) => IconButton(
-  iconSize: 32,
   onPressed: () => unawaited(c.load()),
   icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
   tooltip: 'Retry',

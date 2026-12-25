@@ -68,13 +68,24 @@ class _SyncAccountScreenState extends State<SyncAccountScreen> {
     _update(() => _hasPassphrase = true);
   }
 
+  Widget _lastSync(String? stamp) => Row(
+    children: [
+      Icon(
+        Icons.history,
+        size: 16,
+        semanticLabel: lastSyncLabel(_status.lastSync),
+      ),
+      if (stamp != null) ...[const SizedBox(width: AppSpacing.xs), Text(stamp)],
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final signedOut = _status.phase == SyncPhase.signedOut;
     final busy = _status.phase == SyncPhase.syncing;
     final scheme = Theme.of(context).colorScheme;
     final stamp = syncStamp(_status.lastSync);
-    final message = _status.message;
+    final failed = _status.phase == SyncPhase.error ? _status.message : null;
     return Scaffold(
       appBar: AppBar(
         title: const Icon(Icons.cloud_sync_outlined, semanticLabel: 'Sync'),
@@ -89,22 +100,12 @@ class _SyncAccountScreenState extends State<SyncAccountScreen> {
               semanticLabel: statusLabel(_status),
             ),
             // The server's own error words stay; nothing else is painted.
-            title: _status.phase == SyncPhase.error && message != null
-                ? Text(message, style: TextStyle(color: scheme.error))
-                : null,
-            subtitle: Row(
-              children: [
-                Icon(
-                  Icons.history,
-                  size: 16,
-                  semanticLabel: lastSyncLabel(_status.lastSync),
-                ),
-                if (stamp != null) ...[
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(stamp),
-                ],
-              ],
-            ),
+            // The time is the title when there are none: a row with no title
+            // is lower than a row is.
+            title: failed == null
+                ? _lastSync(stamp)
+                : Text(failed, style: TextStyle(color: scheme.error)),
+            subtitle: failed == null ? null : _lastSync(stamp),
           ),
           const SizedBox(height: AppSpacing.md),
           FilledButton(

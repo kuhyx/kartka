@@ -43,8 +43,7 @@ class SkippedPage extends StatelessWidget {
                   const ListTile(
                     title: Icon(Icons.remove, semanticLabel: 'No names'),
                   ),
-                for (final name in g.names)
-                  ListTile(dense: true, title: Text(name)),
+                for (final name in g.names) ListTile(title: Text(name)),
               ],
             ),
         ],

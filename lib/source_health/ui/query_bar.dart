@@ -34,14 +34,16 @@ class QueryBar extends StatelessWidget {
     runSpacing: AppSpacing.sm,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      DropdownButton<HealthSort>(
-        key: const Key('sort'),
-        value: query.sort,
-        onChanged: (s) => onChanged(query.copyWith(sort: s)),
-        items: [
-          for (final s in HealthSort.values)
-            DropdownMenuItem(value: s, child: _sortMark(s)),
-        ],
+      IntrinsicWidth(
+        child: DropdownButtonFormField<HealthSort>(
+          key: const Key('sort'),
+          initialValue: query.sort,
+          onChanged: (s) => onChanged(query.copyWith(sort: s)),
+          items: [
+            for (final s in HealthSort.values)
+              DropdownMenuItem(value: s, child: _sortMark(s)),
+          ],
+        ),
       ),
       IconButton(
         key: const Key('reverse'),
@@ -91,15 +93,17 @@ class QueryBar extends StatelessWidget {
     List<String> values,
     Widget Function(String) mark,
     ValueChanged<String?> pick,
-  ) => DropdownButton<String?>(
-    key: key,
-    // A filter whose value left the data (after an update) reads as "all".
-    value: values.contains(value) ? value : null,
-    onChanged: pick,
-    items: [
-      DropdownMenuItem(child: all),
-      for (final v in values) DropdownMenuItem(value: v, child: mark(v)),
-    ],
+  ) => IntrinsicWidth(
+    child: DropdownButtonFormField<String?>(
+      key: key,
+      // A filter whose value left the data (after an update) reads as "all".
+      initialValue: values.contains(value) ? value : null,
+      onChanged: pick,
+      items: [
+        DropdownMenuItem(child: all),
+        for (final v in values) DropdownMenuItem(value: v, child: mark(v)),
+      ],
+    ),
   );
 }
 

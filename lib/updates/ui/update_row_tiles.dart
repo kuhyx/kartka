@@ -52,7 +52,6 @@ Widget updateRowTile(
       );
     case ChapterRow(:final entry, :final chapter, :final unread):
       return ListTile(
-        dense: true,
         contentPadding: const EdgeInsets.only(
           left: AppSpacing.md + updateCoverWidth + AppSpacing.md,
           right: AppSpacing.md,

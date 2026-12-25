@@ -207,7 +207,6 @@ class _Footer extends StatelessWidget {
           Text(redactUrlQueries('$error'), textAlign: TextAlign.center),
           const SizedBox(height: AppSpacing.sm),
           IconButton(
-            iconSize: 32,
             onPressed: c.loadMore,
             icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
             tooltip: 'Retry',

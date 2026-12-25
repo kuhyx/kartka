@@ -76,7 +76,7 @@ class LanguageChips extends StatelessWidget {
       ),
     ];
     return SizedBox(
-      height: AppSpacing.xxl - AppSpacing.sm,
+      height: AppSpacing.xxl,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
