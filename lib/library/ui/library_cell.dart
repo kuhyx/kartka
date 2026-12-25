@@ -64,63 +64,66 @@ class _LibraryCellState extends State<LibraryCell> {
       canRequestFocus: false,
       skipTraversal: true,
       onFocusChange: (f) => setState(() => _focused = f),
-      child: GestureDetector(
-        onSecondaryTap: widget.onSelect,
-        child: AppCard(
-          onTap: widget.onTap,
-          onLongPress: widget.onSelect,
-          selected: widget.selected || _focused,
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    LibraryCover(
-                      url: item.coverUrl,
-                      title: item.title,
-                      loader: widget.coverLoader,
-                    ),
-                    if (item.unreadCount > 0)
-                      Positioned(
-                        top: AppSpacing.xs,
-                        left: AppSpacing.xs,
-                        child: Badge(label: Text('${item.unreadCount}')),
+      child: AppCard(
+        selected: widget.selected || _focused,
+        padding: EdgeInsets.zero,
+        child: Semantics(
+          selected: widget.selected,
+          child: AppTap(
+            onTap: widget.onTap,
+            onLongPress: widget.onSelect,
+            onSecondaryTap: widget.onSelect,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      LibraryCover(
+                        url: item.coverUrl,
+                        title: item.title,
+                        loader: widget.coverLoader,
                       ),
-                    if (!item.sourceAvailable)
-                      const Positioned(
-                        bottom: AppSpacing.xs,
-                        right: AppSpacing.xs,
-                        child: Icon(
-                          Icons.cloud_off,
-                          color: AppPalette.warning,
-                          semanticLabel: 'Source unavailable',
+                      if (item.unreadCount > 0)
+                        Positioned(
+                          top: AppSpacing.xs,
+                          left: AppSpacing.xs,
+                          child: Badge(label: Text('${item.unreadCount}')),
                         ),
-                      ),
-                    if (widget.selected)
-                      const Positioned(
-                        top: AppSpacing.xs,
-                        right: AppSpacing.xs,
-                        child: Icon(
-                          Icons.check_circle,
-                          color: AppPalette.accent,
+                      if (!item.sourceAvailable)
+                        const Positioned(
+                          bottom: AppSpacing.xs,
+                          right: AppSpacing.xs,
+                          child: Icon(
+                            Icons.cloud_off,
+                            color: AppPalette.warning,
+                            semanticLabel: 'Source unavailable',
+                          ),
                         ),
-                      ),
-                  ],
+                      if (widget.selected)
+                        const Positioned(
+                          top: AppSpacing.xs,
+                          right: AppSpacing.xs,
+                          child: Icon(
+                            Icons.check_circle,
+                            color: AppPalette.accent,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                child: Text(
-                  item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge,
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

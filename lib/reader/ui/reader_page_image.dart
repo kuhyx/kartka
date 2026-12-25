@@ -69,11 +69,9 @@ class ReaderPageImage extends StatelessWidget {
             _failed(context, redactUrlQueries('$e')),
       );
       if (hold == null) return image;
-      return GestureDetector(
-        onLongPress: () {
-          Feedback.forLongPress(context).ignore();
-          hold(data);
-        },
+      return AppTap(
+        onTap: null,
+        onLongPress: () => hold(data),
         child: image,
       );
     },

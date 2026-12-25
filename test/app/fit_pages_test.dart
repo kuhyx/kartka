@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/fit_pages.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,10 +33,8 @@ void main() {
   ) async {
     await _pump(tester, 60);
     Color? dot(int i) {
-      final box = tester.widget<Container>(
-        find.byKey(ValueKey<String>('fit-grid-dot-$i')),
-      );
-      return (box.decoration! as BoxDecoration).color;
+      final found = find.byKey(ValueKey<String>('fit-grid-dot-$i'));
+      return tester.widget<AppDot>(found).color;
     }
 
     final first = dot(0);

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:kartka/app/fit_pages.dart';
 import 'package:kartka/app/shown_wait_watch.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
@@ -51,9 +52,9 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   }
 
   Future<void> _updateAll() async {
-    final messenger = ScaffoldMessenger.of(context);
     final summary = await widget.deps.updater!.updateAll();
-    messenger.showSnackBar(SnackBar(content: UpdateSummaryMark(summary)));
+    if (!mounted) return;
+    showMark(context, UpdateSummaryMark(summary));
   }
 
   Widget _list(BuildContext context, Widget? _) {

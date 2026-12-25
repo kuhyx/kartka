@@ -130,11 +130,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   /// Says that the pages are of another part than the chapter asked for.
   /// Moving into a chapter as such says nothing.
-  void _say(String note) => ScaffoldMessenger.maybeOf(context)
-    ?..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(content: Text(note), duration: const Duration(seconds: 8)),
-    );
+  void _say(String note) => showToast(
+    context,
+    note,
+    // A toast with a button stays long enough to be read.
+    action: (label: 'Close', onPressed: () {}),
+  );
 
   void _retryOpen() {
     _session.dispose();

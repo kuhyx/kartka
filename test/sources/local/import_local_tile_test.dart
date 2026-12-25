@@ -78,7 +78,7 @@ void main() {
     await t.sendKeyEvent(LogicalKeyboardKey.escape);
     await t.pumpAndSettle();
     expect(picker.lastExtensions, isNull);
-    expect(find.byType(SimpleDialog), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
   });
 
   testWidgets('unreadable files show an error', (t) async {
@@ -114,7 +114,12 @@ void main() {
     await t.tap(find.bySemanticsLabel('CBZ / ZIP archives'));
     await t.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(t.widget<ListTile>(find.byType(ListTile)).enabled, isFalse);
+    // The closing dialog's own tiles are still in the tree on this frame.
+    final tile = find.descendant(
+      of: find.byType(ImportLocalTile),
+      matching: find.byType(ListTile),
+    );
+    expect(t.widget<ListTile>(tile).enabled, isFalse);
     gate.complete(cbz);
     await t.pumpAndSettle();
     expect(find.byType(CircularProgressIndicator), findsNothing);

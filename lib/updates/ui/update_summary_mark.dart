@@ -32,7 +32,6 @@ class UpdateSummaryMark extends StatelessWidget {
       if (s.notChecked > 0) (Icons.cloud_off_outlined, s.notChecked),
       for (final site in s.blockedBy) (Icons.block, site),
     ];
-    final color = Theme.of(context).colorScheme.onInverseSurface;
     return SpokenLabel(
       semanticLabel: s.message,
       child: ExcludeSemantics(
@@ -43,7 +42,7 @@ class UpdateSummaryMark extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, color: color),
+                  Icon(icon),
                   if (n != null) ...[
                     const SizedBox(width: AppSpacing.xs),
                     Text('$n'),

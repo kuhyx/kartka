@@ -77,12 +77,6 @@ class _UnreadDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SpokenLabel(
     semanticLabel: 'Unread',
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary,
-        shape: BoxShape.circle,
-      ),
-      child: const SizedBox.square(dimension: AppSpacing.sm),
-    ),
+    child: AppDot(color: Theme.of(context).colorScheme.primary),
   );
 }

@@ -6,6 +6,7 @@ import 'package:kartka/browse/browse_scope.dart';
 import 'package:kartka/browse/state/chapter_order.dart';
 import 'package:kartka/browse/state/manga_detail_controller.dart';
 import 'package:kartka/browse/state/read_state.dart';
+import 'package:kartka/browse/state/refresh_outcome.dart';
 import 'package:kartka/browse/ui/chapter_tile.dart';
 import 'package:kartka/browse/ui/continue_fab.dart';
 import 'package:kartka/browse/ui/detail_header.dart';
@@ -88,9 +89,7 @@ class _MangaDetailScreenState extends State<MangaDetailScreen> {
   Future<void> _refresh() async {
     final outcome = await _controller!.refresh();
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: RefreshMark(outcome)));
+    showMark(context, RefreshMark(outcome), error: outcome is RefreshFailed);
   }
 
   @override

@@ -66,8 +66,7 @@ class _UpdateCoverState extends State<UpdateCover> {
     final bytes = _bytes;
     final cacheWidth =
         (widget.size.width * MediaQuery.devicePixelRatioOf(context)).round();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.sm),
+    return AppPhoto(
       child: SizedBox.fromSize(
         size: widget.size,
         child: bytes == null

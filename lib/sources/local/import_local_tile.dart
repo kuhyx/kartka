@@ -66,21 +66,24 @@ class _ImportLocalTileState extends State<ImportLocalTile> {
   Future<void> _start() async {
     final kind = await showDialog<_Kind>(
       context: context,
-      builder: (context) => SimpleDialog(
+      builder: (context) => AlertDialog(
         title: const Icon(
           Icons.folder_zip_outlined,
           size: 32,
           semanticLabel: 'Import local files',
         ),
-        children: [
-          _option(
-            context,
-            _Kind.archives,
-            Icons.archive_outlined,
-            'CBZ / ZIP archives',
-          ),
-          _option(context, _Kind.folder, Icons.folder_outlined, _folder),
-        ],
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _option(
+              context,
+              _Kind.archives,
+              Icons.archive_outlined,
+              'CBZ / ZIP archives',
+            ),
+            _option(context, _Kind.folder, Icons.folder_outlined, _folder),
+          ],
+        ),
       ),
     );
     if (kind == null) return;
@@ -114,9 +117,9 @@ class _ImportLocalTileState extends State<ImportLocalTile> {
     _Kind kind,
     IconData icon,
     String semanticLabel,
-  ) => SimpleDialogOption(
-    onPressed: () => Navigator.of(context).pop(kind),
-    child: Icon(icon, size: 48, semanticLabel: semanticLabel),
+  ) => ListTile(
+    onTap: () => Navigator.of(context).pop(kind),
+    title: Icon(icon, size: 48, semanticLabel: semanticLabel),
   );
 
   @override

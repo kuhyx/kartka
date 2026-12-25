@@ -26,8 +26,7 @@ class WalkCover extends StatelessWidget {
   final double width;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(AppRadius.sm),
+  Widget build(BuildContext context) => AppPhoto(
     child: SizedBox(
       width: width,
       height: width * 1.5,
@@ -166,31 +165,35 @@ class LaneStrip extends StatelessWidget {
       runSpacing: AppSpacing.sm,
       children: [
         for (final l in lanes)
-          Chip(
-            avatar: switch (l.state) {
-              LaneState.searching => SpokenLabel(
-                semanticLabel: 'Searching ${l.source.ref.name}',
-                child: const SizedBox.square(
-                  dimension: AppSpacing.md,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.xs,
+            children: [
+              switch (l.state) {
+                LaneState.searching => SpokenLabel(
+                  semanticLabel: 'Searching ${l.source.ref.name}',
+                  child: const SizedBox.square(
+                    dimension: AppSpacing.md,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
                 ),
-              ),
-              LaneState.found => Icon(
-                Icons.check_circle_outline,
-                color: scheme.primary,
-                semanticLabel: 'Found on ${l.source.ref.name}',
-              ),
-              LaneState.empty => Icon(
-                Icons.remove_circle_outline,
-                semanticLabel: 'Nothing on ${l.source.ref.name}',
-              ),
-              LaneState.failed => Icon(
-                Icons.error_outline,
-                color: scheme.error,
-                semanticLabel: 'Search failed on ${l.source.ref.name}',
-              ),
-            },
-            label: Text(l.source.ref.name),
+                LaneState.found => Icon(
+                  Icons.check_circle_outline,
+                  color: scheme.primary,
+                  semanticLabel: 'Found on ${l.source.ref.name}',
+                ),
+                LaneState.empty => Icon(
+                  Icons.remove_circle_outline,
+                  semanticLabel: 'Nothing on ${l.source.ref.name}',
+                ),
+                LaneState.failed => Icon(
+                  Icons.error_outline,
+                  color: scheme.error,
+                  semanticLabel: 'Search failed on ${l.source.ref.name}',
+                ),
+              },
+              Flexible(child: AppPill(l.source.ref.name)),
+            ],
           ),
       ],
     );

@@ -18,7 +18,6 @@ class RefreshMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onInverseSurface;
     final (icon, painted) = switch (outcome) {
       RefreshFailed(:final error) => (
         Icons.error_outline,
@@ -35,7 +34,7 @@ class RefreshMark extends StatelessWidget {
       child: ExcludeSemantics(
         child: Row(
           children: [
-            Icon(icon, color: color),
+            Icon(icon),
             if (painted != null) ...[
               const SizedBox(width: AppSpacing.sm),
               Expanded(child: Text(painted)),

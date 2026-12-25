@@ -59,8 +59,6 @@ Future<bool> openInWebView(
   KartkaBrowser browser,
   Uri url,
 ) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final errorColor = Theme.of(context).colorScheme.error;
   try {
     if (browser.inApp) {
       await Navigator.of(context).push<void>(
@@ -91,14 +89,14 @@ Future<bool> openInWebView(
     await browser.finish(url);
     return true;
   } on EngineUnavailable catch (e) {
-    messenger.showSnackBar(
-      SnackBar(
-        content: Icon(
-          Icons.error_outline,
-          color: errorColor,
-          semanticLabel: 'Browser engine unavailable: ${e.reason}',
-        ),
+    if (!context.mounted) return false;
+    showMark(
+      context,
+      Icon(
+        Icons.error_outline,
+        semanticLabel: 'Browser engine unavailable: ${e.reason}',
       ),
+      error: true,
     );
     return false;
   }

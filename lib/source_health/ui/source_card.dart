@@ -74,8 +74,8 @@ class SourceCard extends StatelessWidget {
   Widget _body(BuildContext context, SourceHealthRecord r) {
     final theme = Theme.of(context);
     final subset = r.subsetOf;
-    // one-look: only the body opens the source; the action below must not
-    return InkWell(
+    // Only the body opens the source; the action below must not.
+    return AppTap(
       onTap: () => onOpen(r.id),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),

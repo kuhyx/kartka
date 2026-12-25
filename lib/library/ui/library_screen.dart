@@ -60,42 +60,37 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final batch = await _c.removeSelected();
     final n = batch.entries.length;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Expanded(
-              child: _Mark(
-                Icons.delete_outline,
-                '$n',
-                'Removed $n from library',
-              ),
-            ),
-            IconButton(
-              color: AppPalette.accent,
-              icon: const Icon(Icons.undo, semanticLabel: 'Undo'),
-              onPressed: () {
-                messenger.hideCurrentSnackBar();
-                unawaited(_c.restore(batch));
-              },
-            ),
-          ],
-        ),
+    if (!mounted) return;
+    showMark(
+      context,
+      Row(
+        children: [
+          Expanded(
+            child: _Mark(Icons.delete_outline, '$n', 'Removed $n from library'),
+          ),
+          IconButton(
+            color: AppPalette.accent,
+            icon: const Icon(Icons.undo, semanticLabel: 'Undo'),
+            onPressed: () {
+              messenger.hideCurrentSnackBar();
+              unawaited(_c.restore(batch));
+            },
+          ),
+        ],
       ),
     );
   }
 
   Future<void> _updateAll() async {
-    final messenger = ScaffoldMessenger.of(context);
     final s = await widget.deps.updater!.updateAll();
+    if (!mounted) return;
     final fresh = s.newChapters > 0;
-    messenger.showSnackBar(
-      SnackBar(
-        content: _Mark(
-          fresh ? Icons.fiber_new_outlined : Icons.done_all,
-          fresh ? '${s.newChapters}' : '',
-          s.message,
-        ),
+    showMark(
+      context,
+      _Mark(
+        fresh ? Icons.fiber_new_outlined : Icons.done_all,
+        fresh ? '${s.newChapters}' : '',
+        s.message,
       ),
     );
   }
@@ -192,7 +187,7 @@ class _Mark extends StatelessWidget {
     child: ExcludeSemantics(
       child: Row(
         children: [
-          Icon(icon, color: Theme.of(context).colorScheme.onInverseSurface),
+          Icon(icon),
           const SizedBox(width: AppSpacing.sm),
           Text(count),
         ],

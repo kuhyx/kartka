@@ -45,8 +45,7 @@ class _DetailHeaderState extends State<DetailHeader> {
         children: [
           Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.sm),
+              AppPhoto(
                 child: SizedBox(
                   width: AppSpacing.xxl,
                   height: AppSpacing.xxl * 1.4,
@@ -106,7 +105,7 @@ class _DetailHeaderState extends State<DetailHeader> {
       Wrap(
         spacing: AppSpacing.xs,
         runSpacing: AppSpacing.xs,
-        children: [for (final g in d.genres) Chip(label: Text(g))],
+        children: [for (final g in d.genres) AppPill(g)],
       ),
     ],
     if (d.description case final text? when text.isNotEmpty) ...[

@@ -60,12 +60,9 @@ class ReaderControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final bar = scheme.surfaceContainerHighest.withValues(alpha: 0.94);
     return Column(
       children: [
-        Material(
-          color: bar,
+        AppPanel(
           child: SafeArea(
             bottom: false,
             child: Row(
@@ -111,8 +108,7 @@ class ReaderControls extends StatelessWidget {
           ),
         ),
         const Spacer(),
-        Material(
-          color: bar,
+        AppPanel(
           child: SafeArea(
             top: false,
             child: Padding(

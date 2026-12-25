@@ -166,13 +166,10 @@ class _Dots extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           for (var i = 0; i < count; i++)
-            Container(
-              key: ValueKey<String>('fit-grid-dot-$i'),
-              width: _dotSize,
-              height: _dotSize,
-              margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              child: AppDot(
+                key: ValueKey<String>('fit-grid-dot-$i'),
                 color: i == current ? scheme.primary : scheme.outlineVariant,
               ),
             ),
