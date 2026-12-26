@@ -6,6 +6,7 @@ import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/redact.dart';
 import 'package:kartka/core/source/manga_gone_error.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/core/updates/check_all.dart';
 import 'package:kartka/platform/extension_runtime.dart';
@@ -38,6 +39,7 @@ class ChapterBackfill {
     required this.local,
     required this.log,
     required this.clock,
+    this.quiet,
   });
 
   /// The checker, read at each [fill] (registered after startup).
@@ -51,6 +53,9 @@ class ChapterBackfill {
 
   /// The current time.
   final DateTime Function() clock;
+
+  /// Holds each fetch back while the user taps around.
+  final UserQuiet? quiet;
 
   Future<Set<MangaKey>>? _running;
 
@@ -73,9 +78,11 @@ class ChapterBackfill {
       });
     final batch = [for (final e in order.take(backfillLimit)) e.key];
     // Behind a tapped chapter's calls, as the update run (4737fcec).
+    Future<UpdateResult> check(MangaKey key) =>
+        runAsAhead(() => using.check(key), cancellable: false);
     final results = await checkAll(
       batch,
-      (key) => runAsAhead(() => using.check(key), cancellable: false),
+      (key) => quiet?.run(() => check(key)) ?? check(key),
       maxTotal: 2,
     );
     final stored = <MangaKey>{};

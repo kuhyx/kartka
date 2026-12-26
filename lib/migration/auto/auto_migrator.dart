@@ -6,6 +6,7 @@ import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/redact.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/title_lookup.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/library/data/lww.dart';
 import 'package:kartka/library/ports.dart';
 import 'package:kartka/migration/address_name.dart';
@@ -81,6 +82,7 @@ class AutoMigrator implements LibraryStartTask {
     this.stored,
     this.lookup,
     this.updater,
+    this.quiet,
     this.log,
     this.ticks,
     this.clock = utcNow,
@@ -108,6 +110,9 @@ class AutoMigrator implements LibraryStartTask {
 
   /// The shared "update all" run; a finished one checks the gate.
   final LibraryUpdater? Function()? updater;
+
+  /// Holds the run's searches back while the user taps around.
+  final UserQuiet? Function()? quiet;
 
   /// Where moves, counts and misses go.
   final DiagnosticsLog? log;
@@ -200,7 +205,7 @@ class AutoMigrator implements LibraryStartTask {
       return await _skip('most sources missing');
     }
     final installed = {for (final s in listed) s.ref.id: s};
-    final search = AutoSearch(plan, timeout: timeout);
+    final search = AutoSearch(plan, timeout: timeout, quiet: quiet?.call());
     var moved = 0;
     final missed = <String, int>{};
     final misses = <MangaKey, String>{};

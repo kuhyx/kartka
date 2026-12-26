@@ -1,5 +1,6 @@
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/migration/auto/auto_pick.dart';
 import 'package:kartka/migration/auto/auto_plan.dart';
 import 'package:kartka/migration/candidates/candidate_finder.dart';
@@ -12,16 +13,19 @@ import 'package:kartka/migration/same_manga.dart';
 /// an entry with nothing to read has none at all: 12 manga taken down from
 /// MangaDex opened nowhere, two of them whole on a spare (bcf6a474).
 class AutoSearch {
-  /// Searches the sources of [plan], each request at most [timeout].
-  new(AutoPlan plan, {required Duration timeout})
+  /// Searches the sources of [plan], each request at most [timeout] and
+  /// only while the user is [quiet].
+  new(AutoPlan plan, {required Duration timeout, UserQuiet? quiet})
     : _targets = CandidateFinder(
         plan.targets,
         timeout: timeout,
+        quiet: quiet,
         detailedHits: maxCandidates,
       ),
       _spares = CandidateFinder(
         plan.spares,
         timeout: timeout,
+        quiet: quiet,
         detailedHits: maxCandidates,
         maxSources: plan.spares.length,
       );

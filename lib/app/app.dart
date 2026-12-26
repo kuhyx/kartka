@@ -9,6 +9,7 @@ import 'package:kartka/app/scope.dart';
 import 'package:kartka/app/screen_observer.dart';
 import 'package:kartka/app/shell.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/platform/platform.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,11 +67,20 @@ class _KartkaAppState extends State<KartkaApp> {
     widget.platform.diagnostics,
   );
   final Stopwatch _sinceTouch = Stopwatch();
+  late final AppLifecycleListener _lifecycle;
+
+  /// The user is here: searches nobody waits for keep off the sources.
+  void _present() {
+    for (final quiet in widget.registry.all<UserQuiet>()) {
+      quiet.touched();
+    }
+  }
 
   /// A finger went down: the host holds downloads back for a few seconds, so
   /// none sits in a source's limiter when a tap opens a chapter (4737fcec).
   /// At most twice a second.
   void _touched(PointerDownEvent _) {
+    _present();
     final host = widget.platform.extensions;
     if (host == null) return;
     if (_sinceTouch.isRunning &&
@@ -86,6 +96,7 @@ class _KartkaAppState extends State<KartkaApp> {
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _present);
     _stopReporting = reportScreens(
       _router,
       () => [
@@ -98,6 +109,7 @@ class _KartkaAppState extends State<KartkaApp> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _stopReporting();
     _router.dispose();
     super.dispose();

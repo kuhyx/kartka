@@ -6,6 +6,7 @@ import 'package:kartka/core/diagnostics/upload_rule.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_gone_error.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/core/updates/chapter_backfill.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
@@ -57,12 +58,14 @@ void main() {
   late MemoryBlobStore diag;
   late ChapterBackfill fill;
 
-  ChapterBackfill make({ChapterUpdateChecker? using}) => ChapterBackfill(
-    checker: () => using,
-    local: local,
-    log: DiagnosticsLog(diag),
-    clock: () => _now,
-  );
+  ChapterBackfill make({ChapterUpdateChecker? using, UserQuiet? quiet}) =>
+      ChapterBackfill(
+        checker: () => using,
+        local: local,
+        log: DiagnosticsLog(diag),
+        clock: () => _now,
+        quiet: quiet,
+      );
 
   setUp(() {
     checker = _Checker();
@@ -78,6 +81,14 @@ void main() {
     expect(got, oldest);
     expect(checker.calls.toSet(), oldest);
     expect(checker.peak, 2);
+  });
+
+  test('fetches nothing while the user taps around (0e89adae)', () async {
+    final quiet = UserQuiet(quiet: const Duration(milliseconds: 200));
+    final done = make(using: checker, quiet: quiet).fill([_entry(1)]);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(checker.calls, isEmpty);
+    expect(await done, hasLength(1));
   });
 
   test('one source is fetched one at a time', () async {

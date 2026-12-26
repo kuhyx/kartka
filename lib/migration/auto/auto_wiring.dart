@@ -5,6 +5,7 @@ import 'package:kartka/browse/source_registry.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/title_lookup.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/library/ports.dart';
 import 'package:kartka/migration/auto/auto_migrator.dart';
 import 'package:kartka/migration/better/better_wiring.dart';
@@ -32,6 +33,7 @@ AutoMigrator autoMigrator(KartkaEnv env, MigrationDeps Function() deps) {
     lookup: () => registry().maybe<TitleLookup>(),
     local: env.platform.kv,
     updater: () => registry().maybe<LibraryUpdater>(),
+    quiet: () => registry().maybe<UserQuiet>(),
     log: DiagnosticsLog.of(env.platform.diagnostics),
   );
 }

@@ -11,6 +11,7 @@ import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/source_provider.dart';
 import 'package:kartka/core/source/title_lookup.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/core/updates/chapter_backfill.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/library/cover_backfill.dart';
@@ -54,11 +55,13 @@ KartkaFeature libraryFeature(KartkaEnv env) {
     foreground: finder.hasExtensions ? untilForeground : null,
   );
   // Shared by auto-shelving and duplicate merging (audit 53c9b0fa, 5a + 6).
+  final quiet = UserQuiet();
   final backfill = ChapterBackfill(
     checker: () => env.registry.maybe<ChapterUpdateChecker>(),
     local: platform.kv,
     log: DiagnosticsLog.of(platform.diagnostics),
     clock: utcNow,
+    quiet: quiet,
   );
   // One per launch: the memory syncs (§16), the start-up gate does not.
   final shelver = AutoShelver(
@@ -79,7 +82,7 @@ KartkaFeature libraryFeature(KartkaEnv env) {
   LibraryDeps deps() => cached ??= _deps(env, repos, covers, shelver, probe);
   return KartkaFeature(
     id: 'library',
-    services: [repos, covers, shelver, backfill, fill],
+    services: [repos, covers, shelver, backfill, fill, quiet],
     tabs: {KartkaTab.library: (_) => LibraryScreen(deps: deps())},
     routes: [
       GoRoute(

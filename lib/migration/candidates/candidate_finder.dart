@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_source.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/migration/address_name.dart';
 import 'package:kartka/migration/candidates/migration_candidate.dart';
 import 'package:kartka/migration/same_manga.dart';
@@ -64,6 +65,7 @@ class CandidateFinder {
     this.enough = closeTitleScore,
     this.maxSources = maxTargets,
     this.onError,
+    this.quiet,
   });
 
   /// Target sources, best first ([migrationTargets]).
@@ -71,6 +73,10 @@ class CandidateFinder {
 
   /// Longest wait for one search, details or chapter list.
   final Duration timeout;
+
+  /// Holds each request back while the user taps around, outside [timeout]
+  /// (null: a screen waits for the result).
+  final UserQuiet? quiet;
 
   /// Hits per entry whose details are fetched (a hit without them cannot
   /// reach [strongMatch] once the entry's own are known).
@@ -261,9 +267,21 @@ class CandidateFinder {
       _chapters[_key(s, url)] ??= _orNull(_ask(s, () => s.chapters(url)));
 
   Future<T> _ask<T>(MangaSource s, Future<T> Function() call) async {
+    _throwIfBlocked(s);
+    final quiet = this.quiet;
+    if (quiet == null) return await _send(s, call);
+    return await quiet.run(() => _send(s, call));
+  }
+
+  void _throwIfBlocked(MangaSource s) {
     if (_blocked[s.ref.id] case final error?) {
       Error.throwWithStackTrace(error, StackTrace.current);
     }
+  }
+
+  Future<T> _send<T>(MangaSource s, Future<T> Function() call) async {
+    // Again: it may have refused another request during the wait for quiet.
+    _throwIfBlocked(s);
     try {
       return await call().timeout(timeout);
     } on Object catch (e) {
