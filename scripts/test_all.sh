@@ -50,13 +50,17 @@ readonly PARALLEL JOBS
 
 # One shard: log to $2, write "<rc> <secs>" to $2.rc.
 run_shard() {
-    local id="$1" log="$2" line start rc=0
+    local id="$1" log="$2" line start rc
     local -a paths
     line="$(sed -e 's/#.*//' "${MANIFEST}" | awk -v id="${id}" '$1 == id')"
     [[ -n "${line}" ]] || { echo "unknown shard '${id}'" >"${log}"; echo "2 0" >"${log}.rc"; return; }
     read -ra paths <<<"${line#"${id}"}"
     start=${SECONDS}
-    (cd "${ROOT}" && fvm flutter test --no-pub -j "${JOBS}" --reporter=compact "${paths[@]}") >"${log}" 2>&1 || rc=$?
+    while :; do # exit 75 means the build queue is busy
+        rc=0
+        (cd "${ROOT}" && fvm flutter test --no-pub -j "${JOBS}" --reporter=compact "${paths[@]}") >"${log}" 2>&1 || rc=$?
+        ((rc == 75)) || break
+    done
     echo "${rc} $((SECONDS - start))" >"${log}.rc"
 }
 

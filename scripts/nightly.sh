@@ -18,7 +18,8 @@ check() { # check <name> <command...>; exit 75 means the build queue is busy
 }
 
 check format fvm dart format --output=none --set-exit-if-changed lib test desktop
-check tests fvm flutter test --reporter=compact -j 4
+# The shards one after the other: the night gives a step 4 GiB, and one run of the whole suite needs more.
+check tests env TEST_ALL_FORCE=1 scripts/test_all.sh
 check desktop bash -c 'cd desktop && fvm dart pub get && fvm dart test --reporter=compact -j 4'
 
 if ((${#red[@]})); then
