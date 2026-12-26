@@ -14,6 +14,7 @@ class UserQuiet {
   new({
     this.quiet = const Duration(seconds: 10),
     this.maxHold = const Duration(minutes: 1),
+    this.gap = const Duration(milliseconds: 1100),
     this.now = DateTime.now,
   }) : _touched = now();
 
@@ -23,11 +24,18 @@ class UserQuiet {
   /// Longest wait of one call once it is its turn.
   final Duration maxHold;
 
+  /// Least time between the starts of two such calls to one source. Sent
+  /// sooner, the second one sits in the phone's gate until the source's
+  /// window (1 s) is empty and leaves it although the user has tapped since
+  /// (d4a6f1c5).
+  final Duration gap;
+
   /// The clock.
   final DateTime Function() now;
 
   DateTime _touched;
   Future<void> _last = Future.value();
+  final _turns = <String, DateTime>{};
 
   /// The user touched the app, or came back to it.
   void touched() => _touched = now();
@@ -41,16 +49,45 @@ class UserQuiet {
     _last = done.future;
     try {
       await before;
-      await _idle();
+      await _turn('', () => _idle(quiet, maxHold, null));
       return await body();
     } finally {
       done.complete();
     }
   }
 
-  Future<void> _idle() async {
+  /// Waits for a turn on [sourceId]: [idle], and [gap] after the last turn
+  /// there. For lists fetched one after another (an update run).
+  Future<void> turn(String sourceId, {DateTime? since}) =>
+      _turn(sourceId, () => idle(since: since));
+
+  Future<void> _turn(String id, Future<void> Function() idle) async {
+    while (true) {
+      await idle();
+      final last = _turns[id];
+      final left = last == null ? Duration.zero : gap - now().difference(last);
+      if (left <= Duration.zero) break;
+      await Future<void>.delayed(left);
+    }
+    _turns[id] = now();
+  }
+
+  /// Waits until [quiet] passed without a touch, [maxHold] at most. For
+  /// work the user started or sees (an update run, the images after page 1):
+  /// a shorter hold than [run]'s, and callers do not wait for each other.
+  ///
+  /// Touches up to [since] do not count, so the tap that started the work
+  /// does not hold it.
+  Future<void> idle({
+    Duration quiet = const Duration(seconds: 5),
+    Duration maxHold = const Duration(seconds: 15),
+    DateTime? since,
+  }) => _idle(quiet, maxHold, since);
+
+  Future<void> _idle(Duration quiet, Duration maxHold, DateTime? since) async {
     final cap = now().add(maxHold);
     while (true) {
+      if (since != null && !_touched.isAfter(since)) return;
       final at = now();
       final until = _touched.add(quiet);
       final next = until.isBefore(cap) ? until : cap;

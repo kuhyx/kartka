@@ -63,3 +63,17 @@ It lets a call go 10 sec after your last touch.
 It holds a call for 60 sec at most.
 It takes an app start as a touch.
 It lets 1 call go at a time.
+
+Three more kinds of work took those 2 calls (`d4a6f1c5`).
+`UpdateRunner` sent 1 call a second.
+The feed got a page list and 3 images for 3 manga.
+The sheet got 3 images of 1 chapter while you tapped the next one.
+A test with the phone's limits put 1.2-2.4 sec on the open.
+`UserQuiet.idle` now holds this work for 5 sec after a touch.
+It holds a call for 15 sec at most.
+The tap that starts a run does not hold that run.
+`UserQuiet.turn` puts 1.1 sec between 2 such calls to 1 source.
+`PaceGate` holds a call that comes too soon.
+It then lets that call go just as you tap.
+The feed now gets page lists only.
+The sheet gets page 1 at once and the next images later.

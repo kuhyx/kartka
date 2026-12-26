@@ -10,6 +10,7 @@ import 'package:kartka/core/source/shown_page_gate.dart';
 import 'package:kartka/core/source/source_provider.dart';
 import 'package:kartka/core/source/stand_in.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/downloads/auto/auto_downloader.dart';
 import 'package:kartka/downloads/download_service.dart';
 import 'package:kartka/downloads/download_titles.dart';
@@ -66,6 +67,7 @@ KartkaFeature downloadsFeature(KartkaEnv env) {
     library: library,
     findSource: sources.find,
     enqueue: service.enqueue,
+    quiet: () => env.registry.maybe<UserQuiet>(),
   );
   return KartkaFeature(
     id: 'downloads',

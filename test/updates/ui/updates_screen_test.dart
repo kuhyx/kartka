@@ -39,8 +39,11 @@ class _H {
   final updater = FakeUpdater();
   final covers = <String>[];
   final warmed = <String>[];
+  final likely = <String>[];
   late final deps = UpdatesDeps(
     warmChapter: (key, url) => warmed.add('$key $url'),
+    warmLikely: (chapters) =>
+        likely.addAll([for (final c in chapters) '${c.key} ${c.chapterUrl}']),
     feed: feed,
     library: repos.library,
     progress: repos.progress,
@@ -142,9 +145,10 @@ void main() {
     t,
   ) async {
     final h = await _pump(t);
-    expect(h.warmed, ['${_a.key} /c/4']);
+    expect(h.likely, ['${_a.key} /c/4']);
+    expect(h.warmed, isEmpty, reason: 'no images before a pick (d4a6f1c5)');
     await t.pump();
-    expect(h.warmed, hasLength(1), reason: 'a rebuild warms nothing again');
+    expect(h.likely, hasLength(1), reason: 'a rebuild warms nothing again');
   });
 
   testWidgets('tapping a chapter in the sheet opens the reader', (t) async {

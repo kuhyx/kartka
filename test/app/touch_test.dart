@@ -43,6 +43,8 @@ void main() {
     await tester.pumpWidget(KartkaApp(registry: registry, platform: platform));
     await tester.pumpAndSettle();
     Future<bool> goesNow() async {
+      // Past the least gap between two starts: only a touch holds it now.
+      now = now.add(quiet.gap);
       var ran = false;
       final run = quiet.run(() async => ran = true);
       await tester.pump();

@@ -37,12 +37,13 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   final _warmed = <String>{};
 
   void _warmFirst(List<UpdateGroup> groups) {
-    for (final g in groups.take(warmAhead)) {
-      final r = likelyChapter(g);
-      if (r != null && _warmed.add('${r.entry.key}\n${r.chapter.url}')) {
-        widget.deps.warmChapter?.call(r.entry.key, r.chapter.url);
-      }
-    }
+    final fresh = [
+      for (final g in groups.take(warmAhead))
+        if (likelyChapter(g) case final r?
+            when _warmed.add('${r.entry.key}\n${r.chapter.url}'))
+          (key: r.entry.key, chapterUrl: r.chapter.url),
+    ];
+    if (fresh.isNotEmpty) widget.deps.warmLikely?.call(fresh);
   }
 
   @override

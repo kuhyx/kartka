@@ -6,6 +6,7 @@ import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/manga_gone_error.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/core/updates/check_all.dart';
 import 'package:kartka/library/data/lww.dart';
@@ -60,6 +61,7 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
     this.outage = const [2, 4, 8, 15, 30, 60],
     this.refusals = 3,
     this.foreground,
+    this.quiet,
   });
 
   /// Keys of every manga in the library, read when a run starts.
@@ -99,6 +101,11 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
   /// app that is not, and a check would fail for that alone.
   final Future<void> Function()? foreground;
 
+  /// Holds each check while the user taps around: a check takes one of the
+  /// 2 requests a second MangaFire serves, and an open needs both
+  /// (d4a6f1c5). The tap that started the run holds nothing.
+  final UserQuiet? Function()? quiet;
+
   Future<UpdateSummary>? _run;
   UpdateProgress? _progress;
 
@@ -109,7 +116,7 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
   Future<UpdateSummary> updateAll() => _run ??= _runOnce();
 
   Future<UpdateSummary> _runOnce() async {
-    final run = _Run();
+    final run = _Run(quiet?.call()?.now());
     try {
       final keys = await libraryKeys();
       _publish(keys.isEmpty ? null : UpdateProgress(0, keys.length));
@@ -149,6 +156,7 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
     final host = hostOf(sourceId);
     for (var attempt = 0; ; attempt++) {
       await foreground?.call();
+      await quiet?.call()?.turn(sourceId, since: run.started);
       if (run.down.contains(host)) {
         return UpdateFailed(key, const _NotChecked());
       }
@@ -256,6 +264,11 @@ class UpdateRunner extends ChangeNotifier implements LibraryUpdater {
 
 /// What one run shares between its checks.
 class _Run {
+  new(this.started);
+
+  /// When the run began; null without a [UpdateRunner.quiet].
+  final DateTime? started;
+
   /// Servers found unreachable, or blocking this device.
   final down = <String>{};
 

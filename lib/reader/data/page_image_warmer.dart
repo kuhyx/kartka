@@ -86,12 +86,7 @@ class PageImageWarmer {
     }
     _readerLoads++;
     final future = _fetch(page);
-    if (isAheadCall) {
-      _aheadOut[url] = future;
-      future.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
-        if (identical(_aheadOut[url], future)) _aheadOut.remove(url);
-      }).ignore();
-    }
+    _trackAhead(url, future);
     _keep(url, future, warm: false);
     // On error drop the kept entry so a retry fetches again.
     future
@@ -109,6 +104,16 @@ class PageImageWarmer {
       }
     }).ignore();
     return future;
+  }
+
+  /// Remembers a look-ahead's fetch until it lands, so a shown call sends
+  /// the page again instead of waiting behind it ([_promote]).
+  void _trackAhead(String url, Future<Uint8List> future) {
+    if (!isAheadCall) return;
+    _aheadOut[url] = future;
+    future.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
+      if (identical(_aheadOut[url], future)) _aheadOut.remove(url);
+    }).ignore();
   }
 
   Future<Uint8List> _promote(PageRef page, Future<Uint8List> ahead) {
@@ -146,18 +151,19 @@ class PageImageWarmer {
     return future;
   }
 
-  /// Fetches [count] of [pages] from index [from], one at a time (the
-  /// source is rate-limited; the reader's own fetches come first when it
-  /// opens). A failure is dropped, so the reader fetches that page again.
-  Future<void> warm(List<PageRef> pages, {int from = 0}) {
-    final run = _warmChain.then((_) => _warmNow(pages, from));
+  /// Fetches [count] of [pages] (or [only]) from index [from], one at a time
+  /// (the source is rate-limited; the reader's own fetches come first when
+  /// it opens). A failure is dropped, so the reader fetches that page again.
+  Future<void> warm(List<PageRef> pages, {int from = 0, int? only}) {
+    final some = pages.skip(from).take(only ?? count).toList();
+    final run = _warmChain.then((_) => _warmNow(some));
     _warmChain = run.catchError((Object _) {});
     return run;
   }
 
-  /// Fetches the next [count] pages one by one, waiting for reader loads.
-  Future<void> _warmNow(List<PageRef> pages, int from) async {
-    for (final page in pages.skip(from).take(count)) {
+  /// Fetches [pages] one by one, waiting for reader loads.
+  Future<void> _warmNow(List<PageRef> pages) async {
+    for (final page in pages) {
       final url = page.imageUrl;
       if (_kept.containsKey(url)) continue;
       while (_readerLoads > 0) {
@@ -166,6 +172,7 @@ class PageImageWarmer {
       }
       if (_kept.containsKey(url)) continue;
       final future = _fetch(page);
+      _trackAhead(url, future);
       _keep(url, future, warm: true);
       try {
         await future;

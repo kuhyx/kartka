@@ -8,6 +8,7 @@ import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/repositories/repositories.dart';
 import 'package:kartka/core/source/source_provider.dart';
 import 'package:kartka/core/source/stand_in.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
 import 'package:kartka/library/library_repositories.dart';
 import 'package:kartka/platform/cover_cache.dart';
@@ -53,6 +54,7 @@ KartkaFeature readerFeature(KartkaEnv env, {ReaderSystem? system}) {
         downloads: () => env.registry.maybe<DownloadRepository>(),
         images: images,
         standIns: () => env.registry.maybe<StandInPages>(),
+        quiet: () => env.registry.maybe<UserQuiet>(),
       ),
     ],
     routes: [

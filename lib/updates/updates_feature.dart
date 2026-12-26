@@ -4,6 +4,7 @@ import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/chapter_warmer.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/core/updates/chapter_update_checker.dart';
 import 'package:kartka/library/library_repositories.dart';
 import 'package:kartka/platform/cover_cache.dart';
@@ -35,6 +36,7 @@ KartkaFeature updatesFeature(KartkaEnv env) {
     // network off screen; the web build asks the one Suwayomi server.
     hostOf: env.platform.extensions == null ? serverOf : (id) => id,
     foreground: env.platform.extensions == null ? null : untilForeground,
+    quiet: () => env.registry.maybe<UserQuiet>(),
   );
   UpdatesDeps? deps;
   UpdatesDeps build() {
@@ -55,6 +57,8 @@ KartkaFeature updatesFeature(KartkaEnv env) {
           (url) => images.load(PageRef(index: 0, imageUrl: url)),
       warmChapter: (key, url) =>
           env.registry.maybe<ChapterWarmer>()?.warmChapter(key, url),
+      warmLikely: (chapters) =>
+          env.registry.maybe<ChapterWarmer>()?.warmLikely(chapters),
     );
   }
 

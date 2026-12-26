@@ -10,6 +10,8 @@ import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/page_address.dart';
 import 'package:kartka/core/source/shown_page_gate.dart';
 import 'package:kartka/core/source/stand_in.dart';
+import 'package:kartka/core/source/user_quiet.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/reader/data/page_image_warmer.dart';
 import 'package:kartka/reader/data/page_list_cache.dart';
 
@@ -32,6 +34,7 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
     required this.downloads,
     required this.images,
     this.standIns = _none,
+    this.quiet,
     this.cancelPause = const Duration(seconds: 3),
     this.maxHold = const Duration(seconds: 40),
     DateTime Function() now = DateTime.now,
@@ -55,6 +58,10 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
   /// Brings a chapter from another source when its own blocks this device.
   final StandInPages? Function() standIns;
 
+  /// Holds the images after page 1, and chapters no one picked, while the
+  /// user taps around.
+  final UserQuiet? Function()? quiet;
+
   /// How long the row prefetch waits after the host cancelled it for a
   /// shown page, before it goes on with the same row.
   final Duration cancelPause;
@@ -63,6 +70,7 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
   final Duration maxHold;
 
   final DateTime Function() _now;
+  Future<void> _likely = Future.value();
   Completer<void>? _rowsDone;
   DateTime _rowsAt = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -157,17 +165,51 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
   void warmChapter(MangaKey key, String chapterUrl) =>
       unawaited(_warmChapter(key, chapterUrl, 0).catchError((Object _) {}));
 
-  /// The page list of [url], then its images from page [from].
+  @override
+  void warmLikely(List<LikelyChapter> chapters) {
+    final since = quiet?.call()?.now();
+    _likely = _likely.then((_) async {
+      for (final (:key, :chapterUrl) in chapters) {
+        await quiet?.call()?.turn(splitMangaKey(key).$1, since: since);
+        try {
+          await runAsAhead(() => _pages(key, chapterUrl), cancellable: false);
+        } on Object {
+          // Background work: the reader asks again when it opens.
+        }
+      }
+    });
+  }
+
+  /// The page list and page [from] of [url] at once, then the images after
+  /// it once the user is quiet: a tap on another chapter needs both of the
+  /// requests a second MangaFire serves (d4a6f1c5).
   Future<void> _warmChapter(MangaKey key, String url, int from) async {
+    final pages = await _pages(key, url);
+    if (pages == null) return;
+    final at = from < pages.length ? from : 0;
+    await images.warm(pages, from: at, only: 1);
+    // Not awaited: the rows' page lists do not wait for quiet.
+    unawaited(_warmRest(pages, at + 1));
+  }
+
+  Future<void> _warmRest(List<PageRef> pages, int from) async {
+    await quiet?.call()?.idle();
+    await runAsAhead(
+      () => images.warm(pages, from: from, only: images.count - 1),
+      cancellable: false,
+    );
+  }
+
+  /// The page list of [url]; null when there is nothing to fetch
+  /// (downloaded, or no source).
+  Future<List<PageRef>?> _pages(MangaKey key, String url) async {
     final offline = await downloads()?.offlinePages(key, url);
-    if (offline != null && offline.isNotEmpty) return;
+    if (offline != null && offline.isNotEmpty) return null;
     final (sourceId, mangaUrl) = splitMangaKey(key);
     final source = await findSource(sourceId);
-    if (source == null) return;
-    final pages =
-        await (standIns()?.pages(key, source, url, cache.pages) ??
-            cache.pages(source, pageAddress(source, mangaUrl, url)));
-    await images.warm(pages, from: from < pages.length ? from : 0);
+    if (source == null) return null;
+    return await (standIns()?.pages(key, source, url, cache.pages) ??
+        cache.pages(source, pageAddress(source, mangaUrl, url)));
   }
 
   @override

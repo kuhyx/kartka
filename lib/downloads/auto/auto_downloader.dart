@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/downloads/engine/download_engine.dart';
 import 'package:kartka/downloads/keys.dart';
 import 'package:kartka/platform/extension_runtime.dart';
@@ -23,6 +24,7 @@ class AutoDownloader {
     required this.enqueue,
     Stream<String>? remoteChanges,
     DateTime Function()? now,
+    this.quiet,
   }) : _now = now ?? DateTime.now {
     // Turned on from another device: the same fresh start as [setEnabled].
     remoteChanges?.where((k) => k == autoDownloadKvKey).listen((_) async {
@@ -41,6 +43,9 @@ class AutoDownloader {
 
   /// Queues one chapter (the download service's `enqueue`).
   final Future<void> Function(MangaKey key, ChapterInfo chapter) enqueue;
+
+  /// Holds each manga's check while the user taps around (d4a6f1c5).
+  final UserQuiet? Function()? quiet;
 
   final DateTime Function() _now;
 
@@ -71,6 +76,7 @@ class AutoDownloader {
       if (source == null) continue;
       final List<ChapterInfo> chapters;
       try {
+        await quiet?.call()?.turn(entry.sourceId);
         // Behind the covers and pages on screen (bcf6a474).
         chapters = await runAsAhead(
           () => source.chapters(entry.mangaUrl),
