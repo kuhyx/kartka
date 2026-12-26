@@ -69,11 +69,7 @@ class ReaderPageImage extends StatelessWidget {
             _failed(context, redactUrlQueries('$e')),
       );
       if (hold == null) return image;
-      return AppTap(
-        onTap: null,
-        onLongPress: () => hold(data),
-        child: image,
-      );
+      return AppTap(onTap: null, onLongPress: () => hold(data), child: image);
     },
   );
 
