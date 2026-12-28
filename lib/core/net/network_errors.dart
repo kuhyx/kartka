@@ -12,6 +12,8 @@
 /// (ECONNRESET, ETIMEDOUT) after the request went out: the HTTP client keeps
 /// only that message, not the OS error (9f5d99f4). `Write failed` is the same
 /// for the request side (EPIPE on a connection the peer closed, 3df29d71).
+/// `Failed to connect to <host>/<ip>:<port>` is OkHttp's: a connect that was
+/// refused, reset or had no route; it does not say which (db8ca431).
 library;
 
 import 'dart:async';
@@ -20,6 +22,7 @@ final _transient = RegExp(
   'Failed host lookup|Unable to resolve host|Network is unreachable|'
   'No route to host|Connection reset|connection abort|Connection closed|'
   'Connection refused|Read failed|Write failed|'
+  r'Failed to connect to \S*/|'
   r'Connection timed out|timed out|: timeout\b|^timeout$|HandshakeException',
   caseSensitive: false,
 );
@@ -82,6 +85,7 @@ final _environment = RegExp(
   'No route to host|'
   'Name or service not known|connection abort|Connection reset|'
   'Connection refused|Read failed|Write failed|'
+  r'Failed to connect to \S*/|'
   'Timed out waiting for WebView|'
   'Cloudflare challenge: open the source in WebView|blocks this network|'
   r'KartkaHttpException\(50[0234],|not on the server for |gone from |'

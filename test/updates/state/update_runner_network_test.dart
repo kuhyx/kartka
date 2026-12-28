@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
+import 'package:kartka/core/diagnostics/upload_rule.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/net/network_errors.dart';
 import 'package:kartka/core/source/unknown_source_error.dart';
@@ -60,6 +61,36 @@ void main() {
     expect(isOfflineError(java), isFalse);
     expect(isEnvironmentError(java), isTrue);
     expect(isEnvironmentError(StateError('timeout of x')), isFalse);
+  });
+
+  // OkHttp's text for a refused, reset or unroutable connect.
+  test("Java's failed connect is retried, and never a ticket "
+      '(db8ca431)', () async {
+    const java = ExtensionRuntimeException(
+      'Failed to connect to explosm.net/63.176.8.218:443',
+    );
+    expect(isTransientNetworkError(java), isTrue);
+    expect(isOfflineError(java), isFalse);
+    const other = ExtensionRuntimeException('Failed to connect to the reader');
+    expect(isTransientNetworkError(other), isFalse);
+    expect(isEnvironmentError(other), isFalse);
+
+    for (final (failures, failed) in [(1, 0), (99, 1)]) {
+      final log = DiagnosticsLog(MemoryBlobStore());
+      var calls = 0;
+      final runner = UpdateRunner(
+        libraryKeys: () async => [mangaKeyOf('ext:1', '/a')],
+        check: (k) async =>
+            ++calls <= failures ? UpdateFailed(k, java) : _found(k),
+        diagnostics: log,
+        delay: (_) async {},
+      );
+      expect((await runner.updateAll()).failed, failed);
+      expect(calls, failed == 0 ? 2 : 4);
+      final entries = await log.entries();
+      expect(entries, hasLength(failed));
+      expect(entries.where(isUploadedEntry), isEmpty);
+    }
   });
 
   test('a transient failure is retried with backoff, then works', () async {
