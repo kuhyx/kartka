@@ -176,8 +176,11 @@ If all of this fails, `CachedCover` draws the name.
 
 ## Limits (known, 2026-11-21)
 
-- No `JavaScriptEngine` (QuickJS) yet. An extension that needs it fails
-  to load and is listed under `failed`.
+- The app brings `app.cash.quickjs` for the extensions.
+  Some of them need it to run the code of a site.
+  The plugins use their own copy, `flutter_js`.
+  The app does not bring `JavaScriptEngine`.
+  No extension calls it.
 - The host client mirrors Mihon's interceptor layout, because Keiyoushi's
   lib checks it by class name: `UncaughtExceptionInterceptor`,
   `UserAgentInterceptor`, `CloudflareInterceptor`; no `BrotliInterceptor`.

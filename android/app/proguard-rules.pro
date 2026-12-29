@@ -5,6 +5,7 @@
 -keepattributes Signature, *Annotation*, InnerClasses
 -keep,allowshrinking class * extends uy.kohesive.injekt.api.FullTypeReference
 -keep,allowoptimization class androidx.preference.** { public protected *; }
+-keep,allowoptimization class app.cash.quickjs.** { public protected *; }
 -keep,allowoptimization class kotlin.** { public protected *; }
 -keep,allowoptimization class kotlinx.coroutines.** { public protected *; }
 -keep,allowoptimization class kotlinx.serialization.** { public protected *; }

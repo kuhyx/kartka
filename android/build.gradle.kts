@@ -2,6 +2,10 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // QuickJs for the extensions (android/app) is published only here.
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.zhanghai.quickjs-java") }
+        }
     }
 }
 

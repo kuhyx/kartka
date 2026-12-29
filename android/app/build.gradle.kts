@@ -97,6 +97,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json-okio:1.13.0")
     // Some extensions read protobuf answers, and expect the app to have it.
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.13.0")
+    // app.cash.quickjs: some extensions run a site's own JavaScript. The
+    // build Mihon and Keiyoushi pin (16 KB pages; Cash App's 0.9.2 is from 2021).
+    implementation("com.github.zhanghai.quickjs-java:quickjs-android:547f5b1597")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("androidx.webkit:webkit:1.18.0")
