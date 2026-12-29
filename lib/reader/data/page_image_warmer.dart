@@ -42,9 +42,13 @@ class PageImageWarmer {
   final _kept = <String, Future<Uint8List>>{}; // Insertion-ordered.
   final _starts = <String, PageStart>{};
 
-  /// Kept fetches that went out as a reader look-ahead ([runAsAhead]) and
-  /// have not landed: they wait behind shown calls in the source's limiter.
+  /// Kept fetches that went out as a reader look-ahead ([runAsAhead]) or as
+  /// background work and have not landed: they wait behind shown calls in
+  /// the source's limiter, and the host cancels the background ones.
   final _aheadOut = <String, Future<Uint8List>>{};
+
+  /// Those of [_aheadOut] sent as background work ([runAsBackground]).
+  final _backgroundOut = <String>{};
 
   /// Count of reader loads currently in flight.
   int _readerLoads = 0;
@@ -55,12 +59,27 @@ class PageImageWarmer {
   /// Chain of warm runs; only one executes at a time.
   Future<void> _warmChain = Future<void>.value();
 
-  /// Stores [future] under [url], evicting oldest until capacity holds.
+  /// The same for background runs ([runAsBackground]): the host holds one
+  /// for seconds after a touch, and Continue's page 1 must not wait on it.
+  Future<void> _backgroundChain = Future<void>.value();
+
+  /// Whether a warm has nothing to fetch for [url]. A background fetch still
+  /// out counts only for another one: the host may hold or cancel it.
+  bool _has(String url) =>
+      _kept.containsKey(url) &&
+      (isBackgroundCall || !_backgroundOut.contains(url));
+
+  /// Stores [future] under [url], evicting oldest until capacity holds: the
+  /// reader's own pages first (its session keeps them too), or one chapter
+  /// read pushed out the rows warmed for the next tap (0e89adae).
   void _keep(String url, Future<Uint8List> future, {required bool warm}) {
     _kept[url] = future;
     _starts[url] = (at: now(), warm: warm);
     while (_kept.length > capacity) {
-      final oldest = _kept.keys.first;
+      final oldest = _kept.keys.firstWhere(
+        (k) => k != url && !_starts[k]!.warm,
+        orElse: () => _kept.keys.first,
+      );
       _starts.remove(oldest);
       _kept.remove(oldest)?.ignore();
     }
@@ -81,7 +100,9 @@ class PageImageWarmer {
       // call kept it behind every shown call in the limiter for seconds
       // (reader.page 28fffd0a): send it again as the shown page's, and let
       // the first of the two to arrive serve the page.
-      if (_aheadOut[url] == kept && !isAheadCall) return _promote(page, kept);
+      // A background one is never just joined: a shown page cancels it.
+      final alone = !isAheadCall || _backgroundOut.contains(url);
+      if (_aheadOut[url] == kept && alone) return _promote(page, kept);
       return kept;
     }
     _readerLoads++;
@@ -109,10 +130,13 @@ class PageImageWarmer {
   /// Remembers a look-ahead's fetch until it lands, so a shown call sends
   /// the page again instead of waiting behind it ([_promote]).
   void _trackAhead(String url, Future<Uint8List> future) {
-    if (!isAheadCall) return;
+    if (!isAheadCall && !isBackgroundCall) return;
     _aheadOut[url] = future;
+    if (isBackgroundCall) _backgroundOut.add(url);
     future.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
-      if (identical(_aheadOut[url], future)) _aheadOut.remove(url);
+      if (!identical(_aheadOut[url], future)) return;
+      _aheadOut.remove(url);
+      _backgroundOut.remove(url);
     }).ignore();
   }
 
@@ -140,6 +164,8 @@ class PageImageWarmer {
     final future = both.future;
     _kept[url] = future;
     _aheadOut.remove(url);
+    _backgroundOut.remove(url);
+    _trackAhead(url, future); // Sent by a look-ahead: a shown call goes past.
     future
         .then<void>(
           (_) {},
@@ -154,31 +180,38 @@ class PageImageWarmer {
   /// Fetches [count] of [pages] (or [only]) from index [from], one at a time
   /// (the source is rate-limited; the reader's own fetches come first when
   /// it opens). A failure is dropped, so the reader fetches that page again.
-  Future<void> warm(List<PageRef> pages, {int from = 0, int? only}) {
+  /// Returns false when the host cancelled one for a shown page.
+  Future<bool> warm(List<PageRef> pages, {int from = 0, int? only}) {
     final some = pages.skip(from).take(only ?? count).toList();
-    final run = _warmChain.then((_) => _warmNow(some));
-    _warmChain = run.catchError((Object _) {});
+    final before = isBackgroundCall ? _backgroundChain : _warmChain;
+    final run = before.then((_) => _warmNow(some));
+    final after = run.then<void>((_) {}, onError: (Object _) {});
+    isBackgroundCall ? _backgroundChain = after : _warmChain = after;
     return run;
   }
 
   /// Fetches [pages] one by one, waiting for reader loads.
-  Future<void> _warmNow(List<PageRef> pages) async {
+  Future<bool> _warmNow(List<PageRef> pages) async {
     for (final page in pages) {
       final url = page.imageUrl;
-      if (_kept.containsKey(url)) continue;
+      if (_has(url)) continue;
       while (_readerLoads > 0) {
         await (_idle ??= Completer<void>()).future;
-        if (_kept.containsKey(url)) break;
+        if (_has(url)) break;
       }
-      if (_kept.containsKey(url)) continue;
+      if (_has(url)) continue;
       final future = _fetch(page);
+      _aheadOut.remove(url);
+      _backgroundOut.remove(url);
       _trackAhead(url, future);
       _keep(url, future, warm: true);
       try {
         await future;
-      } on Object {
+      } on Object catch (e) {
         if (identical(_kept[url], future)) _kept.remove(url)?.ignore();
+        if (e is ExtensionCallCancelled) return false;
       }
     }
+    return true;
   }
 }

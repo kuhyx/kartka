@@ -144,6 +144,12 @@ class PageListCache {
     return (pages: pages, lift: lift);
   }
 
+  /// The kept page list of [chapterUrl], or null; nothing is fetched.
+  List<PageRef>? kept(MangaSource source, String chapterUrl) {
+    final k = _kept['${source.ref.id}\n$chapterUrl'];
+    return k != null && _now().difference(k.at) < keep ? k.pages : null;
+  }
+
   /// Fetches [chapterUrl]'s page list as background work (a chapter row on
   /// the details screen, before it is tapped), so the open that follows
   /// needs only page 1. Returns false when the host cancelled it for a shown

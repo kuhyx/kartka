@@ -172,7 +172,8 @@ void main() {
     timed
       ..load(_p(2)).ignore()
       ..load(_p(3)).ignore();
-    expect(timed.started(_p(0)), isNull);
+    expect(timed.started(_p(1)), isNull);
+    expect(timed.started(_p(0)), isNotNull, reason: 'a warmed one stays');
   });
 
   test('a shown call for a look-ahead still out is sent again, and the '

@@ -1,0 +1,151 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kartka/core/models/models.dart';
+import 'package:kartka/core/source/background_paced.dart';
+import 'package:kartka/platform/extension_runtime.dart';
+import 'package:kartka/platform/memory/memory_stores.dart';
+import 'package:kartka/reader/data/page_image_warmer.dart';
+import 'package:kartka/reader/data/page_list_cache.dart';
+import 'package:kartka/reader/data/page_warm_slot.dart';
+
+import '../support/fakes.dart';
+
+/// MangaPill as measured on 2026-12-29: a page list takes 0.3 s, an image
+/// its CDN does not hold 1.5 s. A shown page cancels the background calls.
+class _Host {
+  final _background = <Completer<void>>{};
+
+  Future<void> answer(int ms) {
+    final done = Completer<void>();
+    if (isBackgroundCall) _background.add(done);
+    Timer(Duration(milliseconds: ms), () {
+      if (!done.isCompleted) done.complete();
+      _background.remove(done);
+    });
+    return done.future;
+  }
+
+  void cancelBackground() {
+    for (final call in _background.toList()) {
+      call.completeError(const ExtensionCallCancelled());
+    }
+    _background.clear();
+  }
+}
+
+class _MangaPill extends FakeSource implements BackgroundPaced {
+  new(this.host)
+    : super(pageMap: {for (var i = 0; i < 16; i++) '/c/$i': _pages(i)});
+
+  final _Host host;
+
+  static List<PageRef> _pages(int i) => fakePages('/c/$i', 20);
+
+  @override
+  Future<List<PageRef>> pages(String chapterUrl) async {
+    await host.answer(300);
+    return await super.pages(chapterUrl);
+  }
+}
+
+/// The app on a manga with chapters 15 (newest) to 1; Continue is 10.
+class _World {
+  new(this.async) {
+    slot = PageWarmSlot(
+      cache: lists,
+      findSource: (_) async => source,
+      progress: () => FakeProgress(
+        initial: ReadingProgress(
+          key: _key,
+          chapterUrl: '/c/10',
+          chapterNumber: 10,
+          page: 0,
+          readAt: DateTime.utc(2026, 12, 29),
+        ),
+      ),
+      downloads: () => null,
+      images: images,
+      now: now,
+    );
+  }
+
+  static final _key = mangaKeyOf('fake', '/m/1');
+
+  final FakeAsync async;
+  late final now = async.getClock(DateTime.utc(2026)).now;
+  final host = _Host();
+  late final source = _MangaPill(host);
+  late final PageWarmSlot slot;
+  final lists = PageListCache(MemoryKeyValueStore());
+  final fetched = <String>[];
+  late final images = PageImageWarmer((p) async {
+    await host.answer(1500);
+    fetched.add(p.imageUrl);
+    return Uint8List(1);
+  }, now: now);
+
+  void visit(int ms) {
+    slot.loaded(_key, unreadRows: [for (var i = 15; i > 9; i--) '/c/$i']);
+    async.elapse(Duration(milliseconds: ms));
+  }
+
+  /// Taps chapter [i] and reads [read] pages of it; returns the
+  /// milliseconds until its page 1 is there.
+  int open(int i, {int read = 1}) {
+    final start = now();
+    DateTime? shown;
+    host.cancelBackground();
+    runAsShown(() async {
+      final pages = await lists.pages(source, '/c/$i');
+      for (final page in pages.take(read)) {
+        await images.load(page);
+        shown ??= now();
+      }
+    }).ignore();
+    async.elapse(Duration(seconds: 2 + 2 * read));
+    return shown!.difference(start).inMilliseconds;
+  }
+}
+
+/// He read chapter 10, went back and tapped the newest one: "page waited on
+/// open" (0e89adae, 28fffd0a). Only Continue's page 1 was fetched ahead.
+void main() {
+  test('the newest chapter shows page 1 within 1 s of the tap', () {
+    fakeAsync((async) {
+      final took = (_World(async)..visit(5000)).open(15);
+      expect(took, lessThan(1000), reason: 'took $took ms');
+    });
+  });
+
+  test('also after Continue was read to its end', () {
+    fakeAsync((async) {
+      final w = _World(async)
+        ..visit(5000)
+        ..open(10, read: 20);
+      final took = w.open(15);
+      expect(took, lessThan(1000), reason: 'took $took ms');
+    });
+  });
+
+  test('a prefetch cancelled by an open goes on after it', () {
+    fakeAsync((async) {
+      final w = _World(async)
+        ..visit(2500)
+        ..open(9, read: 5);
+      final took = w.open(15);
+      expect(took, lessThan(1000), reason: 'took $took ms');
+    });
+  });
+
+  test('4 rows at most cost an image each', () {
+    fakeAsync((async) {
+      final w = _World(async)..visit(60000);
+      expect(w.fetched.where((url) => url.endsWith('/0.png')), [
+        for (final i in [10, 15, 14, 13, 12]) 'https://img.test/c/$i/0.png',
+      ]);
+    });
+  });
+}
