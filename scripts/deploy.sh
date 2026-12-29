@@ -22,7 +22,9 @@
 #
 # Never uninstalls or `pm clear`s (that wipes the library), never launches over
 # another app, never touches the emulator or the agent ports 47392/9342.
-# Builds run through capped.sh (4G, 20 % CPU). Overrides for the test
+# Builds run through capped.sh (4G, 20 % CPU). In a board turn all steps share
+# one hold of the board's build lock: each step queued on its own before, ~14
+# waits behind the night runs for 2 min of work. Overrides for the test
 # (scripts/test_deploy.sh): KARTKA_SRC, ANDROID_SERIAL, KARTKA_OAUTH,
 # KARTKA_KEYSTORE, KARTKA_WHITELIST_LIB, FOCUS_MODE_CONFIG, KARTKA_CAPPED,
 # KARTKA_WAIT_SECS.
@@ -39,6 +41,7 @@ readonly PORT=47391
 readonly OAUTH="${KARTKA_OAUTH:-${HOME}/.config/kartka/oauth.json}"
 readonly KEYSTORE="${KARTKA_KEYSTORE:-${HOME}/.android/debug.keystore}"
 readonly WHITELIST_LIB="${KARTKA_WHITELIST_LIB:-${HOME}/.claude/scripts/lib/phone_deploy_device.sh}"
+readonly QUEUE_LIB="${HOME}/.claude/scripts/lib/phone_deploy_queue.sh"
 readonly FOCUS_CONFIG="${FOCUS_MODE_CONFIG:-${HOME}/src/phone-focus-mode/config.sh}"
 readonly CAPPED="${KARTKA_CAPPED-${HOME}/.claude/scripts/capped.sh}"
 readonly WAIT_SECS="${KARTKA_WAIT_SECS:-120}"
@@ -95,7 +98,30 @@ target() {
     CTIME="$(git -C "${SRC}" log -1 --format=%ct "$1")"
 }
 
+# One place in the board's build queue for the whole build (phone_deploy's own
+# helper; it does nothing outside a board turn). `emit` is what it prints with.
+hold_build_lock() {
+    [[ -f "${QUEUE_LIB}" ]] || return 0
+    emit() { log "$*"; }
+    # shellcheck source=/dev/null
+    source "${QUEUE_LIB}"
+    trap free_build_lock EXIT
+    board_lock_first
+}
+
+# Unlocks by hand: a daemon a build left running has the lock's fd too. The
+# holder file is emptied before that, and not again by queue_release: by then
+# it may name the next build.
+free_build_lock() {
+    [[ -n "${BOARD_FD:-}" ]] || return 0
+    : > "${BOARD_HOLDER}"
+    flock -u "${BOARD_FD}"
+    BOARD_HOLDER=/dev/null
+    queue_release
+}
+
 build() {
+    hold_build_lock
     log "building the web bundle (${SHA})"
     capped "${SRC}/scripts/build_web.sh" pub
     local step
@@ -108,6 +134,7 @@ build() {
         capped "${SRC}/scripts/build_android.sh" release "${step}"
     done
     [[ -f "${APK}" ]] || die "no APK at ${APK}"
+    free_build_lock
 }
 
 deploy() {

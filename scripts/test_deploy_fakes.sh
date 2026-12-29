@@ -75,6 +75,7 @@ fake stub_build_web.sh <<'EOF'
 #!/bin/bash
 set -euo pipefail
 echo "$1" >> "$FAKE/web_steps"
+echo "${TODOIMPL_BUILD_LOCK_HELD:-0}" >> "$FAKE/lock_held"
 [[ "$1" == finish ]] || exit 0  # the step that puts the page in build/web
 root="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$root/build/web"
@@ -92,6 +93,8 @@ mkdir -p "$out"
 sha="$(git -C "$root" rev-parse --short HEAD)"
 printf '0.1.0-%s %s\n' "$sha" "$(git -C "$root" rev-list --count HEAD)" \
     > "$out/app-release.apk"
+echo "${TODOIMPL_BUILD_LOCK_HELD:-0}" >> "$FAKE/lock_held"
+[[ ! -e "$FAKE/apk_fails" ]] || exit 1
 touch "$FAKE/built"
 EOF
 

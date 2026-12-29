@@ -56,6 +56,8 @@ setup() {
     export KARTKA_SRC="${w}/src" KARTKA_OAUTH="${w}/oauth.json"
     export KARTKA_KEYSTORE="${w}/debug.keystore" FOCUS_MODE_CONFIG="${w}/focus.sh"
     export KARTKA_WHITELIST_LIB="${REAL_WHITELIST_LIB}" KARTKA_CAPPED=""
+    export PHONE_DEPLOY_BOARD_ROOT=""  # never the real board's lock
+    unset TODOIMPL_BUILD_LOCK_HELD
     export KARTKA_WAIT_SECS=5 XDG_DATA_HOME="${w}/xdg" ANDROID_SERIAL=FAKE01
     W="$w"
 }
@@ -159,6 +161,22 @@ expect "C7 port taken, new sha" 0 && check "C7 says restart needed" out_has "res
 check "C7 foreign wrapper not killed" test -e "$FAKE/served"
 printf '<meta name="kartka-build" content="0000000">' > "$FAKE/served"
 expect "C7 port taken, old sha" 1 || :
+
+# The board's build lock: one wait, then every step under one hold.
+setup 12
+export PHONE_DEPLOY_BOARD_ROOT="${W}/board"
+mkdir -p "${W}/board"
+flock "${W}/board/build.lock" sleep 2 &
+sleep 0.5
+expect "build in a board turn" 0 --build-only || :
+check "waited for the lock once" test "$(grep -c 'waiting for build lock' "${W}/out")" = 1
+check "each step ran under the hold" test "$(sort -u "$FAKE/lock_held")" = 1
+check "lock free after the build" flock -n "${W}/board/build.lock" true
+check "holder file emptied" test ! -s "${W}/board/build.lock.holder"
+touch "$FAKE/apk_fails"
+expect "a failed step in a board turn" 1 --build-only || :
+check "lock free after the failure" flock -n "${W}/board/build.lock" true
+check "holder file emptied after it" test ! -s "${W}/board/build.lock.holder"
 
 if ((FAILS > 0)); then echo "${FAILS} failed"; exit 1; fi
 echo "all passed"
