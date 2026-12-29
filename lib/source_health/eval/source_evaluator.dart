@@ -175,10 +175,11 @@ class SourceEvaluator {
           if (!samples.containsKey(s.id)) s,
       ];
       if (due.isEmpty) return;
-      final got = await _units.check(EvalUnit(due, entry: unit.entry), measure);
-      for (final s in got) {
+      final unitDue = EvalUnit(due, entry: unit.entry);
+      await for (final s in _units.check(unitDue, measure)) {
         samples[s.record.id] = s;
         await state.add(s);
+        show();
       }
       unmeasured.addAll({
         for (final s in due)

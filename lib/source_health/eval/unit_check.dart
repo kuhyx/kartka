@@ -35,33 +35,29 @@ class UnitCheck {
   /// The clock.
   final DateTime Function() now;
 
-  /// Checks the sources of [unit] one after another; none when the app
-  /// died in it before, or a built-in source is not there.
-  Future<List<SourceSample>> check(
-    EvalUnit unit,
-    SourceMeasurer measure,
-  ) async {
+  /// Checks the sources of [unit] one after another and hands out each when
+  /// it is done; none when the app died in it before, or a built-in source
+  /// is not there.
+  Stream<SourceSample> check(EvalUnit unit, SourceMeasurer measure) async* {
     final own = [for (final s in unit.sources) ?installed(s.id)];
     final entry = unit.entry;
     if (own.length == unit.sources.length) {
-      return await _measure(unit, own, measure);
+      yield* _measure(unit, own, measure);
+      return;
     }
-    if (entry == null || !await state.begin(entry.pkg)) return const [];
+    if (entry == null || !await state.begin(entry.pkg)) return;
+    final done = <String>{};
     try {
       await gate.ready();
-      return await _measure(unit, await _load(entry), measure);
+      await for (final s in _measure(unit, await _load(entry), measure)) {
+        done.add(s.record.id);
+        yield s;
+      }
     } on Object {
       // The extension itself does not load: nothing to read it with.
-      return [
-        for (final s in unit.sources)
-          SourceSample(
-            record: SourceHealthRecord.fromJson({
-              ...s.toJson(),
-              'unreachable': true,
-              'probedAt': now().toUtc().toIso8601String(),
-            })!,
-          ),
-      ];
+      for (final s in unit.sources) {
+        if (!done.contains(s.id)) yield _dead(s);
+      }
     } finally {
       await trials.end(entry.pkg);
       await state.end(entry.pkg);
@@ -77,13 +73,23 @@ class UnitCheck {
     }
   }
 
-  Future<List<SourceSample>> _measure(
+  SourceSample _dead(SourceHealthRecord s) => SourceSample(
+    record: SourceHealthRecord.fromJson({
+      ...s.toJson(),
+      'unreachable': true,
+      'probedAt': now().toUtc().toIso8601String(),
+    })!,
+  );
+
+  Stream<SourceSample> _measure(
     EvalUnit unit,
     List<MangaSource> sources,
     SourceMeasurer measure,
-  ) async => [
-    for (final s in unit.sources)
-      for (final source in sources)
-        if (source.ref.id == s.id) await measure.measure(source, s),
-  ];
+  ) async* {
+    for (final s in unit.sources) {
+      for (final source in sources) {
+        if (source.ref.id == s.id) yield await measure.measure(source, s);
+      }
+    }
+  }
 }

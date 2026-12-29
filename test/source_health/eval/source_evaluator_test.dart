@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartka/app/routes.dart';
 import 'package:kartka/core/diagnostics/diagnostics_log.dart';
 import 'package:kartka/core/diagnostics/upload_rule.dart';
 import 'package:kartka/core/source/manga_source.dart';
@@ -225,6 +226,34 @@ void main() {
     expect(await rig.evaluator().run(), isTrue);
     expect(five.searches.length + six.searches.length, asked);
     expect(await rig.published(), hasLength(2));
+  });
+
+  test('a run cut off inside an extension keeps its checked sources', () async {
+    final rig = _Rig(last: old)
+      ..store = [
+        storeEntry('pkg.a', {'5': 'en', '6': 'en'}),
+      ];
+    final five = rig.own['suwayomi:5'] = EvalSource(id: 'suwayomi:5');
+    final six = rig.own['suwayomi:6'] = EvalSource(id: 'suwayomi:6');
+    // Android ends the app while the second source is checked.
+    final first = rig.evaluator();
+    first.progress.addListener(() {
+      if (first.progress.value?.done == 1) {
+        rig.gate.screenChanged(readRoutePattern);
+      }
+    });
+    final cut = first.run();
+    await pumpEventQueue(times: 2000);
+    expect(five.searches, isNotEmpty);
+    expect(six.searches, isEmpty);
+
+    final asked = five.searches.length;
+    rig.gate = openGate();
+    expect(await rig.evaluator().run(), isTrue);
+    expect(five.searches, hasLength(asked));
+    expect(six.searches, isNotEmpty);
+    expect(await rig.published(), hasLength(2));
+    cut.ignore();
   });
 
   test('what kills the app keeps its old record', () async {
