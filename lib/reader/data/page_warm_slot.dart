@@ -90,18 +90,14 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
   @override
   void opened(MangaKey key) {}
 
-  /// Most chapter rows whose page lists one visit fetches ahead: a source
+  /// Most chapter rows whose page list and page 1 one visit fetches ahead: a
+  /// MangaPill image its CDN does not hold takes 1.2-1.5 s, and a row tapped
+  /// without its page 1 showed all of it (0e89adae, 28fffd0a). A source
   /// admitting 2 requests a second spends ~20 s of paced background
   /// requests on them. An open of a row beyond it fetches its page list and
   /// page 1 in a row, which a download admitted just before the tap can hold
   /// to 1.3 s (64f0bd6f).
   static const maxRows = 20;
-
-  /// Of these, the rows whose page 1 is fetched ahead too: a MangaPill
-  /// image its CDN does not hold takes 1.1-1.5 s, and the newest chapter
-  /// tapped over the Continue one showed all of it (0e89adae, 28fffd0a).
-  /// Few, as each is one more image per visit.
-  static const maxRowImages = 4;
 
   /// Times one visit's prefetch goes on after a shown page cancelled it.
   static const maxCancels = 6;
@@ -115,11 +111,11 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
     _warm(key, firstUnread).then((_) => _warmRows(key, unreadRows)),
   );
 
-  /// The page lists of the unread, undownloaded [rows] on screen, as
+  /// The page lists and page 1 of the unread, undownloaded [rows], as
   /// background work (the host paces it, a shown page cancels it), so
-  /// tapping one opens with only page 1 to fetch, and one of the first
-  /// [maxRowImages] with nothing to. Only on sources that declare a limiter
-  /// ([BackgroundPaced]).
+  /// tapping one opens with nothing to fetch. The images run beside the
+  /// lists: a row whose image is not there yet has its list at least. Only
+  /// on sources that declare a limiter ([BackgroundPaced]).
   Future<void> _warmRows(MangaKey key, List<String> rows) async {
     if (rows.isEmpty) return;
     final done = Completer<void>();
@@ -133,6 +129,7 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
       _rowsAt = _now();
       var cancels = 0;
       var fetched = 0;
+      final firsts = <Future<void>>[];
       // Downloaded rows cost nothing: they do not count against the cap.
       for (final url in rows.take(maxRows * 3)) {
         if (fetched >= maxRows) break;
@@ -144,19 +141,27 @@ class PageWarmSlot implements MangaDetailSlot, ChapterWarmer, ShownPageGate {
           if (++cancels > maxCancels) return;
           await Future<void>.delayed(cancelPause);
         }
-        if (fetched++ >= maxRowImages) continue;
+        fetched++;
         final first = cache.kept(source, address)?.take(1).toList();
         if (first == null) continue; // Failed, or Continue's own warm-up.
-        while (!await runAsBackground(() => images.warm(first))) {
-          if (++cancels > maxCancels) return;
-          await Future<void>.delayed(cancelPause);
-        }
+        firsts.add(_warmFirst(first));
       }
+      await Future.wait(firsts);
     } on Object {
       // Background work: the reader asks again when it opens.
     } finally {
       if (identical(_rowsDone, done)) _rowsDone = null;
       done.complete();
+    }
+  }
+
+  /// A row's page 1 ([first]) as background work, one row at a time (the
+  /// warmer's own chain); goes on after a shown page cancelled it.
+  Future<void> _warmFirst(List<PageRef> first) async {
+    var cancels = 0;
+    while (!await runAsBackground(() => images.warm(first))) {
+      if (++cancels > maxCancels) return;
+      await Future<void>.delayed(cancelPause);
     }
   }
 

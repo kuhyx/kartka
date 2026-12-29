@@ -38,7 +38,7 @@ class _Host {
 
 class _MangaPill extends FakeSource implements BackgroundPaced {
   new(this.host)
-    : super(pageMap: {for (var i = 0; i < 16; i++) '/c/$i': _pages(i)});
+    : super(pageMap: {for (var i = 0; i < 41; i++) '/c/$i': _pages(i)});
 
   final _Host host;
 
@@ -51,7 +51,8 @@ class _MangaPill extends FakeSource implements BackgroundPaced {
   }
 }
 
-/// The app on a manga with chapters 15 (newest) to 1; Continue is 10.
+/// The app on a manga whose Continue is chapter 10; 15 is the newest, or [visit]'s
+/// `newest`.
 class _World {
   new(this.async) {
     slot = PageWarmSlot(
@@ -87,8 +88,8 @@ class _World {
     return Uint8List(1);
   }, now: now);
 
-  void visit(int ms) {
-    slot.loaded(_key, unreadRows: [for (var i = 15; i > 9; i--) '/c/$i']);
+  void visit(int ms, {int newest = 15}) {
+    slot.loaded(_key, unreadRows: [for (var i = newest; i > 9; i--) '/c/$i']);
     async.elapse(Duration(milliseconds: ms));
   }
 
@@ -140,11 +141,31 @@ void main() {
     });
   });
 
-  test('4 rows at most cost an image each', () {
+  // On the phone: row 8, 18 s after the manga opened, waited on MangaPill's
+  // CDN, as only the first 4 rows had their page 1.
+  for (final (row, after) in [(8, 18), (20, 40)]) {
+    test('row $row shows page 1 within 1 s, $after s after the visit', () {
+      fakeAsync((async) {
+        final w = _World(async)..visit(after * 1000, newest: 40);
+        final took = w.open(41 - row);
+        expect(took, lessThan(1000), reason: 'took $took ms');
+      });
+    });
+  }
+
+  test('images on their way do not hold the page lists of later rows', () {
     fakeAsync((async) {
-      final w = _World(async)..visit(60000);
+      final w = _World(async)..visit(9000, newest: 40);
+      expect(w.lists.kept(w.source, '/c/21'), isNotNull);
+    });
+  });
+
+  test('20 rows at most cost an image each, the newest first', () {
+    fakeAsync((async) {
+      final w = _World(async)..visit(120000, newest: 40);
       expect(w.fetched.where((url) => url.endsWith('/0.png')), [
-        for (final i in [10, 15, 14, 13, 12]) 'https://img.test/c/$i/0.png',
+        'https://img.test/c/10/0.png',
+        for (var i = 40; i > 20; i--) 'https://img.test/c/$i/0.png',
       ]);
     });
   });

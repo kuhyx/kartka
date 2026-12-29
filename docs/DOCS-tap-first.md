@@ -40,7 +40,7 @@ Downloads give this work up to 40 sec.
 Without that wait, 3 downloads got to row 9 of 20 in 40 sec.
 Rows 805-803 then took 1.1-1.6 sec to load with no list kept.
 
-The code now also gets page 1 of the first 4 rows (`0e89adae`).
+The code now also gets page 1 of those 20 rows (`0e89adae`).
 It does this before you tap a row.
 `MangaPill` took 1.5 sec to send an image on 2026-12-29.
 The old code got page 1 of just one chapter.
@@ -50,6 +50,8 @@ Page 1 then took 1.5 sec to show.
 A shown page can stop that work, so a tap never waits on it.
 The tap sends its own call.
 The pages you read do not push these images out.
+The code got page 1 of just 4 rows at first.
+Row 8 then took 1.5 sec.
 
 A grid sends its art as `look-ahead` calls.
 Build 685 still hit a 41 sec wait.
