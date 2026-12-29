@@ -192,4 +192,37 @@ void main() {
     await t.pumpAndSettle();
     expect(_card('/best/One Piece'), findsOneWidget);
   });
+
+  testWidgets('going back stops the sources as the screen starts to close', (
+    t,
+  ) async {
+    final w = WalkWorld();
+    await w.library(['One Piece']);
+    var cancelled = 0;
+    final c = MigrationWalkController(
+      w.world.deps,
+      MigrationInputs(
+        records: () async => w.records,
+        sources: () async => w.installed,
+        cancelAhead: () => cancelled++,
+      ),
+    );
+    addTearDown(w.world.tracking.dispose);
+    final nav = GlobalKey<NavigatorState>();
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, home: const Scaffold()));
+    nav.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => MigrationWalkScreen(controller: c),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(cancelled, 0);
+    nav.currentState!.pop();
+    await t.pump();
+    expect(find.byType(MigrationWalkScreen), findsOneWidget);
+    expect(cancelled, 1);
+    await t.pumpAndSettle();
+    expect(find.byType(MigrationWalkScreen), findsNothing);
+    expect(cancelled, 1);
+  });
 }

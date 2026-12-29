@@ -18,6 +18,8 @@ class MigrationInputs {
     this.flagOf,
     this.stored,
     this.known,
+    this.ownTurn,
+    this.cancelAhead,
   });
 
   /// The source-health records under the active profile.
@@ -39,4 +41,11 @@ class MigrationInputs {
   /// names, authors, description): a dead source's romaji title is an
   /// English one elsewhere.
   final Future<MangaFacts?> Function(String title)? known;
+
+  /// Waits for a turn on an entry's own source (`CandidateFinder.ownTurn`).
+  final Future<void> Function(String sourceId)? ownTurn;
+
+  /// Cancels the look-ahead calls in flight, once the walk is left: a paged
+  /// chapter list went on sending a request a second beside the next tap.
+  final void Function()? cancelAhead;
 }

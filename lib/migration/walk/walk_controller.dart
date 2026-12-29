@@ -63,6 +63,7 @@ class MigrationWalkController extends ChangeNotifier {
 
   CandidateFinder? _finder;
   bool _disposed = false;
+  bool _left = false;
 
   /// The current entry; null when done or empty.
   WalkItem? get current => index < items.length ? items[index] : null;
@@ -108,7 +109,9 @@ class MigrationWalkController extends ChangeNotifier {
     _finder = CandidateFinder(
       migrationTargets([for (final t in ranked) t.source], atsumaru: atsumaru),
       timeout: timeout,
+      ownTurn: _inputs.ownTurn,
     );
+    if (_left) _finder!.stop();
     final byId = {for (final r in records) r.id: r};
     final server = installed.keys.any((id) => id.startsWith('suwayomi:'));
     bool listed(String id) =>
@@ -238,8 +241,18 @@ class MigrationWalkController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  /// The user goes back: nothing more is asked of the sources. Called as
+  /// the screen starts to close; [dispose] comes after its animation.
+  void leave() {
+    if (_left) return;
+    _left = true;
+    _finder?.stop();
+    _inputs.cancelAhead?.call();
+  }
+
   @override
   void dispose() {
+    leave();
     _disposed = true;
     super.dispose();
   }

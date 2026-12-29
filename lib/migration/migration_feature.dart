@@ -48,6 +48,7 @@ KartkaFeature migrationFeature(KartkaEnv env) => KartkaFeature(
           _deps(env),
           onlyKeys: keys.isEmpty ? null : keys.toSet(),
           pages: _pages(env),
+          cancelAhead: () => _cancelAhead(env),
         );
       },
     ),
@@ -55,12 +56,14 @@ KartkaFeature migrationFeature(KartkaEnv env) => KartkaFeature(
       () => env.registry,
       () => _deps(env),
       pages: _pages(env),
+      cancelAhead: () => _cancelAhead(env),
     ),
     autoReviewGoRoute(
       () => env.registry,
       () => _deps(env),
       env.platform.kv,
       pages: _pages(env),
+      cancelAhead: () => _cancelAhead(env),
     ),
   ],
   settingsTiles: [
@@ -83,6 +86,9 @@ KartkaFeature migrationFeature(KartkaEnv env) => KartkaFeature(
     standInReader(env),
   ],
 );
+
+void _cancelAhead(KartkaEnv env) =>
+    unawaited(env.platform.extensions?.cancelAhead());
 
 MigrationDeps _deps(KartkaEnv env) {
   final registry = env.registry;

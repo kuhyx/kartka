@@ -20,12 +20,18 @@ GoRoute autoReviewGoRoute(
   MigrationDeps Function() deps,
   KeyValueStore local, {
   PageBytes? pages,
+  void Function()? cancelAhead,
 }) => GoRoute(
   path: autoReviewRoute,
   builder: (_, _) => _ReviewWalk(
     keys: () async => await reviewKeys(local, await _libraryKeys(deps())),
-    walk: (keys) =>
-        migrationWalk(registry(), deps(), onlyKeys: keys, pages: pages),
+    walk: (keys) => migrationWalk(
+      registry(),
+      deps(),
+      onlyKeys: keys,
+      pages: pages,
+      cancelAhead: cancelAhead,
+    ),
   ),
 );
 

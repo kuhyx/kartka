@@ -7,6 +7,7 @@ import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/migration/address_name.dart';
 import 'package:kartka/migration/candidates/migration_candidate.dart';
 import 'package:kartka/migration/same_manga.dart';
+import 'package:kartka/platform/extension_runtime.dart';
 import 'package:kartka/source_health/install/keep_plan.dart';
 
 export 'package:kartka/migration/candidates/migration_candidate.dart';
@@ -66,6 +67,7 @@ class CandidateFinder {
     this.maxSources = maxTargets,
     this.onError,
     this.quiet,
+    this.ownTurn,
   });
 
   /// Target sources, best first ([migrationTargets]).
@@ -77,6 +79,18 @@ class CandidateFinder {
   /// Holds each request back while the user taps around, outside [timeout]
   /// (null: a screen waits for the result).
   final UserQuiet? quiet;
+
+  /// Waits for a turn on the entry's own source, by id; its details and
+  /// chapter list then go as look-ahead. The user reads there: sent as
+  /// shown calls, they (a list of 495 chapters is three requests) held both
+  /// of the requests a second MangaFire serves when a chapter was tapped
+  /// (d4a6f1c5, 971debc8). Null: they go at once, as shown.
+  final Future<void> Function(String sourceId)? ownTurn;
+
+  bool _stopped = false;
+
+  /// Sends no further request: the screen that waited was left.
+  void stop() => _stopped = true;
 
   /// Hits per entry whose details are fetched (a hit without them cannot
   /// reach [strongMatch] once the entry's own are known).
@@ -129,8 +143,8 @@ class CandidateFinder {
                     null,
                   ))
                 : (
-                    _detailsOf(own, entry.mangaUrl),
-                    _chaptersOf(own, entry.mangaUrl),
+                    _detailsOf(own, entry.mangaUrl, own: true),
+                    _chaptersOf(own, entry.mangaUrl, own: true),
                   ).wait)
             .then(
               ((MangaDetails?, List<ChapterInfo>?) r) =>
@@ -260,14 +274,32 @@ class CandidateFinder {
         () => s.search(q, 1),
       ).then((p) => p.items);
 
-  Future<MangaDetails?> _detailsOf(MangaSource s, String url) =>
-      _details[_key(s, url)] ??= _orNull(_ask(s, () => s.details(url)));
+  Future<MangaDetails?> _detailsOf(
+    MangaSource s,
+    String url, {
+    bool own = false,
+  }) => _details[_key(s, url)] ??= _orNull(
+    _ask(s, () => s.details(url), own: own),
+  );
 
-  Future<List<ChapterInfo>?> _chaptersOf(MangaSource s, String url) =>
-      _chapters[_key(s, url)] ??= _orNull(_ask(s, () => s.chapters(url)));
+  Future<List<ChapterInfo>?> _chaptersOf(
+    MangaSource s,
+    String url, {
+    bool own = false,
+  }) => _chapters[_key(s, url)] ??= _orNull(
+    _ask(s, () => s.chapters(url), own: own),
+  );
 
-  Future<T> _ask<T>(MangaSource s, Future<T> Function() call) async {
+  Future<T> _ask<T>(
+    MangaSource s,
+    Future<T> Function() call, {
+    bool own = false,
+  }) async {
     _throwIfBlocked(s);
+    if (ownTurn case final turn? when own) {
+      await turn(s.ref.id);
+      return await _send(s, () => runAsAhead(call));
+    }
     final quiet = this.quiet;
     if (quiet == null) return await _send(s, call);
     return await quiet.run(() => _send(s, call));
@@ -282,6 +314,7 @@ class CandidateFinder {
   Future<T> _send<T>(MangaSource s, Future<T> Function() call) async {
     // Again: it may have refused another request during the wait for quiet.
     _throwIfBlocked(s);
+    if (_stopped) throw StateError('stopped');
     try {
       return await call().timeout(timeout);
     } on Object catch (e) {

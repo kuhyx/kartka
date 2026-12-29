@@ -31,11 +31,13 @@ class PhoneLimiter {
     return sent.where((at) => at.isAfter(from)).length;
   }
 
-  /// One request, in the tier of the calling code.
-  Future<void> request() async {
+  /// One request, in the tier of the calling code. A look-ahead one that is
+  /// [cancelled] at the gate is not sent.
+  Future<void> request({bool Function()? cancelled}) async {
     final ahead = isAheadCall;
     if (ahead) {
       while (_shown > 0 || _inWindow + _ahead >= _permits - 1) {
+        if (cancelled?.call() ?? false) return;
         await Future<void>.delayed(_recheck);
       }
       _ahead++;

@@ -6,6 +6,7 @@ import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/core/source/source_provider.dart';
 import 'package:kartka/core/source/title_lookup.dart';
+import 'package:kartka/core/source/user_quiet.dart';
 import 'package:kartka/migration/auto/auto_lookup.dart';
 import 'package:kartka/migration/better/better_route.dart';
 import 'package:kartka/migration/dedupe/dupe_facts.dart';
@@ -33,6 +34,7 @@ MigrationWalkScreen migrationWalk(
   WalkScope scope = WalkScope.library,
   Set<MangaKey>? onlyKeys,
   PageBytes? pages,
+  void Function()? cancelAhead,
 }) => MigrationWalkScreen(
   controller: MigrationWalkController(
     deps,
@@ -43,6 +45,12 @@ MigrationWalkScreen migrationWalk(
       flagOf: (id) => registry.maybe<KeepReconciler>()?.flagOf(id),
       stored: (key) async => await registry.maybe<DupeFactsLookup>()?.of(key),
       known: (title) => lookupFacts(registry.maybe<TitleLookup>(), title),
+      ownTurn: (id) async {
+        // The tap that started the search does not hold it; a later one does.
+        final quiet = registry.maybe<UserQuiet>();
+        await quiet?.turn(id, since: quiet.now());
+      },
+      cancelAhead: cancelAhead,
     ),
     scope: scope,
     onlyKeys: onlyKeys,
@@ -56,10 +64,16 @@ GoRoute betterSourcesGoRoute(
   KartkaRegistry Function() registry,
   MigrationDeps Function() deps, {
   PageBytes? pages,
+  void Function()? cancelAhead,
 }) => GoRoute(
   path: betterSourcesRoute,
-  builder: (_, _) =>
-      migrationWalk(registry(), deps(), scope: WalkScope.better, pages: pages),
+  builder: (_, _) => migrationWalk(
+    registry(),
+    deps(),
+    scope: WalkScope.better,
+    pages: pages,
+    cancelAhead: cancelAhead,
+  ),
 );
 
 /// The More tile opening [betterSourcesRoute].

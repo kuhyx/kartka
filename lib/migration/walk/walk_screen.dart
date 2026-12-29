@@ -102,7 +102,12 @@ class _MigrationWalkScreenState extends State<MigrationWalkScreen> {
             ],
           ],
         ),
-        body: _body(context),
+        body: PopScope(
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) _c.leave();
+          },
+          child: _body(context),
+        ),
       );
     },
   );

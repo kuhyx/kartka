@@ -77,3 +77,14 @@ The tap that starts a run does not hold that run.
 It then lets that call go just as you tap.
 The feed now gets page lists only.
 The sheet gets page 1 at once and the next images later.
+
+You leave the `MigrationWalkScreen`, then tap a chapter (`d4a6f1c5`).
+That screen reads your manga's own source too.
+`MangaFire` sends 200 chapters a call, so 495 take 3 calls.
+The screen also reads the next manga.
+The old code sent them all as `Shown` calls.
+A test with the phone's limits took up to 3.9 sec to open.
+`UserQuiet.turn` now holds each of these calls.
+It sends each call as `look-ahead`.
+`MigrationWalkController.leave` stops the rest as you go back.
+It sends `cancelAhead` for a list that is still on its way.
