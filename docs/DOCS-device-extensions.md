@@ -27,7 +27,7 @@ move between phone and desktop unchanged.
 |---|---|---|
 | Kotlin host API | `android/app/src/main/kotlin/eu/kanade/tachiyomi/` | Mihon's `source-api` + network (Apache-2.0, see `NOTICE`), KDoc stripped; what extension-lib 1.4-1.6 APKs link against |
 | Loader | `.../com/kuhy/kartka/ext/ExtLoader.kt` | APK -> `filesDir/exts/<pkg>.ext`, read-only, `DelegateLastClassLoader`; refuses non-extensions, lib outside 1.4-1.6, and any signer but the trusted key |
-| Injekt | `ExtHost.kt` | registers `Application`, `Context`, `NetworkHelper`, `Json` |
+| Injekt | `ExtHost.kt` | registers `Application`, `Context`, `NetworkHelper`, `Json`, `ProtoBuf` |
 | Crash guard | `ExtCrashGuard.kt` | keeps the app up when an extension breaks in its own thread |
 | Channel | `ExtChannel.kt`, `kartka/ext` | calls below, off the main thread; errors become `ext_error` |
 | Dart seam | `lib/platform/extension_runtime.dart` | `ExtensionRuntime.invoke` / `image`; fake in `lib/platform/memory/` |

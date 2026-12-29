@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.Log
 import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.protobuf.ProtoBuf
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.addSingleton
 import uy.kohesive.injekt.api.addSingletonFactory
@@ -13,7 +14,7 @@ import uy.kohesive.injekt.api.fullType
 
 /**
  * The services a loaded Tachiyomi/Keiyoushi extension pulls from Injekt:
- * the app context, the shared HTTP client and a lenient Json.
+ * the app context, the shared HTTP client, a lenient Json and ProtoBuf.
  */
 object ExtHost {
     @Volatile
@@ -45,6 +46,7 @@ object ExtHost {
                 explicitNulls = false
             }
         }
+        Injekt.addSingletonFactory<ProtoBuf> { ProtoBuf }
         ready = true
     }
 }
