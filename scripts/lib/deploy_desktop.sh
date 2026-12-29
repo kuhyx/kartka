@@ -25,7 +25,7 @@ wrapper_start() {
     (cd "${SRC}/desktop" && exec setsid fvm dart run bin/kartka_desktop.dart \
         --web-root "${SRC}/build/web" --no-browser >/dev/null 2>&1) &
     WRAPPER_PID=$!
-    trap wrapper_stop EXIT
+    trap 'wrapper_stop; free_build_lock' EXIT
     local waited=0
     until port_answers; do
         ((waited < WAIT_SECS)) || die "wrapper did not answer on ${PORT} in ${WAIT_SECS} s"

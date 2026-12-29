@@ -173,6 +173,9 @@ check "waited for the lock once" test "$(grep -c 'waiting for build lock' "${W}/
 check "each step ran under the hold" test "$(sort -u "$FAKE/lock_held")" = 1
 check "lock free after the build" flock -n "${W}/board/build.lock" true
 check "holder file emptied" test ! -s "${W}/board/build.lock.holder"
+expect "full deploy in a board turn" 0 || :
+check "the desktop check ran under the hold too" test "$(sort -u "$FAKE/lock_held")" = 1
+check "holder file emptied after the deploy" test ! -s "${W}/board/build.lock.holder"
 touch "$FAKE/apk_fails"
 expect "a failed step in a board turn" 1 --build-only || :
 check "lock free after the failure" flock -n "${W}/board/build.lock" true

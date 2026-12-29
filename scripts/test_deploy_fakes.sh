@@ -61,6 +61,7 @@ fake fvm <<'EOF'
 set -euo pipefail
 [[ "$*" == "dart pub get" ]] && exit 0
 if [[ "$1 $2" == "dart run" ]]; then
+    echo "${TODOIMPL_BUILD_LOCK_HELD:-0}" >> "$FAKE/lock_held"
     root=""
     while [[ $# -gt 0 ]]; do [[ "$1" == --web-root ]] && root="$2"; shift; done
     cp "$root/index.html" "$FAKE/served"

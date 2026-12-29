@@ -134,7 +134,6 @@ build() {
         capped "${SRC}/scripts/build_android.sh" release "${step}"
     done
     [[ -f "${APK}" ]] || die "no APK at ${APK}"
-    free_build_lock
 }
 
 deploy() {
@@ -144,7 +143,8 @@ deploy() {
     phone_install
     log "installing the desktop launcher"
     "${SRC}/desktop/install_desktop_entry.sh" >/dev/null
-    desktop_check
+    desktop_check  # its `dart run` would queue again without the lock
+    free_build_lock
     log "deployed ${SHA}"
 }
 
@@ -154,6 +154,7 @@ build_only() {
     preflight_tree
     target HEAD
     build
+    free_build_lock
     log "built ${SHA}; deploy.sh on this commit reuses it"
 }
 
