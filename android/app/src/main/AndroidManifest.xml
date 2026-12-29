@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+    <!-- The source check's job: only with a network, and it stays scheduled
+         after a restart of the phone. Without them Android refuses the job. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="Kartka"
         android:name="${applicationName}"
@@ -35,6 +39,11 @@
                 <data android:scheme="kartka" android:host="oauth"/>
             </intent-filter>
         </activity>
+        <!-- The weekly source check, on the charger (docs/DOCS-source-check.md). -->
+        <service
+            android:name=".SourceCheckJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -11,7 +11,6 @@ import 'package:kartka/source_health/eval/eval_match.dart';
 import 'package:kartka/source_health/eval/eval_publish.dart';
 import 'package:kartka/source_health/eval/eval_record.dart';
 import 'package:kartka/source_health/eval/eval_sample.dart';
-import 'package:kartka/source_health/eval/eval_starter.dart';
 import 'package:kartka/source_health/eval/eval_state.dart';
 import 'package:kartka/source_health/eval/eval_titles.dart';
 import 'package:kartka/source_health/eval/eval_wiring.dart';

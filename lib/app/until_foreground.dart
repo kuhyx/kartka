@@ -23,3 +23,19 @@ Future<bool> untilForeground() {
   );
   return back.future;
 }
+
+/// Completes when the app has a screen: Android can start it without one,
+/// for a job (AppEngine.kt), and it is `detached` then.
+Future<void> untilFirstScreen() async {
+  bool none(AppLifecycleState? s) =>
+      s == null || s == AppLifecycleState.detached;
+  if (!none(WidgetsBinding.instance.lifecycleState)) return;
+  final opened = Completer<void>();
+  final listener = AppLifecycleListener(
+    onStateChange: (s) {
+      if (!none(s) && !opened.isCompleted) opened.complete();
+    },
+  );
+  await opened.future;
+  listener.dispose();
+}

@@ -21,6 +21,7 @@ KartkaPlatform memoryPlatform({
   MemoryBlobStore? diagnostics,
   MemoryBlobStore? cache,
   ExtensionRuntime? extensions,
+  BackgroundJob? job,
 }) => KartkaPlatform(
   http: http ?? FakeKartkaHttp(),
   blobs: blobs ?? MemoryBlobStore(),
@@ -32,4 +33,5 @@ KartkaPlatform memoryPlatform({
   diagnostics: diagnostics ?? MemoryBlobStore(),
   cache: cache ?? MemoryBlobStore(),
   extensions: extensions,
+  job: job,
 );

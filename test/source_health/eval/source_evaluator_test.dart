@@ -241,6 +241,23 @@ void main() {
     expect(await rig.lastLine(), endsWith('left out 1'));
   });
 
+  test('what was in work when the app died runs last and alone', () async {
+    final rig = _Rig(last: old)
+      ..store = [
+        for (final p in ['pkg.a', 'pkg.b', 'pkg.c']) storeEntry(p, {p: 'en'}),
+      ];
+    await EvalState(rig.kv).begin('pkg.a');
+    await EvalState(rig.kv).begin('pkg.b');
+    expect(await rig.evaluator().run(), isTrue);
+    final calls = [
+      for (final (m, args) in rig.runtime.calls)
+        if (m.endsWith('rial')) '$m ${args['pkg'] ?? args}',
+    ];
+    expect(calls, hasLength(6));
+    expect(calls.first, startsWith('trial'));
+    expect(calls[calls.length - 3], startsWith('endTrial'));
+  });
+
   test('a built-in source the app does not have is left out', () async {
     final rig =
         _Rig(
@@ -274,10 +291,35 @@ void main() {
       ];
     rig.own['suwayomi:5'] = EvalSource(id: 'suwayomi:5');
     final evaluator = rig.evaluator();
-    expect(await Future.wait([evaluator.run(), evaluator.run()]), [
-      true,
-      false,
-    ]);
+    expect(await Future.wait([evaluator.run(), evaluator.run()]), [true, true]);
+    expect(rig.db.writes, 1);
+  });
+
+  test('the job runs the check and forgives a cut off extension', () async {
+    // Android started the app for the job, without a screen.
+    final binding = TestWidgetsFlutterBinding.instance
+      ..resetInternalState()
+      ..handleAppLifecycleStateChanged(AppLifecycleState.detached);
+    addTearDown(binding.resetInternalState);
+    final rig = _Rig(last: old)
+      ..store = [
+        storeEntry('pkg.a', {'1': 'en'}),
+      ];
+    final evaluator = rig.evaluator();
+    final job = evaluator.runInJob();
+    while (rig.runtime.calls.isEmpty) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    const key = '${EvalState.tryPrefix}pkg.a';
+    expect(await rig.kv.get(key), '1');
+    await evaluator.stopJob();
+    expect(await rig.kv.get(key), isNull);
+    await pumpEventQueue();
+    expect(rig.db.writes, 0);
+    // The next day's job goes on with the same check.
+    await evaluator.runInJob();
+    await job;
+    expect(rig.db.writes, 1);
   });
 
   test('leaving the app forgives the extension in work', () async {

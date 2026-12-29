@@ -24,4 +24,19 @@ void main() {
     await wait;
     expect(back, 1);
   });
+
+  testWidgets('waits for the first screen of an app started without one', (
+    tester,
+  ) async {
+    tester.binding
+      ..resetInternalState()
+      ..handleAppLifecycleStateChanged(AppLifecycleState.detached);
+    var opened = false;
+    final wait = untilFirstScreen().then((_) => opened = true);
+    await tester.pump();
+    expect(opened, isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await wait;
+    await untilFirstScreen();
+  });
 }

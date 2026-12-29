@@ -1,3 +1,4 @@
+import 'package:kartka/platform/background_job.dart';
 import 'package:kartka/platform/blob_store.dart';
 import 'package:kartka/platform/browser_engine.dart';
 import 'package:kartka/platform/extension_runtime.dart';
@@ -6,6 +7,7 @@ import 'package:kartka/platform/http_client.dart';
 import 'package:kartka/platform/key_value_store.dart';
 import 'package:kartka/platform/oauth_redirect.dart';
 
+export 'background_job.dart';
 export 'blob_store.dart';
 export 'browser_engine.dart';
 export 'extension_runtime.dart';
@@ -35,6 +37,7 @@ class KartkaPlatform {
     this.cache,
     this.keep,
     this.extensions,
+    this.job,
   });
 
   /// Network client (direct on Android, `/proxy` on web).
@@ -82,4 +85,7 @@ class KartkaPlatform {
   /// The in-app Tachiyomi extension runtime (contracts-runtime §18).
   /// Android only; null on web, where the desktop keeps Suwayomi.
   final ExtensionRuntime? extensions;
+
+  /// Time off the screen; Android only.
+  final BackgroundJob? job;
 }

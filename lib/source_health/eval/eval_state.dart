@@ -18,8 +18,9 @@ class EvalState {
   /// Older results are measured again.
   static const maxAge = Duration(days: 7);
 
-  /// A package the app never came back from this often is left alone.
-  static const maxTries = 3;
+  /// A package the app never came back from this often is left alone: the
+  /// second time it ran without others ([suspects]), so it is to blame.
+  static const maxTries = 2;
 
   /// Device-local store.
   final KeyValueStore kv;
@@ -57,6 +58,12 @@ class EvalState {
   /// Keeps [sample].
   Future<void> add(SourceSample sample) =>
       kv.set('$samplePrefix${sample.record.id}', jsonEncode(sample.toJson()));
+
+  /// The packages that were in work when the app died: one of them did it.
+  Future<Set<String>> suspects() async => {
+    for (final key in (await kv.entries(prefix: tryPrefix)).keys)
+      key.substring(tryPrefix.length),
+  };
 
   /// Counts a start of [pkg]; false when the app already died [maxTries]
   /// times while it ran.

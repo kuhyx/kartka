@@ -33,6 +33,20 @@ FakeKartkaHttp _http(Object? Function(String url) answer) =>
       throw Exception('no route to host');
     });
 
+class _Job implements BackgroundJob {
+  Future<void> Function()? work;
+  Future<void> Function()? stop;
+
+  @override
+  Future<void> serve({
+    required Future<void> Function() work,
+    required Future<void> Function() stop,
+  }) async {
+    this.work = work;
+    this.stop = stop;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -88,6 +102,18 @@ void main() {
     expect(measurer.titles, hasLength(40));
     const page = PageRef(index: 0, imageUrl: 'https://img/1.png');
     expect(await measurer.imageWidth(page), 3);
+  });
+
+  test('the check runs in the time Android gives the app', () async {
+    final job = _Job();
+    final parts = KartkaRegistry.build(
+      memoryPlatform(extensions: FakeExtensionRuntime(), job: job),
+      [sourceHealthFeature],
+    );
+    expect(parts.maybe<SourceEvaluator>(), isNotNull);
+    // Without sync there is nothing to check against.
+    await job.work!();
+    await job.stop!();
   });
 
   test('a network is one that answers', () async {

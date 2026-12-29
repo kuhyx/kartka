@@ -28,8 +28,9 @@ import 'package:kartka/sync/rtdb_writer.dart';
 typedef EvalProgress = ({int done, int total});
 
 /// Checks every source on the phone once a week and publishes the results
-/// (contract §5). Runs only while the app is open and idle ([EvalGate]);
-/// a closed app goes on from there at its next start ([EvalState]).
+/// (contract §5): in Android's daily job on the charger ([runInJob]), or
+/// from the Sources tab, while the app is open and idle ([EvalGate]). A run
+/// that is cut off goes on from there the next time ([EvalState]).
 class SourceEvaluator {
   /// Creates the evaluator; it does nothing until [run].
   new({
@@ -44,7 +45,7 @@ class SourceEvaluator {
     required this.profile,
     this.diagnostics,
     this.now = DateTime.now,
-    this.width = 6,
+    this.width = 12,
   });
 
   /// The results are renewed after this long.
@@ -97,26 +98,40 @@ class SourceEvaluator {
     now: now,
   );
 
-  var _busy = false;
+  Future<bool>? _running;
 
   /// Checks and publishes if the results are older than [interval], or at
-  /// once with [force]. Whether it published.
-  Future<bool> run({bool force = false}) async {
+  /// once with [force]; joins a check that runs already. Whether it published.
+  Future<bool> run({bool force = false}) =>
+      _running ??= _guarded(force: force).whenComplete(() => _running = null);
+
+  /// The check in the time Android gives the app off the screen.
+  Future<void> runInJob() async {
+    gate.startJob();
+    await run();
+    gate.endJob();
+  }
+
+  /// Android takes that time back; the app can end right after this.
+  Future<void> stopJob() async {
+    gate.endJob();
+    await state.pause();
+  }
+
+  Future<bool> _guarded({required bool force}) async {
     final read = reader();
     final write = writer();
-    if (_busy || read == null || write == null) return false;
-    _busy = true;
+    if (read == null || write == null) return false;
     if (force) progress.value = (done: 0, total: 0);
     try {
       return await gate.watch(
         () => _run(read, write, force: force),
-        onHide: () => unawaited(state.pause()),
+        onLeave: () => unawaited(state.pause()),
       );
     } on Object catch (e) {
       await _log('$autoUpdateFailed: ${redactUrlQueries('$e')}');
       return false;
     } finally {
-      _busy = false;
       progress.value = null;
     }
   }
@@ -154,7 +169,7 @@ class SourceEvaluator {
       total: total,
     );
     show();
-    await runPooled(units, width, (unit) async {
+    Future<void> check(EvalUnit unit) async {
       final due = [
         for (final s in unit.sources)
           if (!samples.containsKey(s.id)) s,
@@ -170,7 +185,27 @@ class SourceEvaluator {
           if (!samples.containsKey(s.id)) s.id,
       });
       show();
-    });
+    }
+
+    // One of the suspects ends the app: alone, it takes no other with it.
+    final suspects = await state.suspects();
+    bool suspect(EvalUnit unit) => suspects.contains(unit.entry?.pkg);
+    await runPooled(
+      [
+        for (final u in units)
+          if (!suspect(u)) u,
+      ],
+      width,
+      check,
+    );
+    await runPooled(
+      [
+        for (final u in units)
+          if (suspect(u)) u,
+      ],
+      1,
+      check,
+    );
     final active = await profile();
     final verdict = judgeSamples(
       [...samples.values],

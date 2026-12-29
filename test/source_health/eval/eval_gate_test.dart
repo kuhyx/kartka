@@ -51,11 +51,58 @@ void main() {
       expect(ready, isFalse);
       _show();
       await wait;
-    }, onHide: () => hidden++);
+    }, onLeave: () => hidden++);
     _hide();
     _show();
     expect(gate.pauses, 1);
     expect(hidden, 1);
+  });
+
+  test('in the job it goes on off the screen until the time is over', () async {
+    final gate = openGate()..screenChanged(readRoutePattern);
+    var left = 0;
+    await gate.watch(() async {
+      gate.startJob();
+      _hide();
+      // The chapter that is open behind the dark screen does not count.
+      await gate.ready();
+      expect((gate.pauses, left), (1, 0));
+      gate
+        ..endJob()
+        ..endJob();
+      expect((gate.pauses, left), (2, 1));
+      var ready = false;
+      final wait = gate.ready().then((_) => ready = true);
+      await pumpEventQueue();
+      expect(ready, isFalse);
+      gate.startJob();
+      await wait;
+      // Back on the screen, the end of the job changes nothing.
+      _show();
+      gate.endJob();
+      expect((gate.pauses, left), (2, 1));
+    }, onLeave: () => left++);
+  });
+
+  test('an app without a screen stops with the job', () async {
+    final binding = TestWidgetsFlutterBinding.instance
+      ..resetInternalState()
+      ..handleAppLifecycleStateChanged(AppLifecycleState.detached);
+    expect(binding.lifecycleState, AppLifecycleState.detached);
+    final gate = openGate();
+    await gate.watch(() async {
+      gate.startJob();
+      await gate.ready();
+      gate.endJob();
+      expect(gate.pauses, 1);
+      var ready = false;
+      final wait = gate.ready().then((_) => ready = true);
+      await pumpEventQueue();
+      expect(ready, isFalse);
+      // The user opens it.
+      _lifecycle([AppLifecycleState.resumed]);
+      await wait;
+    });
   });
 
   test('taps hold the check', () {

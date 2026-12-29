@@ -123,12 +123,14 @@ ChallengeRequired`), even if the plugin re-wrapped the error message.
   call, mounted 1×1 px by `host()` (webview_flutter has no headless mode),
   JS enabled, disposed afterwards.
 - `buildView`: the full-screen in-app WebView route, Done in the AppBar.
-- Cookies: `finish(url)` adds the host to `WebViewHosts` (kv key
-  `webview.hosts`). `CookieKartkaHttp` wraps the direct client; for a
-  request to a listed host (or a subdomain) without a caller `Cookie`, it
-  asks the WebView `CookieManager.getCookie(url)` (MethodChannel
-  `kartka/webview_cookies` in `MainActivity`; raw header string, so values
-  containing `=` survive and HttpOnly cookies are included).
+- `finish(url)` adds the host to `WebViewHosts` (`webview.hosts`).
+- `CookieKartkaHttp` wraps the plain client.
+- It adds a `Cookie` to a call that has none.
+- The list must have the host of the call.
+- It asks `CookieManager.getCookie(url)` for the text.
+- `AppEngine` serves `kartka/webview_cookies` for this.
+- The text is the raw `header`, so a value can have `=` in it.
+- It has the `HttpOnly` ones too.
 
 ## 6. Desktop (wrapper owns the engine)
 

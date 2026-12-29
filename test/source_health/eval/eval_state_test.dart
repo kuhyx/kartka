@@ -36,11 +36,12 @@ void main() {
     ]);
   });
 
-  test('a package the app died in three times is left alone', () async {
+  test('a package the app died in twice is left alone', () async {
     for (var i = 0; i < EvalState.maxTries; i++) {
       // A new process each time: the last one never came to `end`.
       expect(await EvalState(kv).begin('pkg.a'), isTrue);
     }
+    expect(await state.suspects(), {'pkg.a'});
     expect(await state.begin('pkg.a'), isFalse);
     expect(await state.begin('pkg.b'), isTrue);
     await state.end('pkg.b');

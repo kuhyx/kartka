@@ -8,12 +8,13 @@ import 'package:kartka/app/app.dart';
 import 'package:kartka/app/app_errors.dart';
 import 'package:kartka/app/redacted_logging.dart';
 import 'package:kartka/app/registry.dart';
+import 'package:kartka/app/until_foreground.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/diagnostics/startup_marks.dart';
 import 'package:kartka/platform/create_platform.dart';
 import 'package:kartka/platform/sync_access.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   // The launch's clock starts here (LibraryProbe, library.load a133bbb8).
   final marks = StartupMarks.launch..mark('main');
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,6 +39,9 @@ Future<void> main() async {
   marks.mark('errors');
   final registry = KartkaRegistry.build(platform, kartkaFeatureFactories);
   marks.mark('registry');
+  // Started for the source check alone (AppEngine.kt): the registry serves
+  // the job, and the screens wait until the user opens the app.
+  if (args.contains('--job')) await untilFirstScreen();
   runApp(KartkaApp(registry: registry, platform: platform));
   WidgetsBinding.instance.addPostFrameCallback((_) => marks.mark('frame'));
 }

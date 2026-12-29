@@ -12,7 +12,6 @@ import 'package:kartka/migration/auto/auto_misses.dart';
 import 'package:kartka/migration/better/better_route.dart';
 import 'package:kartka/platform/agent_probe.dart';
 import 'package:kartka/platform/key_value_store.dart';
-import 'package:kartka/source_health/eval/eval_starter.dart';
 import 'package:kartka/source_health/eval/eval_wiring.dart';
 import 'package:kartka/source_health/feed/reporting_feed.dart';
 import 'package:kartka/source_health/feed/rtdb_feed.dart';
@@ -71,6 +70,10 @@ KartkaFeature sourceHealthFeature(KartkaEnv env) {
     sources: () => sources,
     scoring: store,
   );
+  final job = env.platform.job;
+  if (evaluator != null && job != null) {
+    unawaited(job.serve(work: evaluator.runInJob, stop: evaluator.stopJob));
+  }
   // Reconciles on start and on every new publish (DOCS-contracts-source-
   // health §5 "Keep auto-install") and updates stale extensions, from the
   // app's first screen on: a bare registry (tests, tools) never starts.
@@ -108,7 +111,6 @@ KartkaFeature sourceHealthFeature(KartkaEnv env) {
       autoUpdate,
       ?evaluator,
       ?evaluator?.gate,
-      if (evaluator != null) EvalStarter(evaluator.run),
       startOnFirstScreen,
     ],
   );

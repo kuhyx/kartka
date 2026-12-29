@@ -16,6 +16,7 @@ import 'package:kartka/platform/caching_key_value_store.dart';
 import 'package:kartka/platform/coalescing_saver.dart';
 import 'package:kartka/platform/cookie_http.dart';
 import 'package:kartka/platform/http_kartka.dart';
+import 'package:kartka/platform/io/channel_background_job.dart';
 import 'package:kartka/platform/io/channel_extension_runtime.dart';
 import 'package:kartka/platform/io/directory_files.dart';
 import 'package:kartka/platform/io/file_stores.dart';
@@ -133,6 +134,7 @@ Future<KartkaPlatform> createPlatform() async {
     ),
     browser: WebViewBrowser(hosts),
     extensions: const ChannelExtensionRuntime(),
+    job: ChannelBackgroundJob(kv.flush),
     // Covers: the OS may clear this dir, and then they are fetched again.
     cache: SizeCappedBlobStore(
       FileBlobStore(Directory(covers)),

@@ -2,6 +2,8 @@ package com.kuhy.kartka.ext
 
 import android.app.Application
 import android.content.Context
+import android.os.Looper
+import android.util.Log
 import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.serialization.json.Json
 import uy.kohesive.injekt.Injekt
@@ -25,6 +27,11 @@ object ExtHost {
     @Synchronized
     fun init(app: Application) {
         if (ready) return
+        Thread.setDefaultUncaughtExceptionHandler(
+            ExtCrashGuard(Looper.getMainLooper().thread, Thread.getDefaultUncaughtExceptionHandler()) {
+                Log.w("ExtCrashGuard", "an extension failed in its own work", it)
+            },
+        )
         val info = app.packageManager.getPackageInfo(app.packageName, 0)
         @Suppress("DEPRECATION")
         versionCode = info.versionCode
