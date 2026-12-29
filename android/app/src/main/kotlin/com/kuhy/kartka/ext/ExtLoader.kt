@@ -110,6 +110,8 @@ class ExtLoader(private val context: Context, private val trusted: Set<String>) 
         val signers = signatures(info)
         if (signers.none { it in trusted }) throw ExtError("untrusted signer ${signers.firstOrNull()}")
         val loader = DelegateLastClassLoader(file.absolutePath, null, context.classLoader)
+        // Before its first class runs: that may start threads.
+        ExtHost.addLoader(loader)
         val classes = meta.getString(METADATA_SOURCE_CLASS)?.split(";")?.map { it.trim() }
             ?.filter { it.isNotEmpty() }
             ?.map { if (it.startsWith(".")) info.packageName + it else it }
