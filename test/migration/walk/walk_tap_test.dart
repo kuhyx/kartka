@@ -50,75 +50,87 @@ class _MangaFire extends ScriptedSource {
 
 /// Opens the migration screen on two entries, skips [skips] of them, goes
 /// back [stay] ms later and taps a chapter 300 ms after that. Returns the
-/// milliseconds from the tap to page 1.
-int _open({required int stay, int skips = 0}) => fakeAsync((async) {
-  void wait(int ms) => async.elapse(Duration(milliseconds: ms));
-  final now = async.getClock(DateTime.utc(2026)).now;
-  final quiet = UserQuiet(now: now);
-  final phone = PhoneLimiter(now);
-  final source = _MangaFire(phone);
-  final registry = KartkaRegistry.build(memoryPlatform(), [
-    (_) => KartkaFeature(
-      id: 'deps',
-      services: [
-        quiet,
-        StaticSourceProvider([source]),
-      ],
-    ),
-  ]);
-  final world = World();
-  for (var i = 0; i < 5; i++) {
-    world.add('Cat $i').ignore();
-  }
-  wait(0);
-  quiet.touched();
-  final walk = migrationWalk(
-    registry,
-    world.deps,
-    cancelAhead: () => source.cancelled = true,
-  ).controller;
-  walk.load().ignore();
-  for (var i = 0; i < skips; i++) {
-    wait(400);
-    quiet.touched();
-    walk.skip();
-  }
-  wait(stay);
-  quiet.touched();
-  walk.leave();
-  wait(300);
-  walk.dispose();
-  quiet.touched();
-  final start = now();
-  DateTime? shown;
-  runAsShown(() async {
-    await phone.request(); // The page list.
-    await phone.request(); // Page 1.
-    shown = now();
-  }).ignore();
-  wait(30000);
-  expect(
-    phone.sent.where((at) => !at.isBefore(start)),
-    hasLength(2),
-    reason: 'the screen left asks nothing more',
-  );
-  return shown!.difference(start).inMilliseconds;
-});
+/// milliseconds from the tap to the page list and to page 1.
+({int list, int page}) _open({required int stay, int skips = 0}) =>
+    fakeAsync((async) {
+      void wait(int ms) => async.elapse(Duration(milliseconds: ms));
+      final now = async.getClock(DateTime.utc(2026)).now;
+      final quiet = UserQuiet(now: now);
+      final phone = PhoneLimiter(now);
+      final source = _MangaFire(phone);
+      final registry = KartkaRegistry.build(memoryPlatform(), [
+        (_) => KartkaFeature(
+          id: 'deps',
+          services: [
+            quiet,
+            StaticSourceProvider([source]),
+          ],
+        ),
+      ]);
+      final world = World();
+      for (var i = 0; i < 5; i++) {
+        world.add('Cat $i').ignore();
+      }
+      wait(0);
+      quiet.touched();
+      final walk = migrationWalk(
+        registry,
+        world.deps,
+        cancelAhead: () => source.cancelled = true,
+      ).controller;
+      walk.load().ignore();
+      for (var i = 0; i < skips; i++) {
+        wait(400);
+        quiet.touched();
+        walk.skip();
+      }
+      wait(stay);
+      quiet.touched();
+      walk.leave();
+      wait(300);
+      walk.dispose();
+      quiet.touched();
+      final start = now();
+      DateTime? listed;
+      DateTime? shown;
+      runAsShown(() async {
+        await phone.request(); // The page list.
+        listed = now();
+        await phone.request(); // Page 1.
+        shown = now();
+      }).ignore();
+      wait(30000);
+      expect(
+        phone.sent.where((at) => !at.isBefore(start)),
+        hasLength(2),
+        reason: 'the screen left asks nothing more',
+      );
+      return (
+        list: listed!.difference(start).inMilliseconds,
+        page: shown!.difference(start).inMilliseconds,
+      );
+    });
 
 /// The slowest open over stays of 0-4 s on the migration screen.
-int _slowest({int skips = 0}) =>
-    [for (var ms = 0; ms < 4000; ms += 50) _open(stay: ms, skips: skips)]
-        .reduce(max);
+({int list, int page}) _slowest({int skips = 0}) => [
+  for (var ms = 0; ms < 4000; ms += 50) _open(stay: ms, skips: skips),
+].reduce((a, b) => (list: max(a.list, b.list), page: max(a.page, b.page)));
 
 /// "open to page 1 waited on pages" on the phone (d4a6f1c5, 971debc8): the
 /// migration screen was left a moment before the tap, and its reads of the
 /// manga's own source held the source's 2 requests a second.
 void main() {
   test('a chapter tapped after the migration screen opens within 1 s', () {
-    expect(_slowest(), lessThan(1000));
+    expect(_slowest().page, lessThan(1000));
+  });
+
+  // "open waited on pages" (4737fcec): the page list alone took over 1 s.
+  test('its page list alone does not wait on the reads of the screen', () {
+    expect(_slowest().list, lessThan(500));
+    expect(_slowest(skips: 3).list, lessThan(500));
   });
 
   test('so does one tapped after a few entries were skipped', () {
-    expect(_slowest(skips: 3), lessThan(1000));
+    expect(_slowest(skips: 3).page, lessThan(1000));
   });
 }
