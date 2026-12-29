@@ -21,6 +21,7 @@ import 'package:kartka/sync/off_ui_json.dart';
 import 'package:kartka/sync/polling_rtdb_reader.dart';
 import 'package:kartka/sync/rtdb_reader.dart';
 import 'package:kartka/sync/rtdb_transport.dart';
+import 'package:kartka/sync/rtdb_writer.dart';
 import 'package:kartka/sync/settings/settings_catalog.dart';
 import 'package:kartka/sync/settings/settings_cipher.dart';
 import 'package:kartka/sync/settings/sync_passphrase.dart';

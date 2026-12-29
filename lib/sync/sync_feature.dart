@@ -14,6 +14,7 @@ import 'package:kartka/sync/decorators/synced_bindings.dart';
 import 'package:kartka/sync/error_sink.dart';
 import 'package:kartka/sync/polling_rtdb_reader.dart';
 import 'package:kartka/sync/rtdb_reader.dart';
+import 'package:kartka/sync/rtdb_writer.dart';
 import 'package:kartka/sync/settings/sync_passphrase.dart';
 import 'package:kartka/sync/settings/synced_settings.dart';
 import 'package:kartka/sync/sync_engine.dart';
@@ -72,6 +73,7 @@ KartkaFeature syncFeatureWith(
     SyncRepositoryDecorator(() => runtime.engine),
     SyncBindingDecorator(() => runtime.engine),
     PollingRtdbReader(runtime.transport) as RtdbReader,
+    TransportRtdbWriter(runtime.transport) as RtdbWriter,
     ?settings,
   ],
 );

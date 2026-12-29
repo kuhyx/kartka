@@ -64,8 +64,8 @@ capped() {
 }
 
 # Untracked files (kuhy's .claude/) are fine; tracked edits are not, except
-# the weekly source-eval job's output (kartka-source-eval-full.timer rewrites
-# tools/source_eval/data/ in place; no build reads it).
+# the output of the source_eval dev tool (a run rewrites tools/source_eval/data/
+# in place; no build reads it).
 readonly GENERATED=':(exclude)tools/source_eval/data'
 preflight_tree() {
     [[ -f "${OAUTH}" ]] || die "OAuth defines missing: ${OAUTH}"

@@ -1,9 +1,0 @@
-[Unit]
-Description=Kartka source evaluator: full run weekly
-
-[Timer]
-OnCalendar=Sun *-*-* 19:00:00
-Persistent=true
-
-[Install]
-WantedBy=timers.target

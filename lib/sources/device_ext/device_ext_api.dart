@@ -9,7 +9,7 @@ import 'package:kartka/sources/device_ext/keiyoushi_index.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_extensions.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_mappers.dart';
 
-/// One source of an installed extension, as the runtime lists it.
+/// One source of an extension, as the runtime lists it.
 class DeviceSourceInfo {
   /// Creates the info.
   const new({
@@ -60,8 +60,7 @@ class _Installed {
 
 /// The in-app extension store: Keiyoushi's index, APKs downloaded over
 /// [http] and loaded by [runtime]. The Android stand-in for the Suwayomi
-/// server's store, behind the same ports (Sources tab install, Keep
-/// auto-install, auto-update) and the same extensions screen.
+/// server's store, behind the same ports and the same extensions screen.
 class DeviceExtensionsApi
     implements
         ExtensionCatalog,
@@ -113,7 +112,8 @@ class DeviceExtensionsApi
     ];
   }
 
-  Future<List<RepoExtension>> _store() => _index ??=
+  /// The store index, read once per app start.
+  Future<List<RepoExtension>> store() => _index ??=
       () async {
         final url = Uri.parse(indexUrl ?? keiyoushiIndexUrl);
         final res = await http.get(url);
@@ -127,7 +127,7 @@ class DeviceExtensionsApi
   @override
   Future<List<SuwayomiExtension>> list() async {
     final installed = {for (final e in await _installed()) e.pkg: e};
-    final store = await _store();
+    final store = await this.store();
     final offered = {for (final e in store) e.pkg};
     return sortExtensions([
       for (final e in store)
@@ -165,7 +165,7 @@ class DeviceExtensionsApi
 
   @override
   Future<SuwayomiExtension> install(String pkgName) async {
-    final entry = (await _store()).where((e) => e.pkg == pkgName).firstOrNull;
+    final entry = (await store()).where((e) => e.pkg == pkgName).firstOrNull;
     if (entry == null) {
       throw ExtensionRuntimeException('$pkgName is not in the store');
     }
@@ -203,7 +203,7 @@ class DeviceExtensionsApi
     // Only extension sources have a package: no store read for the others.
     if (!ids.any((id) => id.startsWith(suwayomiPrefix))) return const {};
     return {
-      for (final e in await _store())
+      for (final e in await store())
         for (final id in e.sourceIds.map(kartkaSourceId))
           if (ids.contains(id)) id: e.pkg,
     };

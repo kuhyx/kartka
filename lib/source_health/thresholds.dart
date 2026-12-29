@@ -34,14 +34,9 @@ abstract final class HealthThresholds {
   /// coverage ratio plus the rest of the chapter completeness.
   static const double legacyCoverageShare = 0.6;
 
-  /// Uptime window length.
-  static const int uptimeWindowDays = 7;
-
-  /// Uptime probes per day.
-  static const int probesPerDay = 4;
-
-  /// Probes in a full window; uptime is "accruing" below this.
-  static const int uptimeProbesTarget = uptimeWindowDays * probesPerDay;
+  /// Requests a check must have sent before its uptime can cut a source;
+  /// uptime is "accruing" below this.
+  static const int uptimeProbesTarget = 28;
 
   /// Results older than this get a stale warning (weekly run + one day).
   static const Duration staleAfter = Duration(days: 8);

@@ -23,7 +23,7 @@ void main() {
       'Available as',
     ]);
     expect(e['Uptime']!.threshold, contains('95 %'));
-    expect(e['Uptime']!.threshold, contains('28 probes'));
+    expect(e['Uptime']!.threshold, contains('28 requests'));
     expect(e['Latency']!.threshold, contains('5.0 s'));
     expect(e['Blocking']!.threshold, contains('0 %'));
     expect(e['Blocking']!.threshold, contains('50 % or more rules'));

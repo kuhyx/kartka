@@ -29,6 +29,13 @@ data class LoadedExt(
 class ExtLoader(private val context: Context, private val trusted: Set<String>) {
     private val dir = File(context.filesDir, "exts").apply { mkdirs() }
 
+    // Extensions the source check only tries out: in the cache folder, so
+    // they never count as installed; a killed run's leftovers go here.
+    private val trialDir = File(context.cacheDir, "ext-trials").apply {
+        deleteRecursively()
+        mkdirs()
+    }
+
     private fun fileFor(pkg: String) = File(dir, "$pkg.ext")
 
     /** Verifies [apk] and moves it into place; returns the loaded extension. */
@@ -47,6 +54,27 @@ class ExtLoader(private val context: Context, private val trusted: Set<String>) 
         // Android 14+ refuses to load writable dex.
         target.setReadOnly()
         return load(target)
+    }
+
+    /**
+     * Loads the APK [bytes] without installing it. Its file stays until
+     * [endTrial]: extensions read their texts from it later.
+     */
+    fun trial(bytes: ByteArray): Pair<LoadedExt, File> {
+        val file = File.createTempFile("trial", ".apk", trialDir)
+        try {
+            file.writeBytes(bytes)
+            file.setReadOnly()
+            return load(file) to file
+        } catch (e: Throwable) {
+            endTrial(file)
+            throw e
+        }
+    }
+
+    fun endTrial(file: File): Boolean {
+        file.setWritable(true)
+        return file.delete()
     }
 
     fun uninstall(pkg: String): Boolean {

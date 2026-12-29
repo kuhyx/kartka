@@ -12,6 +12,8 @@ import 'package:kartka/migration/auto/auto_misses.dart';
 import 'package:kartka/migration/better/better_route.dart';
 import 'package:kartka/platform/agent_probe.dart';
 import 'package:kartka/platform/key_value_store.dart';
+import 'package:kartka/source_health/eval/eval_starter.dart';
+import 'package:kartka/source_health/eval/eval_wiring.dart';
 import 'package:kartka/source_health/feed/reporting_feed.dart';
 import 'package:kartka/source_health/feed/rtdb_feed.dart';
 import 'package:kartka/source_health/feed/source_health_feed.dart';
@@ -35,7 +37,8 @@ import 'package:kartka/sync/rtdb_reader.dart';
 /// (`sourceHealth.scoring`). Also installs every Keep source, and every
 /// source a library entry uses, on its own ([KeepReconciler], a service the
 /// migration part reads with the feed), and updates every outdated
-/// Suwayomi extension once a day ([ExtensionAutoUpdater]).
+/// Suwayomi extension once a day ([ExtensionAutoUpdater]), and checks all
+/// sources once a week ([sourceEvaluator]).
 KartkaFeature sourceHealthFeature(KartkaEnv env) {
   final store = ScoringProfileStore(syncedKv(env));
   final feed = ScoredHealthFeed(
@@ -63,8 +66,13 @@ KartkaFeature sourceHealthFeature(KartkaEnv env) {
     isAgent: isAgentInstance,
     diagnostics: diagnostics,
   );
+  final evaluator = sourceEvaluator(
+    env,
+    sources: () => sources,
+    scoring: store,
+  );
   // Reconciles on start and on every new publish (DOCS-contracts-source-
-  // health §5 "Keep auto-install"), and updates stale extensions, from the
+  // health §5 "Keep auto-install") and updates stale extensions, from the
   // app's first screen on: a bare registry (tests, tools) never starts.
   final startOnFirstScreen = _OnFirstScreen(() {
     unawaited(autoInstall.start(feed));
@@ -89,6 +97,7 @@ KartkaFeature sourceHealthFeature(KartkaEnv env) {
         scoring: store,
         installs: installs,
         autoInstall: autoInstall,
+        evaluator: evaluator,
         onMigrate: (context) => unawaited(context.push(betterSourcesRoute)),
       ),
     },
@@ -97,6 +106,9 @@ KartkaFeature sourceHealthFeature(KartkaEnv env) {
       feed,
       autoInstall,
       autoUpdate,
+      ?evaluator,
+      ?evaluator?.gate,
+      if (evaluator != null) EvalStarter(evaluator.run),
       startOnFirstScreen,
     ],
   );

@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -37,6 +38,9 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
     private val channel = MethodChannel(messenger, "kartka/ext")
     private var loader: ExtLoader? = null
     private val exts = linkedMapOf<String, LoadedExt>()
+
+    // Tried out by the source check, never listed: package -> extension.
+    private val trials = ConcurrentHashMap<String, Pair<LoadedExt, File>>()
     private val failed = linkedMapOf<String, String>()
     private val background = BackgroundCalls()
     private val ahead = BackgroundCalls()
@@ -104,6 +108,7 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
     private fun source(call: MethodCall): CatalogueSource {
         val id = call.argument<String>("id")!!.toLong()
         return exts.values.flatMap { it.sources }.firstOrNull { it.id == id }
+            ?: trials.values.flatMap { it.first.sources }.firstOrNull { it.id == id }
             ?: throw ExtError("source $id is not installed")
     }
 
@@ -139,6 +144,13 @@ class ExtChannel(private val app: Application, messenger: BinaryMessenger) {
             exts.remove(pkg)
             loader?.uninstall(pkg) ?: false
         }
+        "trial" -> {
+            val l = loader ?: throw ExtError("call init first")
+            val tried = l.trial(call.argument<ByteArray>("apk")!!)
+            trials.put(tried.first.pkg, tried)?.let { l.endTrial(it.second) }
+            ExtMaps.ext(tried.first)
+        }
+        "endTrial" -> trials.remove(call.argument<String>("pkg")!!)?.let { loader?.endTrial(it.second) } ?: false
         "popular" -> ExtMaps.page(source(call).getPopularManga(call.argument<Int>("page")!!))
         "latest" -> ExtMaps.page(source(call).getLatestUpdates(call.argument<Int>("page")!!))
         "search" -> {

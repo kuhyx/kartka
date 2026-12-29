@@ -1,5 +1,10 @@
 # Source evaluator (`tools/source_eval/`)
 
+- The app now checks the `sources` on the phone.
+- `DOCS-source-check.md` tells how it does that.
+- You can still run this PC program by hand.
+- Before 2026-12-29 a `systemd` job ran it once a week.
+
 Decides, by measurement, which manga sources Kartka keeps. Output is the
 contract §5 record ([`DOCS-contracts-source-health.md`](DOCS-contracts-source-health.md))
 per source, ranked, plus a run `meta` block, written to
@@ -28,23 +33,17 @@ uv run source-eval report --run R [--out F] [--publish] [--weights active|defaul
 uv run source-eval ramp finish --run R         # records the run's wall time
 ```
 
-**Batches** (kuhy, 2026-10-25): every invocation finishes in < 60 s.
-`--budget S` (default 55, so manual calls too) is a hard wall-clock limit
-counted from process start, in-flight
-requests included: a request starts only when its timeout fits in what is
-left (minus 1 s grace), shortened to fit when needed (but at least 5 s, or
-its whole timeout); a shortened timeout that runs out is the budget's stop,
-never the source's failure, and the step is redone next call. A request's
-own full timeout (20 s for Suwayomi; W43 saw 0.07 % slower responses) is a
-failure as before. Every request runs under a total wall-clock cap
-(`BoundedTransport`), not just `requests`' per-socket timeout. Exit 10 =
-call again. `systemd/batch.sh` loops a step until exit 0 (`--budget 50`,
-`timeout 58` as a backstop that only warns, 2000 batches max per step);
-`weekly.sh`, `probe.sh` and `pilot.sh` are such loops. `report --publish`
-writes records in chunks of 200 (by RTDB key), then the meta, remembering
-each finished write in `runs/<run>/publish.json`. The hosts-file lookup
-after a failed probe is capped at 3 s (a dead domain's `getaddrinfo`
-stalled 40 s here) and at what is left of the budget.
+**Short runs**: each call must take less than 60 seconds.
+
+- `--budget S` sets the time a call can take.
+- It has 55 seconds when you do not give one.
+- A call starts a `request` only when it can end in time.
+- The next call does again what the limit cut off.
+- The `source` does not lose points for such a cut.
+- `BoundedTransport` puts a full time limit on each `request`.
+- `exit 10` means that you must run the call again.
+- `report --publish` writes 200 `records` at a time, then the `meta`.
+- It keeps what it wrote in `runs/<run>/publish.json`.
 
 **Throughput**: `run` groups sources by host into lanes (`--workers`, one
 host per lane, worked serially) with at most `--inflight` requests in the
@@ -79,10 +78,6 @@ basic auth from `KARTKA_SUWAYOMI_USER/PASS` or the deploy env file's
 `SUWAYOMI_USER/SUWAYOMI_PASSWORD`. State: `$XDG_STATE_HOME/kartka-source-eval`
 (runs, uptime history, per-host last-request times); cache:
 `$XDG_CACHE_HOME/kartka-source-eval`.
-
-Timers (`systemd/`): probe 4x/day (`probe.sh`), full run weekly via
-`systemd/weekly.sh` (ISO-week run id, publish), Sundays 19:00; the unit pins
-`KARTKA_EVAL_SAMPLE=500` (kuhy, 2026-10-25: ~4 h, within his 24 h bound).
 
 ## Pipeline
 
@@ -235,15 +230,15 @@ KCEF/FlareSolverr/tray/WebUI off, run as transient user unit
 `kartka-suwayomi-eval` (`systemctl --user stop kartka-suwayomi-eval`):
 `-Xmx3g -XX:+UseParallelGC -XX:ActiveProcessorCount=3`, `CPUQuota=300%`,
 `MemoryMax=4G`, GC log in `~/.local/share/kartka-source-eval/gc.log`. Why:
-the 2026-10-25 pilot (sample 200, 128 lanes) had the old 1-core/2 GB server
-pinned at 96-105 % CPU (about 120 ms of server CPU per request) and 2.89 of
-3 GB, giving 6.5 req/s at 16 in flight, 8.0 at 32 and 8.4 at 64 (median
-7.6 s, p90 12.3 s of the 20 s timeout), a 5.1-5.3 h weekly projection
-against the <= 2 h target of 21 req/s. `systemd/eval_server_cpu.sh [s]`
-splits the JVM CPU by thread group (GC / JIT / request workers / database)
-while a batch runs. The weekly default is `--inflight 32`: measured 2026-10-25 at 3 cores,
-32/48/64 all give 25-28 req/s (server CPU-bound), 32 has the lowest
-latency (median 0.9 s, p90 2 s); the full job unit has `CPUQuota=100%`.
+
+- With 1 core, the server could do only 8 calls a second.
+- With 3 cores, it can do 25 calls a second.
+- `--inflight 32` made each call wait the least time.
+- `systemd/eval_server_cpu.sh` shows what the server does with its time.
+- `systemd/install.sh` puts the server on the PC.
+- It also takes the old jobs off the PC.
+- A job starts the server with `Requires=`.
+
 `maxSourcesInParallel` stays 6:
 in the server jar only the library updater and the downloader read it
 (range 1..20); the GraphQL browse/search/chapter path has no such limit.

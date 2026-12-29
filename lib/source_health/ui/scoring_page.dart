@@ -135,8 +135,8 @@ final _cutExplanations = <HealthReason, String>{
       'Fewer than ${pct(HealthThresholds.minCoverageRatio)} of the reference '
       'titles.',
   HealthReason.uptime:
-      'Fewer than ${pct(HealthThresholds.minUptimeRatio)} of the uptime '
-      'probes answered (once the window is complete).',
+      'Fewer than ${pct(HealthThresholds.minUptimeRatio)} of the '
+      'requests answered (once enough were sent).',
   HealthReason.browserEngine: 'Its extension needs a browser engine.',
   HealthReason.pagesNeverLoad: 'No sampled chapter loaded all its pages.',
 };

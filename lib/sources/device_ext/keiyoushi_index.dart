@@ -25,8 +25,7 @@ class RepoExtension {
     required this.versionCode,
     required this.versionName,
     required this.nsfw,
-    required this.sourceIds,
-    required this.langs,
+    required this.sourceLangs,
   });
 
   /// Display name (`Tachiyomi: ` stripped).
@@ -53,11 +52,14 @@ class RepoExtension {
   /// Whether the store flags it NSFW.
   final bool nsfw;
 
-  /// Tachiyomi source ids (strings: they exceed 2^53).
-  final List<String> sourceIds;
+  /// Tachiyomi source id (a string: it exceeds 2^53) -> its language.
+  final Map<String, String> sourceLangs;
+
+  /// The source ids.
+  Iterable<String> get sourceIds => sourceLangs.keys;
 
   /// Source languages.
-  final Set<String> langs;
+  Set<String> get langs => sourceLangs.values.toSet();
 
   /// `all` for multi-language extensions, else the one language.
   String get lang => langs.length == 1 ? langs.single : 'all';
@@ -87,8 +89,7 @@ RepoExtension _extension(Map<int, List<Object>> f) {
     versionCode: _int(f, 5),
     versionName: _str(f, 6),
     nsfw: _int(f, 7) == 3,
-    sourceIds: [for (final s in sources) _uint64(s[1]?.single)],
-    langs: {for (final s in sources) _str(s, 3)},
+    sourceLangs: {for (final s in sources) _uint64(s[1]?.single): _str(s, 3)},
   );
 }
 

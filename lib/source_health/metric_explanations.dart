@@ -100,12 +100,11 @@ List<MetricExplanation> _explainMetrics(
     semanticLabel: 'Uptime',
     value: uptimeValue(r.uptime),
     meaning:
-        'Share of uptime probes (${HealthThresholds.probesPerDay} a day over '
-        'the last ${HealthThresholds.uptimeWindowDays} days) that got a '
-        'healthy answer.',
+        'Share of the requests of the last check that got a healthy answer.',
     threshold:
         'Low-score reason below ${pct(HealthThresholds.minUptimeRatio)}, but '
-        'only once all ${HealthThresholds.uptimeProbesTarget} probes are in. '
+        'only when the check sent at least '
+        '${HealthThresholds.uptimeProbesTarget} requests. '
         '${_weight(w.uptime)}.',
     status: _uptime(r.uptime),
   ),

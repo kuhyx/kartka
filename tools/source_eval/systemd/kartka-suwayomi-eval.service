@@ -1,6 +1,6 @@
 [Unit]
 Description=Kartka source evaluator: its own Suwayomi (127.0.0.1:4590, never the live :4567)
-# Started only as a dependency of the evaluator jobs and stopped after them:
+# Started only as a dependency of a run's unit and stopped after it:
 # the evaluator installs every candidate extension (~570) into THIS root.
 StopWhenUnneeded=yes
 

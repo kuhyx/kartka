@@ -177,8 +177,10 @@ under the line cap; same rules. Implementation notes:
   (read-only, via its own `kartka-source-eval` session) at `report`; absent or
   removed means DEFAULT, an unreadable or invalid one falls back to DEFAULT
   with a warning.
-- Cadence: uptime probe 4×/day; full metrics weekly; both systemd timers on
-  the server host. JSON also written to `tools/source_eval/out/latest.json`.
+- The `Android` app writes the `records` once a week.
+- `DOCS-source-check.md` tells how it does that.
+- `uptime` tells how much of its calls the `source` could serve.
+- The run must send 28 calls to make it `final`.
 - **Install / Open** (2026-10-25): every Sources card and detail page has one
   action. A source the app lists, or one with neither `pkg` nor `plugin`
   (native, local, legacy plugins), shows Open (`/browse/source/<id>`). Else

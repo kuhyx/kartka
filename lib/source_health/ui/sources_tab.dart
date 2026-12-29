@@ -1,8 +1,8 @@
 import 'package:design_system/design_system.dart';
 import 'package:kartka/app/fit_pages.dart';
 import 'package:kartka/app/shown_wait_watch.dart';
-import 'package:kartka/core/redact.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
+import 'package:kartka/source_health/eval/source_evaluator.dart';
 import 'package:kartka/source_health/feed/source_health_feed.dart';
 import 'package:kartka/source_health/install/keep_reconciler.dart';
 import 'package:kartka/source_health/install/source_installs.dart';
@@ -11,8 +11,10 @@ import 'package:kartka/source_health/model/source_health_record.dart';
 import 'package:kartka/source_health/ranking.dart';
 import 'package:kartka/source_health/scoring/profile.dart';
 import 'package:kartka/source_health/scoring/profile_store.dart';
+import 'package:kartka/source_health/ui/evaluate_button.dart';
 import 'package:kartka/source_health/ui/filters_sheet.dart';
 import 'package:kartka/source_health/ui/freshness_banner.dart';
+import 'package:kartka/source_health/ui/health_read_error.dart';
 import 'package:kartka/source_health/ui/source_detail_page.dart';
 import 'package:kartka/source_health/ui/source_sheets.dart';
 import 'package:kartka/source_health/ui/source_tile.dart';
@@ -29,8 +31,12 @@ class SourcesTab extends StatefulWidget {
     this.installs,
     this.autoInstall,
     this.onMigrate,
+    this.evaluator,
     super.key,
   });
+
+  /// Checks every source on this device; null shows no button for it.
+  final SourceEvaluator? evaluator;
 
   /// The Keep auto-install; its status shows above the ranking.
   final KeepReconciler? autoInstall;
@@ -85,7 +91,7 @@ class _SourcesTabState extends State<SourcesTab> {
     builder: (context, metaSnap) => StreamBuilder<List<SourceHealthRecord>>(
       stream: _records,
       builder: (context, snap) {
-        if (snap.hasError) return _ReadError(snap.error!);
+        if (snap.hasError) return HealthReadError(snap.error!);
         final records = snap.data;
         if (records == null) {
           return const ShownWaitWatch.centered('sources.load');
@@ -173,10 +179,19 @@ class _SourcesTabState extends State<SourcesTab> {
                   ),
                 ],
               ),
-              FreshnessBanner(
-                at: lastEvaluated(records),
-                now: widget.clock(),
-                compact: true,
+              Row(
+                spacing: AppSpacing.sm,
+                children: [
+                  Expanded(
+                    child: FreshnessBanner(
+                      at: lastEvaluated(records),
+                      now: widget.clock(),
+                      compact: true,
+                    ),
+                  ),
+                  if (widget.evaluator case final evaluator?)
+                    EvaluateButton(evaluator),
+                ],
               ),
             ],
           ),
@@ -218,32 +233,6 @@ class _SourcesTabState extends State<SourcesTab> {
                 _setSearch('');
               },
             ),
-    ),
-  );
-}
-
-class _ReadError extends StatelessWidget {
-  const new(this.error);
-
-  final Object error;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.sm,
-        children: [
-          Icon(
-            Icons.error_outline,
-            size: 48,
-            color: Theme.of(context).colorScheme.error,
-            semanticLabel: "Couldn't read source health",
-          ),
-          Text(redactUrlQueries('$error'), textAlign: TextAlign.center),
-        ],
-      ),
     ),
   );
 }

@@ -21,5 +21,3 @@ uv run source-eval library run --run R [--publish] [--ids ...]
 - That file lists each entry with no kept source, and its old source.
 - A search error gives an entry the `unsure` mark.
 - `--publish` adds that file to the run `meta` as `library`.
-- The `weekly.sh` job runs it after `ramp finish`.
-- With `KARTKA_LIBRARY_BACKUP` set, the job reads that backup first.

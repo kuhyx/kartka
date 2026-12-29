@@ -41,6 +41,8 @@ move between phone and desktop unchanged.
 | `installed` | none | same as `init` |
 | `install` | `apk` (bytes) | `ext` |
 | `uninstall` | `pkg` | bool |
+| `trial` | `apk` (bytes) | `ext`; loaded from the cache folder, never listed as installed (the source check) |
+| `endTrial` | `pkg` | bool; drops the trial and its file |
 | `popular` / `latest` | `id`, `page` | `{mangas: [manga], hasNextPage}` |
 | `search` | `id`, `page`, `query` | same; the source's default filters |
 | `details` | `id`, `url`, `title?` | `manga` (`getMangaUpdate`, details only) |
