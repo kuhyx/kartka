@@ -93,6 +93,18 @@ class _World {
     async.elapse(Duration(milliseconds: ms));
   }
 
+  /// The list stops with chapters [from] down to [to] on screen for [ms].
+  void scrollTo(int from, int to, int ms) {
+    slot.rowsSeen(_key, [for (var i = from; i >= to; i--) '/c/$i']);
+    async.elapse(Duration(milliseconds: ms));
+  }
+
+  /// Page 1 images fetched so far, by chapter.
+  List<int> get firsts => [
+    for (final url in fetched)
+      if (url.endsWith('/0.png')) int.parse(url.split('/')[4]),
+  ];
+
   /// Taps chapter [i] and reads [read] pages of it; returns the
   /// milliseconds until its page 1 is there.
   int open(int i, {int read = 1}) {
@@ -167,6 +179,58 @@ void main() {
         'https://img.test/c/10/0.png',
         for (var i = 40; i > 20; i--) 'https://img.test/c/$i/0.png',
       ]);
+    });
+  });
+
+  // On the phone row 33 took 1.6 s: nothing past row 20 was fetched ahead.
+  group('a row past the first 20', () {
+    test('shows page 1 within 1 s once it was on screen', () {
+      fakeAsync((async) {
+        final w = _World(async)
+          ..visit(40000, newest: 40)
+          ..scrollTo(14, 2, 14000);
+        final took = w.open(8);
+        expect(took, lessThan(1000), reason: 'took $took ms');
+      });
+    });
+
+    test('goes before the first 20 that are still on their way', () {
+      fakeAsync((async) {
+        final w = _World(async)
+          ..visit(3000, newest: 40)
+          ..scrollTo(14, 12, 7000);
+        expect(w.firsts.toSet(), containsAll([14, 13, 12]));
+        expect(w.firsts, isNot(contains(35)));
+        async.elapse(const Duration(seconds: 60));
+        expect(w.firsts, containsAll([for (var i = 40; i > 20; i--) i]));
+      });
+    });
+
+    test('is dropped when the list moves on, or another manga opens', () {
+      fakeAsync((async) {
+        final w = _World(async)
+          ..visit(40000, newest: 40)
+          ..scrollTo(20, 11, 500)
+          ..scrollTo(8, 7, 20000);
+        expect(w.firsts, containsAll([8, 7]));
+        expect(w.firsts, isNot(contains(18)));
+        w
+          ..scrollTo(6, 1, 500)
+          ..slot.opened('fake|/m/2');
+        async.elapse(const Duration(seconds: 20));
+        expect(w.firsts, isNot(contains(3)));
+      });
+    });
+
+    test('goes on after an open cancelled it', () {
+      fakeAsync((async) {
+        final w = _World(async)
+          ..visit(40000, newest: 40)
+          ..scrollTo(6, 4, 700)
+          ..open(9, read: 5);
+        final took = w.open(6);
+        expect(took, lessThan(1000), reason: 'took $took ms');
+      });
     });
   });
 }

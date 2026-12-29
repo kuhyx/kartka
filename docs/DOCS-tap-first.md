@@ -53,6 +53,14 @@ The pages you read do not push these images out.
 The code got page 1 of just 4 rows at first.
 Row 8 then took 1.5 sec.
 
+You scroll past those 20 rows and tap one.
+Row 33 then took 1.6 sec, as no code got its page 1.
+`RowsSeen` now tells `PageWarmSlot` which rows you see when the list stops.
+The code gets page 1 of those rows next.
+It then gets the rest of the first 20 rows.
+You scroll on, and the code drops the rows you left.
+`PageImageWarmer` keeps 40 images, so both sets fit.
+
 A grid sends its art as `look-ahead` calls.
 Build 685 still hit a 41 sec wait.
 `CoverCache` sends each art call as `look-ahead`.

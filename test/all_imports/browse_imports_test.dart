@@ -52,6 +52,7 @@ import 'package:kartka/browse/ui/language_picker.dart';
 import 'package:kartka/browse/ui/manga_detail_screen.dart';
 import 'package:kartka/browse/ui/manga_grid.dart';
 import 'package:kartka/browse/ui/refresh_mark.dart';
+import 'package:kartka/browse/ui/rows_seen.dart';
 import 'package:kartka/browse/ui/source_screen.dart';
 import 'package:kartka/browse/ui/source_tile.dart';
 

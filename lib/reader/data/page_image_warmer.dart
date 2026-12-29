@@ -23,15 +23,16 @@ class PageImageWarmer {
   /// A warmer over [_fetch], keeping at most [capacity] images.
   new(
     this._fetch, {
-    this.capacity = 24,
+    this.capacity = 40,
     this.count = 3,
     this.now = DateTime.now,
   });
 
   final Future<Uint8List> Function(PageRef page) _fetch;
 
-  /// Images kept, enough for page 1 of the 20 rows `PageWarmSlot` warms and
-  /// Continue's [count]; the least recently warmed go first.
+  /// Images kept, enough for page 1 of the 20 rows `PageWarmSlot` warms, the
+  /// ~14 rows on screen after a scroll and Continue's [count]; the least
+  /// recently warmed go first.
   final int capacity;
 
   /// Pages warmed per chapter, from the page the reader opens on.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:kartka/app/shown_wait_watch.dart';
 import 'package:kartka/browse/browse_scope.dart';
+import 'package:kartka/browse/manga_detail_slot.dart';
 import 'package:kartka/browse/state/chapter_order.dart';
 import 'package:kartka/browse/state/manga_detail_controller.dart';
 import 'package:kartka/browse/state/read_state.dart';
@@ -13,6 +14,7 @@ import 'package:kartka/browse/ui/detail_header.dart';
 import 'package:kartka/browse/ui/detail_menu.dart';
 import 'package:kartka/browse/ui/detail_status.dart';
 import 'package:kartka/browse/ui/refresh_mark.dart';
+import 'package:kartka/browse/ui/rows_seen.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,6 +43,7 @@ class _MangaDetailScreenState extends State<MangaDetailScreen> {
   /// The newest read marks [_marks] delivered (the slots' first unread).
   ReadMarks _lastMarks = ReadMarks.none;
   late Stream<ReadingProgress?> _progress;
+  final GlobalKey _rows = GlobalKey();
 
   @override
   void didChangeDependencies() {
@@ -82,6 +85,15 @@ class _MangaDetailScreenState extends State<MangaDetailScreen> {
   void dispose() {
     _controller?.dispose();
     super.dispose();
+  }
+
+  /// The list stopped with [unread] on screen: a slot can fetch them ahead.
+  void _seen(MangaDetailController c, List<String> unread) {
+    if (unread.isEmpty) return;
+    final slots = BrowseScope.of(context).detailSlots;
+    for (final slot in slots.whereType<RowsSeenSlot>()) {
+      slot.rowsSeen(c.key, unread);
+    }
   }
 
   /// Pull-to-refresh and the app-bar Refresh: re-fetch the chapter list,
@@ -152,46 +164,58 @@ class _MangaDetailScreenState extends State<MangaDetailScreen> {
     final shown = unread ? unreadFirst(newestFirst, read) : newestFirst;
     final list = RefreshIndicator(
       onRefresh: _refresh,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          if (banner != null) SliverToBoxAdapter(child: banner),
-          SliverToBoxAdapter(child: DetailHeader(details: details)),
-          // No count over a list still loading: 0 would read as empty.
-          if (!c.listPending || c.chapters.isNotEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: SpokenLabel(
-                  semanticLabel: '${c.chapters.length} chapters',
-                  child: ExcludeSemantics(
-                    child: Row(
-                      children: [
-                        const Icon(Icons.format_list_numbered),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text(
-                          '${c.chapters.length}',
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                      ],
+      child: RowsSeen(
+        list: _rows,
+        onSeen: (seen) => _seen(c, [
+          for (final i in seen)
+            if (i < shown.length && !read.contains(shown[i].url)) shown[i].url,
+        ]),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            if (banner != null) SliverToBoxAdapter(child: banner),
+            SliverToBoxAdapter(child: DetailHeader(details: details)),
+            // No count over a list still loading: 0 would read as empty.
+            if (!c.listPending || c.chapters.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: SpokenLabel(
+                    semanticLabel: '${c.chapters.length} chapters',
+                    child: ExcludeSemantics(
+                      child: Row(
+                        children: [
+                          const Icon(Icons.format_list_numbered),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            '${c.chapters.length}',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
+            SliverList.builder(
+              key: _rows,
+              itemCount: shown.length,
+              itemBuilder: (_, i) => ChapterTile(
+                controller: c,
+                chapter: shown[i],
+                read: read.contains(shown[i].url),
+                pages: pagesRead(shown[i], marks),
+                canDownload: canDownload,
+              ),
             ),
-          SliverList.builder(
-            itemCount: shown.length,
-            itemBuilder: (_, i) => ChapterTile(
-              controller: c,
-              chapter: shown[i],
-              read: read.contains(shown[i].url),
-              pages: pagesRead(shown[i], marks),
-              canDownload: canDownload,
+            // Room under the last row, so the FAB never covers its buttons.
+            const SliverToBoxAdapter(
+              child: SizedBox(height: AppSpacing.xxl * 2),
             ),
-          ),
-          // Room under the last row, so the FAB never covers its buttons.
-          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxl * 2)),
-        ],
+          ],
+        ),
       ),
     );
     // Stale content is on screen while the network refreshes it.

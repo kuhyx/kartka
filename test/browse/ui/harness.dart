@@ -61,7 +61,7 @@ class FakeHealth implements SourceHealthLookup {
 }
 
 /// Detail slot rendering a marker text; records [opened] calls.
-class FakeSlot implements MangaDetailSlot {
+class FakeSlot implements RowsSeenSlot {
   final List<String> opens = [];
 
   @override
@@ -81,6 +81,11 @@ class FakeSlot implements MangaDetailSlot {
     firstUnreads.add(firstUnread);
     rows.add(unreadRows);
   }
+
+  final List<List<String>> seen = [];
+
+  @override
+  void rowsSeen(String key, List<String> unreadRows) => seen.add(unreadRows);
 
   @override
   Widget build(BuildContext context, String key, MangaDetails details) =>

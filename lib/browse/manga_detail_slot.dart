@@ -27,3 +27,10 @@ abstract interface class MangaDetailSlot {
   /// Builds the slot's widget for the manga [key] with loaded [details].
   Widget build(BuildContext context, MangaKey key, MangaDetails details);
 }
+
+/// A [MangaDetailSlot] that also hears where the user scrolled to.
+abstract interface class RowsSeenSlot implements MangaDetailSlot {
+  /// The chapter list of [key] stopped moving with these unread chapters'
+  /// urls on screen, in the order shown.
+  void rowsSeen(MangaKey key, List<String> unreadRows);
+}
