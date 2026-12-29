@@ -5,6 +5,8 @@ library;
 
 import 'package:design_system/design_system.dart';
 import 'package:kartka/app/screen_observer.dart';
+import 'package:kartka/browse/state/refresh_outcome.dart';
+import 'package:kartka/browse/ui/refresh_mark.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
 import 'package:kartka/source_health/ui/health_icons.dart';
@@ -80,6 +82,7 @@ String? _snackText(BuildContext context, Widget content) => switch (content) {
   Text(:final data, :final textSpan) => data ?? textSpan?.toPlainText(),
   Icon(:final semanticLabel) => semanticLabel,
   SpokenLabel(:final semanticLabel) => semanticLabel,
+  RefreshMark(:final outcome) => refreshMessage(outcome),
   IconValue(:final semanticLabel, :final value) => '$semanticLabel: $value',
   Builder(:final builder) => _snackText(context, builder(context)),
   IconTheme(:final child) => _snackText(context, child),

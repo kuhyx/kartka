@@ -6,7 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// A manga-detail refresh result for the snackbar, without painted words.
 ///
-/// Failed: an error glyph and the (redacted) error. Nothing new: a check.
+/// Failed: an error glyph and the (redacted) error; refused by the site: a
+/// block glyph and the site's name. Nothing new: a check.
 /// New chapters: a "new" glyph, the count and the chapter numbers. The
 /// sentence ([refreshMessage]) is only spoken.
 class RefreshMark extends StatelessWidget {
@@ -19,10 +20,10 @@ class RefreshMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, painted) = switch (outcome) {
-      RefreshFailed(:final error) => (
-        Icons.error_outline,
-        redactUrlQueries('$error'),
-      ),
+      RefreshFailed(:final error) => switch (refusingSite(error)) {
+        final site? => (Icons.block, site),
+        null => (Icons.error_outline, redactUrlQueries('$error')),
+      },
       RefreshSucceeded(added: []) => (Icons.done_all, null),
       RefreshSucceeded(:final added) => (
         Icons.fiber_new_outlined,

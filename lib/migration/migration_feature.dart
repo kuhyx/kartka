@@ -4,12 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:kartka/app/feature.dart';
 import 'package:kartka/browse/manga_detail_slot.dart';
 import 'package:kartka/core/models/models.dart';
-import 'package:kartka/core/repositories/repositories.dart';
 import 'package:kartka/library/library_repositories.dart';
 import 'package:kartka/migration/auto/auto_review.dart';
 import 'package:kartka/migration/auto/auto_wiring.dart';
 import 'package:kartka/migration/better/better_wiring.dart';
 import 'package:kartka/migration/dedupe/dedupe_wiring.dart';
+import 'package:kartka/migration/migrate_button.dart';
 import 'package:kartka/migration/migration_deps.dart';
 import 'package:kartka/migration/stand_in/stand_in_wiring.dart';
 import 'package:kartka/migration/walk/page_previews.dart';
@@ -19,15 +19,8 @@ import 'package:kartka/tracking/common/chapter_url_resolver.dart';
 import 'package:kartka/tracking/common/tracking_service.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Route of the one-by-one migration of the whole library (More →
-/// Migrate). The path keeps its old name: links to it stay valid.
-const String migrateRoute = '/more/migrate-atsumaru';
-
-/// [migrateRoute] walking only [keys] (the whole library when empty).
-String migrateRouteFor(Iterable<MangaKey> keys) => Uri(
-  path: migrateRoute,
-  queryParameters: keys.isEmpty ? null : {'key': keys.toList()},
-).toString();
+export 'package:kartka/migration/migrate_button.dart'
+    show migrateRoute, migrateRouteFor;
 
 /// The migration part: the one-by-one walk route, a More tile (the whole
 /// library) and a manga-detail slot (that one entry); plus "Migrate to
@@ -121,41 +114,10 @@ class _MigrateSlot implements MangaDetailSlot {
 
   @override
   Widget build(BuildContext context, MangaKey key, MangaDetails details) =>
-      _MigrateButton(
+      MigrateButton(
         library: _env.registry.maybe<LibraryRepositories>()!.library,
         mangaKey: key,
       );
-}
-
-/// Shown while [mangaKey] is in the library. Holds its stream, so a
-/// rebuild of the detail screen does not resubscribe the repository.
-class _MigrateButton extends StatefulWidget {
-  const new({required this.library, required this.mangaKey});
-
-  final LibraryRepository library;
-  final MangaKey mangaKey;
-
-  @override
-  State<_MigrateButton> createState() => _MigrateButtonState();
-}
-
-class _MigrateButtonState extends State<_MigrateButton> {
-  late final Stream<bool> _saved = widget.library.watch().map(
-    (all) => all.any((e) => e.key == widget.mangaKey),
-  );
-
-  @override
-  Widget build(BuildContext context) => StreamBuilder<bool>(
-    stream: _saved,
-    builder: (context, saved) => saved.data ?? false
-        ? IconButton(
-            icon: const Icon(Icons.swap_horiz, semanticLabel: 'Migrate'),
-            tooltip: 'Migrate',
-            onPressed: () =>
-                unawaited(context.push(migrateRouteFor([widget.mangaKey]))),
-          )
-        : const SizedBox.shrink(),
-  );
 }
 
 /// Page bytes for the walk's previews, as the reader loads them (headers

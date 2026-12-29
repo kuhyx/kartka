@@ -47,6 +47,13 @@ void main() {
     expect(message, isNot(contains('SECRET')));
   });
 
+  test('a site that refuses the app is named, not worded as a failure', () {
+    final refusal = StateError('atsu.moe blocks this network (Cloudflare)');
+    expect(refusingSite(refusal), 'atsu.moe');
+    expect(refreshMessage(RefreshFailed(refusal)), 'atsu.moe refuses Kartka');
+    expect(refusingSite(StateError('HTTP error 500')), isNull);
+  });
+
   test('stripUrls drops every URL and query string', () {
     expect(
       stripUrls('a https://h.test/x?k=1 b /m/1?c=2 why? end'),

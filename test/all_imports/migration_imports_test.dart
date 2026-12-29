@@ -23,6 +23,7 @@ import 'package:kartka/migration/dedupe/dupe_rule.dart';
 import 'package:kartka/migration/dedupe/library_deduper.dart';
 import 'package:kartka/migration/first_value.dart';
 import 'package:kartka/migration/manga_facts.dart';
+import 'package:kartka/migration/migrate_button.dart';
 import 'package:kartka/migration/migration_backup.dart';
 import 'package:kartka/migration/migration_deps.dart';
 import 'package:kartka/migration/migration_feature.dart';

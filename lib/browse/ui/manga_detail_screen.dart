@@ -89,7 +89,10 @@ class _MangaDetailScreenState extends State<MangaDetailScreen> {
   Future<void> _refresh() async {
     final outcome = await _controller!.refresh();
     if (!mounted) return;
-    showMark(context, RefreshMark(outcome), error: outcome is RefreshFailed);
+    // A site that refuses the app is a state (the banner says it), no error.
+    final failed =
+        outcome is RefreshFailed && refusingSite(outcome.error) == null;
+    showMark(context, RefreshMark(outcome), error: failed);
   }
 
   @override

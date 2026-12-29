@@ -195,6 +195,9 @@ If all of this fails, `CachedCover` draws the name.
   WebView ("Open in WebView") applies to the extensions too.
 - `Cloudflare` can also block your network.
   Then the app shows `<host> blocks this network (Cloudflare)`.
+  The manga screen then shows the name of the site.
+  From there you can move the manga to a new source.
+  `atsu.moe` blocks the app by its name.
   You can not fix this in the `WebView`.
   The app does not try to get past a block.
   On 2026-12-22, `mangafire.to` blocks the home network.
