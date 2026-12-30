@@ -19,7 +19,7 @@ Future<void> showPageSaveSheet(
             IconButton.filled(
               onPressed: () => Navigator.of(context).pop(true),
               icon: const Icon(Icons.save_alt, semanticLabel: 'Save image'),
-              tooltip: 'Save image',
+              tooltip: 'Save',
             ),
           ],
         ),

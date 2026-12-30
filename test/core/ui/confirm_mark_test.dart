@@ -13,7 +13,7 @@ Future<bool?> _ask(WidgetTester t, String tap) async {
             context,
             icon: Icons.delete_forever,
             semanticLabel: 'Remove it?',
-            confirmLabel: 'Remove',
+            confirmSemanticLabel: 'Remove',
           ),
         ),
       ),

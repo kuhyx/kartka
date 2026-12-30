@@ -34,7 +34,7 @@ Future<bool> confirmUninstall(
   semanticLabel:
       'Uninstall ${extensions.map((e) => e.name).join(', ')}? Its sources '
       'leave Browse; $titles library titles keep their entries.',
-  confirmLabel: 'Uninstall',
+  confirmSemanticLabel: 'Uninstall',
   count: titles,
 );
 

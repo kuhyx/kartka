@@ -23,6 +23,15 @@ const Map<String, IconData> metricIcons = {
   'Pages load': Icons.auto_stories_outlined,
 };
 
+/// The [metricIcons] key of the image width.
+const imageWidthId = 'Image width';
+
+/// The [metricIcons] key of the pages-load multiplier.
+const pagesLoadId = 'Pages load';
+
+/// The [metricIcons] key of the ways to read a site.
+const availableId = 'Available as';
+
 /// The glyph of the metric named [label] (a key of [metricIcons]).
 IconData metricIcon(String label) =>
     metricIcons[label] ?? Icons.analytics_outlined;

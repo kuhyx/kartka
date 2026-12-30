@@ -90,7 +90,7 @@ class _PluginsScreenState extends State<PluginsScreen> {
       context,
       icon: Icons.extension_off,
       semanticLabel: 'Uninstall ${p.manifest.name}?',
-      confirmLabel: 'Uninstall',
+      confirmSemanticLabel: 'Uninstall',
     );
     if (ok) await _guarded(p.manifest.id, () => _m.uninstall(p.manifest.id));
   }

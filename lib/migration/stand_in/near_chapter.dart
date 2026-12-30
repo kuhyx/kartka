@@ -41,9 +41,7 @@ class NearChapters {
           if (c.number == near) c.url,
       ],
       gap: (near - wanted).abs(),
-      note:
-          'No site this device reaches has chapter ${plainNumber(wanted)}. '
-          'This is chapter ${plainNumber(near)} from $name.',
+      note: 'Nearest: ${plainNumber(wanted)} → ${plainNumber(near)} · $name',
     );
   }
 

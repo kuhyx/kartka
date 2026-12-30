@@ -5,11 +5,11 @@ import 'package:kartka/library/state/library_query.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Each sort's glyph and its spoken name.
-const Map<LibrarySort, (IconData, String)> _sorts = {
-  LibrarySort.title: (Icons.sort_by_alpha, 'Title'),
-  LibrarySort.lastRead: (Icons.history, 'Last read'),
-  LibrarySort.dateAdded: (Icons.event_outlined, 'Date added'),
-  LibrarySort.unread: (Icons.numbers, 'Unread count'),
+const Map<LibrarySort, ({IconData icon, String spoken})> _sorts = {
+  LibrarySort.title: (icon: Icons.sort_by_alpha, spoken: 'Title'),
+  LibrarySort.lastRead: (icon: Icons.history, spoken: 'Last read'),
+  LibrarySort.dateAdded: (icon: Icons.event_outlined, spoken: 'Date added'),
+  LibrarySort.unread: (icon: Icons.numbers, spoken: 'Unread count'),
 };
 
 /// Opens the sort and filter sheet; changes apply live.
@@ -60,9 +60,10 @@ class _Sheet extends StatelessWidget {
             ),
             const SectionMark(Icons.sort, semanticLabel: 'Sort by'),
             // One of them has the tick.
-            for (final MapEntry(:key, value: (icon, name)) in _sorts.entries)
+            for (final MapEntry(:key, value: (:icon, :spoken))
+                in _sorts.entries)
               CheckboxListTile(
-                secondary: Icon(icon, semanticLabel: name),
+                secondary: Icon(icon, semanticLabel: spoken),
                 value: key == q.sort,
                 onChanged: (_) => set(q.copyWith(sort: key)),
               ),

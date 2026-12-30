@@ -94,7 +94,7 @@ class EngineUnavailable implements Exception {
   final String reason;
 
   @override
-  String toString() => 'Browser engine unavailable: $reason';
+  String toString() => 'Engine: $reason';
 }
 
 /// The browser service (contract §3). Android: webview_flutter; desktop:
@@ -128,7 +128,7 @@ class UnavailableBrowser implements KartkaBrowser {
   /// Creates the placeholder.
   const new();
 
-  static const _none = EngineUnavailable('no browser engine on this platform');
+  static const _none = EngineUnavailable('no-browser');
 
   @override
   Future<EngineResult> load(EngineRequest request) async => throw _none;

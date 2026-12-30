@@ -25,30 +25,57 @@ class MetricStrip extends StatelessWidget {
       spacing: AppSpacing.md,
       runSpacing: AppSpacing.xs,
       children: [
-        _m('Uptime', uptimeValue(r.uptime), uptimeText(r.uptime)),
-        _m('Latency', latencyText(r.latency), latencyText(r.latency)),
-        _m('Blocking', blockingValue(r.blocking), blockingText(r.blocking)),
-        _m('Coverage', coverageValue(r.coverage), coverageText(r.coverage)),
         _m(
-          'Chapters',
-          completenessValue(r.completeness),
-          completenessText(r.completeness),
+          uptimeValue(r.uptime),
+          metricId: 'Uptime',
+          spoken: uptimeText(r.uptime),
         ),
-        _m('Image width', imageWidthText(q), imageWidthText(q)),
-        _m('JPEG', jpegQualityText(q), jpegQualityText(q)),
+        _m(
+          latencyText(r.latency),
+          metricId: 'Latency',
+          spoken: latencyText(r.latency),
+        ),
+        _m(
+          blockingValue(r.blocking),
+          metricId: 'Blocking',
+          spoken: blockingText(r.blocking),
+        ),
+        _m(
+          coverageValue(r.coverage),
+          metricId: 'Coverage',
+          spoken: coverageText(r.coverage),
+        ),
+        _m(
+          completenessValue(r.completeness),
+          metricId: 'Chapters',
+          spoken: completenessText(r.completeness),
+        ),
+        _m(
+          imageWidthText(q),
+          metricId: imageWidthId,
+          spoken: imageWidthText(q),
+        ),
+        _m(jpegQualityText(q), metricId: 'JPEG', spoken: jpegQualityText(q)),
         AvailabilityMarks(r.availability),
         if (r.pagesLoad != null)
           _m(
-            'Pages load',
+            metricId: pagesLoadId,
             pagesLoadValue(r.pagesLoad),
-            pagesLoadText(r.pagesLoad),
+            spoken: pagesLoadText(r.pagesLoad),
           ),
       ],
     );
   }
 
-  Widget _m(String label, String painted, String spoken) =>
-      IconValue(metricIcon(label), painted, semanticLabel: '$label: $spoken');
+  Widget _m(
+    String painted, {
+    required String metricId,
+    required String spoken,
+  }) => IconValue(
+    metricIcon(metricId),
+    painted,
+    semanticLabel: '$metricId: $spoken',
+  );
 }
 
 /// "Available as": the metric glyph, then one origin glyph per way of
@@ -71,7 +98,7 @@ class AvailabilityMarks extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.xs,
           children: [
-            Icon(metricIcon('Available as'), color: muted),
+            Icon(metricIcon(availableId), color: muted),
             if (origins == null)
               const Text(notMeasured)
             else if (origins.isEmpty)

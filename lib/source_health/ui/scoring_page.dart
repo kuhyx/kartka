@@ -9,10 +9,10 @@ import 'package:kartka/source_health/ui/health_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _weightLabels = [
-  'Coverage (with complete chapters)',
-  'Uptime',
-  'Image quality',
-  'Speed (latency)',
+  (spoken: 'Coverage (with complete chapters)'),
+  (spoken: 'Uptime'),
+  (spoken: 'Image quality'),
+  (spoken: 'Speed (latency)'),
 ];
 
 /// The Scoring settings page: the weights of the four score parts, the
@@ -50,7 +50,7 @@ class ScoringPage extends StatelessWidget {
                 'Score weights. A weight of 0 turns a part off; weights are '
                 'rescaled to add up to 100 %.',
           ),
-          for (final (i, label) in _weightLabels.indexed)
+          for (final (i, (spoken: label)) in _weightLabels.indexed)
             _WeightRow(index: i, label: label, profile: p, store: store),
           const SectionMark(
             Icons.auto_stories_outlined,
@@ -97,7 +97,16 @@ class ScoringPage extends StatelessWidget {
                 child: Icon(
                   reasonIcon(reason),
                   semanticLabel:
-                      'Cut: ${reason.label}. ${_cutExplanations[reason]}',
+                      'Cut: ${reason.label}. ${switch (reason) {
+                        HealthReason.blocking => 'A Cloudflare challenge, captcha, 403 or 429 was seen.',
+                        HealthReason.coverage => 'Fewer than ${pct(HealthThresholds.minCoverageRatio)} of the reference '
+                            'titles.',
+                        HealthReason.uptime => 'Fewer than ${pct(HealthThresholds.minUptimeRatio)} of the '
+                            'requests answered (once enough were sent).',
+                        HealthReason.browserEngine => 'Its extension needs a browser engine.',
+                        HealthReason.pagesNeverLoad => 'No sampled chapter loaded all its pages.',
+                        _ => '',
+                      }}',
                 ),
               ),
               value: p.cuts.contains(reason),
@@ -125,21 +134,6 @@ class ScoringPage extends StatelessWidget {
     ),
   );
 }
-
-/// One line per cut switch ([kCutWireNames]; a subset is a graded score
-/// penalty instead, never a switch).
-final _cutExplanations = <HealthReason, String>{
-  HealthReason.blocking:
-      'A Cloudflare challenge, captcha, 403 or 429 was seen.',
-  HealthReason.coverage:
-      'Fewer than ${pct(HealthThresholds.minCoverageRatio)} of the reference '
-      'titles.',
-  HealthReason.uptime:
-      'Fewer than ${pct(HealthThresholds.minUptimeRatio)} of the '
-      'requests answered (once enough were sent).',
-  HealthReason.browserEngine: 'Its extension needs a browser engine.',
-  HealthReason.pagesNeverLoad: 'No sampled chapter loaded all its pages.',
-};
 
 class _WeightRow extends StatelessWidget {
   const new({

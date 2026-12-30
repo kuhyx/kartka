@@ -46,9 +46,9 @@ class _PassphraseDialogState extends State<PassphraseDialog> {
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _field(_first, Icons.key_outlined, 'Passphrase'),
+        _field(_first, Icons.key_outlined, spoken: 'Passphrase'),
         const SizedBox(height: AppSpacing.sm),
-        _field(_second, Icons.repeat, 'Repeat passphrase'),
+        _field(_second, Icons.repeat, spoken: 'Repeat passphrase'),
       ],
     ),
     actions: [
@@ -65,16 +65,17 @@ class _PassphraseDialogState extends State<PassphraseDialog> {
     ],
   );
 
-  Widget _field(TextEditingController c, IconData icon, String spoken) =>
-      TextField(
-        key: Key('passphrase-$spoken'),
-        controller: c,
-        obscureText: true,
-        autocorrect: false,
-        enableSuggestions: false,
-        decoration: InputDecoration(
-          prefixIcon: Icon(icon, semanticLabel: spoken),
-        ),
-        onChanged: (_) => setState(() {}),
-      );
+  Widget _field(
+    TextEditingController c,
+    IconData icon, {
+    required String spoken,
+  }) => TextField(
+    key: Key('passphrase-$spoken'),
+    controller: c,
+    obscureText: true,
+    autocorrect: false,
+    enableSuggestions: false,
+    decoration: InputDecoration(prefixIcon: Icon(icon, semanticLabel: spoken)),
+    onChanged: (_) => setState(() {}),
+  );
 }

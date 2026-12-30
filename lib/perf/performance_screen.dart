@@ -72,24 +72,26 @@ class _PerfTile extends StatelessWidget {
           _Figure(
             Icons.warning_amber,
             '${s.janky}/${s.frames} ($pct %)',
-            '${s.janky} of ${s.frames} frames janky ($pct %)',
+            spoken: '${s.janky} of ${s.frames} frames janky ($pct %)',
           ),
-          _Figure(Icons.timer_outlined, percentiles, 'p50 / p90 / p99'),
+          _Figure(Icons.timer_outlined, percentiles, spoken: 'p50 / p90 / p99'),
           _Figure(
             Icons.trending_up,
             ms(s.worstMicros),
-            'worst ${ms(s.worstMicros)}',
+            spoken: 'worst ${ms(s.worstMicros)}',
           ),
           _Figure(
             Icons.flag_outlined,
             ms(s.budgetMicros),
-            'budget ${ms(s.budgetMicros)}',
+            spoken: 'budget ${ms(s.budgetMicros)}',
           ),
           if (s.stalls > 0)
             _Figure(
               Icons.hourglass_bottom,
               '${s.stalls} (${ms(s.worstStallMicros)})',
-              _stalls(s, ms),
+              spoken: s.stalls == 1
+                  ? '1 stall (worst ${ms(s.worstStallMicros)})'
+                  : '${s.stalls} stalls (worst ${ms(s.worstStallMicros)})',
             ),
         ],
       ),
@@ -99,7 +101,7 @@ class _PerfTile extends StatelessWidget {
 
 /// One figure: a glyph and a number, spoken as [spoken].
 class _Figure extends StatelessWidget {
-  const new(this.icon, this.value, this.spoken);
+  const new(this.icon, this.value, {required this.spoken});
 
   final IconData icon;
   final String value;
@@ -120,9 +122,3 @@ class _Figure extends StatelessWidget {
     ),
   );
 }
-
-/// "N stalls (worst X ms)" for a screen with at least one stall.
-String _stalls(PerfSummary s, String Function(int) ms) => switch (s.stalls) {
-  1 => '1 stall (worst ${ms(s.worstStallMicros)})',
-  final n => '$n stalls (worst ${ms(s.worstStallMicros)})',
-};

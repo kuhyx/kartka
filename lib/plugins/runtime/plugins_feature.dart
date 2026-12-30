@@ -31,7 +31,7 @@ KartkaFeature pluginsFeature(
   LicenseRegistry.addLicense(
     () => Stream.value(
       const LicenseEntryWithLineBreaks([
-        'node-html-parser (plugin HTML parser bundle)',
+        'node-html-parser',
       ], kHtmlParserLicenses),
     ),
   );

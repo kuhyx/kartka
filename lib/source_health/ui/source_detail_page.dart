@@ -45,16 +45,6 @@ class SourceDetailPage extends StatelessWidget {
   /// Current time, for the stale check.
   final DateTime now;
 
-  String _scoreLine() {
-    final label = profile.isDefault
-        ? 'Evaluator score'
-        : 'Score (custom profile)';
-    final rank = record.rank == null ? 'unranked' : 'rank #${record.rank}';
-    final note = defaultScoreNote(record);
-    return '$label ${scoreText(record.score)} · $rank'
-        '${note == null ? '' : ' · $note'}';
-  }
-
   SourceHealthRecord? _find(String id) =>
       all.where((r) => r.id == id).firstOrNull;
 
@@ -82,7 +72,15 @@ class SourceDetailPage extends StatelessWidget {
                   IconValue(
                     profile.isDefault ? Icons.insights_outlined : Icons.tune,
                     scoreText(record.score),
-                    semanticLabel: _scoreLine(),
+                    semanticLabel: [
+                      '${profile.isDefault ? 'Evaluator score' : 'Score (custom profile)'} '
+                          '${scoreText(record.score)}',
+                      if (record.rank case final rank?)
+                        'rank #$rank'
+                      else
+                        'unranked',
+                      ?defaultScoreNote(record),
+                    ].join(' · '),
                     key: const Key('score-line'),
                   ),
                   DefaultScoreMark(r),

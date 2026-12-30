@@ -5,14 +5,14 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// The dialog shows [icon] in the error colour; the old question survives as
 /// [semanticLabel] for screen readers and tests. Returns true only when the
-/// user taps the confirm button ([confirmIcon], spoken as [confirmLabel]).
+/// user taps the confirm button ([confirmIcon], spoken as [confirmSemanticLabel]).
 /// A non-zero [count] (e.g. library titles affected) badges the icon.
 Future<bool> confirmMark(
   BuildContext context, {
   required IconData icon,
   required String semanticLabel,
   IconData confirmIcon = Icons.delete_outline,
-  String confirmLabel = 'Delete',
+  String confirmSemanticLabel = 'Delete',
   int count = 0,
 }) async {
   final error = Theme.of(context).colorScheme.error;
@@ -39,7 +39,7 @@ Future<bool> confirmMark(
         ),
         IconButton.filled(
           style: AppButton.filled(AppButtonTone.danger),
-          icon: Icon(confirmIcon, semanticLabel: confirmLabel),
+          icon: Icon(confirmIcon, semanticLabel: confirmSemanticLabel),
           tooltip: 'Confirm',
           onPressed: () => Navigator.of(dialog).pop(true),
         ),

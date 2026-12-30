@@ -56,7 +56,7 @@ class WebViewBrowser implements KartkaBrowser {
 
   @override
   Future<void> openExternal(Uri url) async =>
-      throw const EngineUnavailable('Android opens the WebView in the app');
+      throw const EngineUnavailable('in-app');
 
   @override
   Future<void> finish(Uri url) async {

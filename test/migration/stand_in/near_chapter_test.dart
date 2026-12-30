@@ -38,11 +38,7 @@ void main() {
     final best = met.best(3);
     expect(best.map((n) => n.found.source.ref.id), ['close', 'far']);
     expect(best.first.urls, hasLength(2));
-    expect(
-      best.last.note,
-      'No site this device reaches has chapter 47.2. '
-      'This is chapter 47 from ${best.last.found.source.ref.name}.',
-    );
+    expect(best.last.note, 'Nearest: 47.2 → 47 · far');
     expect(met.best(1), hasLength(1));
   });
 }

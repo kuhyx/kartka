@@ -120,7 +120,11 @@ class ChapterTransition extends StatelessWidget {
               ),
               if (forward && checking) ...[
                 const SizedBox(height: AppSpacing.xs),
-                Text('Checking for newer chapters', style: muted),
+                Text(
+                  'Checking',
+                  semanticsLabel: 'Checking for newer chapters',
+                  style: muted,
+                ),
               ],
             ],
           ],

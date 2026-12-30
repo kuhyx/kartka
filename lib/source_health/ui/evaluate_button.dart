@@ -25,7 +25,7 @@ class EvaluateButton extends StatelessWidget {
         ? IconButton(
             key: const Key('evaluate-now'),
             icon: const Icon(Icons.refresh),
-            tooltip: 'Check all sources',
+            tooltip: 'Check',
             onPressed: () => unawaited(_run(context)),
           )
         : Row(

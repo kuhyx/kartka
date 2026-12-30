@@ -63,7 +63,7 @@ class _ReportingMessengerState extends ScaffoldMessengerState {
     if (danger || (text != null && _failureText.hasMatch(text))) {
       (widget as ReportingScaffoldMessenger).reporter.report(
         'ui.snackbar',
-        text ?? 'error snackbar',
+        text ?? 'unlabelled',
         stack: _callerStack(),
       );
     }

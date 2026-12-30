@@ -60,8 +60,8 @@ class OfflineMangaTile extends StatelessWidget {
               onPressed: () => _confirm(
                 context,
                 Icons.delete_outline,
-                'Delete ${c.chapterName}?',
                 () => onDeleteChapter(c.chapterUrl),
+                spoken: 'Delete ${c.chapterName}?',
               ),
             ),
           ),
@@ -75,8 +75,8 @@ class OfflineMangaTile extends StatelessWidget {
             onTap: () => _confirm(
               context,
               Icons.delete_sweep_outlined,
-              'Delete all of $title?',
               onDeleteAll,
+              spoken: 'Delete all of $title?',
             ),
           ),
         ),
@@ -87,10 +87,10 @@ class OfflineMangaTile extends StatelessWidget {
   Future<void> _confirm(
     BuildContext context,
     IconData icon,
-    String question,
-    VoidCallback action,
-  ) async {
-    final ok = await confirmMark(context, icon: icon, semanticLabel: question);
+    VoidCallback action, {
+    required String spoken,
+  }) async {
+    final ok = await confirmMark(context, icon: icon, semanticLabel: spoken);
     if (ok) action();
   }
 }

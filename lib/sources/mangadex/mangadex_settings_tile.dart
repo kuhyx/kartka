@@ -14,8 +14,6 @@ String settingsSummary(MangadexSettings s) => [
   ].join(', '),
 ].join(' · ');
 
-const _dataSaver = 'Data saver: smaller, compressed page images';
-
 /// Languages typed as "en, pt-br" -> `['en', 'pt-br']`.
 List<String> parseLanguages(String text) => {
   for (final part in text.split(RegExp(r'[,\s]+')))
@@ -38,7 +36,10 @@ class MangadexSettingsTile extends StatelessWidget {
       title: const Text(mangadexSourceName),
       subtitle: Text(settingsSummary(s)),
       trailing: s.dataSaver
-          ? const Icon(Icons.data_saver_on, semanticLabel: _dataSaver)
+          ? const Icon(
+              Icons.data_saver_on,
+              semanticLabel: 'Data saver: smaller, compressed page images',
+            )
           : null,
       onTap: () => showDialog<void>(
         context: context,
@@ -109,7 +110,10 @@ class _DialogState extends State<MangadexSettingsDialog> {
           contentPadding: EdgeInsets.zero,
           title: const Align(
             alignment: Alignment.centerLeft,
-            child: Icon(Icons.data_saver_on, semanticLabel: _dataSaver),
+            child: Icon(
+              Icons.data_saver_on,
+              semanticLabel: 'Data saver: smaller, compressed page images',
+            ),
           ),
           value: _draft.dataSaver,
           onChanged: (v) =>

@@ -134,6 +134,9 @@ class _LanguagesDialogState extends State<_LanguagesDialog> {
 
 /// Spoken label for an Available list whose [hidden] offers are all
 /// filtered out.
-String hiddenByLanguageMessage(int hidden) =>
-    '${_plugins(hidden)} ${hidden == 1 ? 'is' : 'are'} in other languages. '
-    'Pick more in Languages.';
+String hiddenByLanguageMessage(int hidden) {
+  final are = hidden == 1 ? 'is' : 'are';
+  final spoken =
+      '${_plugins(hidden)} $are in other languages. Pick more in Languages.';
+  return spoken;
+}

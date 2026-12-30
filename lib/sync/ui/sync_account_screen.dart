@@ -73,7 +73,7 @@ class _SyncAccountScreenState extends State<SyncAccountScreen> {
       Icon(
         Icons.history,
         size: 16,
-        semanticLabel: lastSyncLabel(_status.lastSync),
+        semanticLabel: 'Last sync: ${syncStamp(_status.lastSync) ?? 'never'}',
       ),
       if (stamp != null) ...[const SizedBox(width: AppSpacing.xs), Text(stamp)],
     ],
@@ -97,7 +97,12 @@ class _SyncAccountScreenState extends State<SyncAccountScreen> {
             leading: Icon(
               _icon(_status.phase),
               color: _status.phase == SyncPhase.error ? scheme.error : null,
-              semanticLabel: statusLabel(_status),
+              semanticLabel: switch (_status.phase) {
+                SyncPhase.signedOut => 'Not signed in',
+                SyncPhase.idle => 'Signed in, up to date',
+                SyncPhase.syncing => 'Syncing',
+                SyncPhase.error => 'Sync failed',
+              },
             ),
             // The server's own error words stay; nothing else is painted.
             // The time is the title when there are none: a row with no title
@@ -171,14 +176,6 @@ class _SyncAccountScreenState extends State<SyncAccountScreen> {
   };
 }
 
-/// The status, spoken only (the phase icon paints it).
-String statusLabel(SyncStatus s) => switch (s.phase) {
-  SyncPhase.signedOut => 'Not signed in',
-  SyncPhase.idle => 'Signed in, up to date',
-  SyncPhase.syncing => 'Syncing',
-  SyncPhase.error => 'Sync failed',
-};
-
 /// The last sync in local time, minute precision; null when never.
 String? syncStamp(DateTime? at) {
   if (at == null) return null;
@@ -187,6 +184,3 @@ String? syncStamp(DateTime? at) {
   return '${t.year}-${two(t.month)}-${two(t.day)} '
       '${two(t.hour)}:${two(t.minute)}';
 }
-
-/// "Last sync", spoken only beside the painted [syncStamp].
-String lastSyncLabel(DateTime? at) => 'Last sync: ${syncStamp(at) ?? 'never'}';

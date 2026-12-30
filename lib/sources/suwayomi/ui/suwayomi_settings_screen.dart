@@ -116,8 +116,8 @@ class _SettingsState extends State<SuwayomiSettingsScreen> {
 
   Widget _field(
     TextEditingController c,
-    IconData icon,
-    String semanticLabel, {
+    IconData icon, {
+    required String semanticLabel,
     bool secret = false,
     TextInputType? keyboard,
     bool last = false,
@@ -182,14 +182,18 @@ class _SettingsState extends State<SuwayomiSettingsScreen> {
                   _field(
                     _url,
                     Icons.link,
-                    'Server URL',
+                    semanticLabel: 'Server URL',
                     keyboard: TextInputType.url,
                   ),
-                  _field(_user, Icons.person_outline, 'Username'),
+                  _field(
+                    _user,
+                    Icons.person_outline,
+                    semanticLabel: 'Username',
+                  ),
                   _field(
                     _pass,
                     Icons.key,
-                    'Password',
+                    semanticLabel: 'Password',
                     secret: true,
                     last: true,
                   ),

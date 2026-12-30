@@ -7,9 +7,6 @@ import 'package:material_ui/material_ui.dart';
 
 enum _Kind { archives, folder }
 
-/// Spoken name of the folder option.
-const _folder = 'Folder of images';
-
 /// An import outcome as glyphs and counts, its sentence spoken only:
 /// chapters imported, the manga they went into, and files that failed.
 class ImportReportMark extends StatelessWidget {
@@ -79,9 +76,14 @@ class _ImportLocalTileState extends State<ImportLocalTile> {
               context,
               _Kind.archives,
               Icons.archive_outlined,
-              'CBZ / ZIP archives',
+              spoken: 'CBZ / ZIP archives',
             ),
-            _option(context, _Kind.folder, Icons.folder_outlined, _folder),
+            _option(
+              context,
+              _Kind.folder,
+              Icons.folder_outlined,
+              spoken: 'Folder of images',
+            ),
           ],
         ),
       ),
@@ -115,11 +117,11 @@ class _ImportLocalTileState extends State<ImportLocalTile> {
   Widget _option(
     BuildContext context,
     _Kind kind,
-    IconData icon,
-    String semanticLabel,
-  ) => ListTile(
+    IconData icon, {
+    required String spoken,
+  }) => ListTile(
     onTap: () => Navigator.of(context).pop(kind),
-    title: Icon(icon, size: 48, semanticLabel: semanticLabel),
+    title: Icon(icon, size: 48, semanticLabel: spoken),
   );
 
   @override

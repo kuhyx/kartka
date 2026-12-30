@@ -40,7 +40,7 @@ class _MuSettingsTileState extends State<MuSettingsTile> {
       icon: Icons.logout,
       semanticLabel: 'Log out of MangaUpdates?',
       confirmIcon: Icons.logout,
-      confirmLabel: 'Log out',
+      confirmSemanticLabel: 'Log out',
     );
     if (!out) return;
     await widget.tracker.logout();

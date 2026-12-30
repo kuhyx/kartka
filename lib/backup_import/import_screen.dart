@@ -37,7 +37,9 @@ class ImportScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     switch (c.phase) {
       case ImportPhase.idle:
-        return [_action(Icons.folder_open, 'Choose backup file', c.pick)];
+        return [
+          _action(Icons.folder_open, c.pick, spoken: 'Choose backup file'),
+        ];
       case ImportPhase.loading:
         return [
           const AppProgress(),
@@ -95,15 +97,17 @@ class ImportScreen extends StatelessWidget {
             Icons.error_outline,
             size: 48,
             color: Theme.of(context).colorScheme.error,
-            semanticLabel: redactUrlQueries(c.error ?? 'Import failed'),
+            semanticLabel: c.error == null
+                ? 'Import failed'
+                : redactUrlQueries(c.error!),
           ),
           gap,
-          _action(Icons.refresh, 'Try again', c.reset),
+          _action(Icons.refresh, c.reset, spoken: 'Try again'),
         ];
     }
   }
 
-  Widget _action(IconData icon, String spoken, VoidCallback onTap) =>
+  Widget _action(IconData icon, VoidCallback onTap, {required String spoken}) =>
       FilledButton(
         onPressed: onTap,
         child: Icon(icon, semanticLabel: spoken),

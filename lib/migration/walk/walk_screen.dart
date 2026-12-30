@@ -73,9 +73,9 @@ class _MigrationWalkScreenState extends State<MigrationWalkScreen> {
             if (_c.index > 0)
               _action(
                 Icons.skip_previous,
-                'Previous entry',
-                'Previous',
                 _c.back,
+                spoken: 'Previous entry',
+                tip: 'Previous',
               ),
             if (_auto.running) ...[
               const Icon(Icons.auto_fix_high, semanticLabel: 'Migrated'),
@@ -87,18 +87,18 @@ class _MigrationWalkScreenState extends State<MigrationWalkScreen> {
             ] else if (_c.current?.pending != null)
               _action(
                 Icons.auto_fix_high,
-                'Migrate every strong match',
-                'Auto-migrate',
                 () => unawaited(_auto.run()),
+                spoken: 'Migrate every strong match',
+                tip: 'Auto-migrate',
               ),
             if (walking) ...[
               _action(
                 Icons.search,
-                'Search by hand',
-                'Search',
                 () => setState(() => _manual = !_manual),
+                spoken: 'Search by hand',
+                tip: 'Search',
               ),
-              _action(Icons.skip_next, 'Skip', 'Skip', _c.skip),
+              _action(Icons.skip_next, _c.skip, spoken: 'Skip', tip: 'Skip'),
             ],
           ],
         ),
@@ -114,12 +114,12 @@ class _MigrationWalkScreenState extends State<MigrationWalkScreen> {
 
   Widget _action(
     IconData icon,
-    String label,
-    String tip,
-    VoidCallback onPressed,
-  ) => IconButton(
+    VoidCallback onPressed, {
+    required String spoken,
+    required String tip,
+  }) => IconButton(
     onPressed: _c.busy || _auto.running ? null : onPressed,
-    icon: Icon(icon, semanticLabel: label),
+    icon: Icon(icon, semanticLabel: spoken),
     tooltip: tip,
   );
 

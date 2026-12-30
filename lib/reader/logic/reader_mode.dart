@@ -3,18 +3,18 @@ import 'package:material_ui/material_ui.dart';
 /// How the reader lays out the pages of a chapter.
 enum ReaderMode {
   /// One page at a time, swiping left to advance.
-  pagedLtr('paged_ltr', 'Paged (left to right)'),
+  pagedLtr('paged_ltr', spoken: 'Paged (left to right)'),
 
   /// One page at a time, swiping right to advance (manga order).
-  pagedRtl('paged_rtl', 'Paged (right to left)'),
+  pagedRtl('paged_rtl', spoken: 'Paged (right to left)'),
 
   /// One page at a time, swiping up to advance.
-  verticalPaged('vertical', 'Vertical paged'),
+  verticalPaged('vertical', spoken: 'Vertical paged'),
 
   /// Pages stacked in one continuous vertical scroll.
-  webtoon('webtoon', 'Webtoon (continuous)');
+  webtoon('webtoon', spoken: 'Webtoon (continuous)');
 
-  new(this.id, this.label);
+  new(this.id, {required String spoken}) : label = spoken;
 
   /// Stable id used for persistence.
   final String id;

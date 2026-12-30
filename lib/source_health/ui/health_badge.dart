@@ -66,13 +66,10 @@ class BrowserEngineChip extends StatelessWidget {
   /// Creates the chip.
   const new({super.key});
 
-  /// The spoken label.
-  static const label = 'Warning: needs a browser engine';
-
   @override
   Widget build(BuildContext context) => const StatusPill(
     icon: Icons.web_outlined,
-    semanticLabel: label,
+    semanticLabel: 'Warning: needs a browser engine',
     tone: AppPillTone.warning,
   );
 }
@@ -83,13 +80,10 @@ class ReprobeChip extends StatelessWidget {
   /// Creates the chip.
   const new({super.key});
 
-  /// The spoken label.
-  static const label = 'Only re-probed this run: still unreachable';
-
   @override
   Widget build(BuildContext context) => const StatusPill(
     icon: Icons.replay,
-    semanticLabel: label,
+    semanticLabel: 'Only re-probed this run: still unreachable',
     tone: AppPillTone.warning,
   );
 }

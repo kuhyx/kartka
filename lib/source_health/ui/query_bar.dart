@@ -121,7 +121,7 @@ Widget _sortMark(HealthSort s) {
     HealthSort.uptime => (metricIcon('Uptime'), null),
     HealthSort.coverage => (metricIcon('Coverage'), null),
     HealthSort.completeness => (metricIcon('Chapters'), null),
-    HealthSort.imageWidth => (metricIcon('Image width'), null),
+    HealthSort.imageWidth => (metricIcon(imageWidthId), null),
     HealthSort.jpegQuality => (metricIcon('JPEG'), null),
   };
   final glyph = Icon(icon, semanticLabel: s.label);

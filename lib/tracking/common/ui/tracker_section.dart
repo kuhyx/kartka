@@ -15,7 +15,10 @@ import 'package:material_ui/material_ui.dart';
 /// One-line summary of a remote list entry, spoken only: [TrackStatusRow]
 /// paints it as glyphs and numbers.
 String formatStatus(TrackStatus? s) {
-  if (s == null) return 'Not on your list yet';
+  if (s == null) {
+    const spoken = 'Not on your list yet';
+    return spoken;
+  }
   final total = s.totalChapters;
   final count = total == null
       ? '${s.chaptersRead}'

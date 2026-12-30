@@ -115,7 +115,7 @@ extension _Open on ReaderSession {
         if (listSlow || image >= const Duration(seconds: 1)) return;
         if (total + image < const Duration(seconds: 1)) return;
         final step = image > slowestDuration ? 'image' : slowestStep;
-        _openSlow(step, what: 'open to page 1', shared: shared);
+        _openSlow(step, toPage: true, shared: shared);
       }, onError: (Object _) => firstPage.complete()).ignore();
     }
     // Until the list is in, the next chapter is not known: "loading".
@@ -160,11 +160,14 @@ extension _Open on ReaderSession {
   /// a wait on its page list or page 1 is the limiter's window, not the
   /// open's: nothing is reported (d4a6f1c5). Nor is the search for a
   /// stand-in ([_searchStandIn]).
-  void _openSlow(String step, {required bool shared, String what = 'open'}) {
+  void _openSlow(String step, {required bool shared, bool toPage = false}) {
     if (_standIn) return;
     if (shared && (step == 'pages' || step == 'image')) return;
     _logOpen(
-      ReaderLoadException('ReaderProbe: $sourceId $what waited on $step'),
+      ReaderLoadException(
+        'ReaderProbe: $sourceId ${toPage ? 'open to page 1' : 'open'} '
+        'waited on $step',
+      ),
       StackTrace.current,
     );
   }

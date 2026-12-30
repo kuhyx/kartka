@@ -111,10 +111,10 @@ void main() {
       '(19643be5)', (tester) async {
     await pump(tester, forward: true, checking: true);
     expect(spokenIcon('No more chapters'), findsOneWidget);
-    expect(find.text('Checking for newer chapters'), findsOneWidget);
+    expect(find.text('Checking'), findsOneWidget);
     expect(find.byType(AppProgress), findsNothing);
     expect(find.byType(WaitWatch), findsNothing);
     await pump(tester, forward: false, checking: true);
-    expect(find.text('Checking for newer chapters'), findsNothing);
+    expect(find.text('Checking'), findsNothing);
   });
 }

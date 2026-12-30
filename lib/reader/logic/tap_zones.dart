@@ -16,18 +16,18 @@ enum TapAction {
 /// The configurable split of the viewport into tap regions.
 enum TapZoneLayout {
   /// Left third back, right third forward, middle the menu.
-  thirds('thirds', 'Left / right thirds'),
+  thirds('thirds', spoken: 'Left / right thirds'),
 
   /// Top band and left column back, bottom band and right column forward.
-  lShape('l_shape', 'L-shaped'),
+  lShape('l_shape', spoken: 'L-shaped'),
 
   /// Top band the menu, then left third back and the rest forward.
-  kindle('kindle', 'Kindle'),
+  kindle('kindle', spoken: 'Kindle'),
 
   /// No navigation taps; every tap toggles the menu.
-  disabled('disabled', 'Off');
+  disabled('disabled', spoken: 'Off');
 
-  new(this.id, this.label);
+  new(this.id, {required String spoken}) : label = spoken;
 
   /// Stable id used for persistence.
   final String id;

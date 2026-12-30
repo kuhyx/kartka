@@ -337,7 +337,7 @@ void main() {
     final notes = <String>[];
     final pages = await r.pages(_key, fire, '/old/x', fetch, onNear: notes.add);
     expect(pages.first.imageUrl, 'dex/m/2#0');
-    expect(notes.single, contains('This is chapter 2 from'));
+    expect(notes.single, 'Nearest: 2.5 → 2 · dex');
     expect(r.whyNone(_key), isNull);
     // Found again next time, not kept as the manga's stand-in for good.
     expect(await kv.get('${StandInReader.prefix}$_key'), isNull);

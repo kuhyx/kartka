@@ -66,7 +66,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
       Row(
         children: [
           Expanded(
-            child: _Mark(Icons.delete_outline, '$n', 'Removed $n from library'),
+            child: _Mark(
+              Icons.delete_outline,
+              '$n',
+              spoken: 'Removed $n from library',
+            ),
           ),
           IconButton(
             color: AppPalette.accent,
@@ -90,7 +94,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       _Mark(
         fresh ? Icons.fiber_new_outlined : Icons.done_all,
         fresh ? '${s.newChapters}' : '',
-        s.message,
+        spoken: s.message,
       ),
     );
   }
@@ -175,7 +179,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
 /// A snackbar glyph and count; [spoken] is the old sentence.
 class _Mark extends StatelessWidget {
-  const new(this.icon, this.count, this.spoken);
+  const new(this.icon, this.count, {required this.spoken});
 
   final IconData icon;
   final String count;

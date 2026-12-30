@@ -57,7 +57,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 10));
       }
     }
-    expect(find.text('Checking for newer chapters'), findsOneWidget);
+    expect(find.text('Checking'), findsOneWidget);
     var spunMs = 0;
     for (var t = 0; t < listTakes.inMilliseconds + 1000; t += 100) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -67,7 +67,7 @@ void main() {
     print('trailing spinner: $spunMs ms');
     expect(spunMs, lessThan(1000), reason: 'the trailing slot spun');
     expect(spokenIcon('No more chapters'), findsOneWidget);
-    expect(find.text('Checking for newer chapters'), findsNothing);
+    expect(find.text('Checking'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 30));
   });
