@@ -116,6 +116,23 @@ main() {
     rm "${FAKE}/queued"
     expect $((calls + 2)) "a queued config-only runs again"
 
+    # A deploy runs `config` in a call of its own, so `kernel` has its 60 s alone.
+    age pubspec.lock
+    : > "${FAKE}/calls"
+    rm -f "${FAKE}/gradle" "${FAKE}/target"
+    "${REPO}/scripts/build_android.sh" release config > "${TMP}/out" 2>&1 || true
+    if [[ "$(cat "${FAKE}/calls")" == "flutter build apk --config-only" && ! -e "${FAKE}/gradle" ]]; then
+        pass "the config step runs config-only and nothing else"
+    else
+        fail "the config step runs config-only and nothing else"
+    fi
+    "${REPO}/scripts/build_android.sh" release kernel > "${TMP}/out" 2>&1 || true
+    if [[ "$(grep -c 'config-only' "${FAKE}/calls")" == 1 && -e "${FAKE}/target" ]]; then
+        pass "the kernel step after it runs the compile alone"
+    else
+        fail "the kernel step after it runs the compile alone"
+    fi
+
     # assemble lists only the bundle names; the bare AOT target is unknown.
     "${REPO}/scripts/build_android.sh" release snapshot > "${TMP}/out" 2>&1 || true
     if [[ "$(cat "${FAKE}/target" 2>/dev/null)" == android_aot_bundle_release_android-arm64 ]]; then

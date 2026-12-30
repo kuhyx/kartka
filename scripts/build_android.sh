@@ -8,7 +8,10 @@
 #
 # Steps, in cold-build order (each one resumable, each < 60 s under
 # `CAP_MEM=4G CAP_CPU_PCT=20 ~/.claude/scripts/capped.sh`):
-#   kernel   Dart front end (`flutter assemble kernel_snapshot_program`)
+#   config   pub get, gradlew, local.properties; nothing on a warm tree
+#   kernel   Dart front end (`flutter assemble kernel_snapshot_program`). Its
+#            own call: after a pubspec change at load 25 it took 59 s, and
+#            `config` in the same call put it past 60 s (30.12.2026)
 #   snapshot gen_snapshot alone (`flutter assemble android_aot_bundle_<mode>_...`,
 #            the only AOT names assemble lists)
 #   warm     reads the jars Gradle opens (JARS) into memory in one go. Gradle
@@ -69,7 +72,7 @@ readonly JARS="${ROOT}/build/gradle-jars.txt"
 log() { printf '==> %s\n' "$1"; }
 die() { printf 'error: %s\n' "$1" >&2; exit 1; }
 
-usage() { sed -n '4,29p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '4,32p' "$0"; exit "${1:-0}"; }
 
 # pub get + gradlew + local.properties, only when missing or stale.
 # local.properties carries versionName/versionCode from pubspec.yaml and the
@@ -205,6 +208,7 @@ assemble() {
 run_step() {
     local name="$1" t0=$SECONDS
     case "$1" in
+        config) ;;  # main has run ensure_config, as before every step
         kernel) assemble kernel_step.d kernel_snapshot_program ;;
         snapshot) assemble snapshot_step.d "android_aot_bundle_${MODE}_${TARGET_PLATFORM}" ;;
         warm) warm ;;
