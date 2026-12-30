@@ -32,9 +32,10 @@ fail() {
 
 setup() {
     mkdir -p "${FAKE}/bin" "${FAKE}/sdk/bin/cache" "${FAKE}/ndk" "${HOME}" \
-        "${REPO}/scripts/lib" "${REPO}/android" "${REPO}/.dart_tool"
+        "${REPO}/scripts/lib" "${REPO}/android/app" "${REPO}/.dart_tool"
     cp "${HERE}/build_android.sh" "${REPO}/scripts/"
     cp "${HERE}/lib/signing.sh" "${REPO}/scripts/lib/"
+    cp "${HERE}/../android/app/build.gradle.kts" "${REPO}/android/app/"
     printf 'name: kartka\nversion: 0.1.0+1\n' > "${REPO}/pubspec.yaml"
     : > "${REPO}/pubspec.lock"
     : > "${REPO}/.fvmrc"
@@ -131,6 +132,14 @@ main() {
         pass "the kernel step after it runs the compile alone"
     else
         fail "the kernel step after it runs the compile alone"
+    fi
+
+    # Flutter names its cache folder after these arguments: with another minSdk
+    # than Gradle's, `aot` finds nothing of `kernel` and compiles it all again.
+    if grep -q -- '-dMinSdkVersion=28 ' "${FAKE}/calls"; then
+        pass "the kernel step passes the app's minSdk, as Gradle does"
+    else
+        fail "the kernel step passes the app's minSdk, as Gradle does"
     fi
 
     # assemble lists only the bundle names; the bare AOT target is unknown.

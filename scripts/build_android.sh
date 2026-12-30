@@ -191,10 +191,16 @@ gradle() {
 # drives its up-to-date check.
 assemble() {
     local depfile="$1" target="$2"
-    local min_sdk
+    local min_sdk app_min
     min_sdk="$(sed -n 's/.*val minSdkVersion: Int = \([0-9]*\).*/\1/p' \
         "$(local_prop flutter.sdk)/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt")"
     [[ -n "$min_sdk" ]] || die "cannot read flutter.minSdkVersion from the SDK"
+    # Gradle passes the app's own minSdk. With the SDK's 24 here `aot` shared
+    # nothing: it compiled all Dart code again and ran past its 60 s.
+    app_min="$(sed -n 's/^ *minSdk = maxOf(flutter\.minSdkVersion, \([0-9]*\)).*/\1/p' \
+        "${ROOT}/android/app/build.gradle.kts")"
+    [[ -n "$app_min" ]] || die "cannot read minSdk from android/app/build.gradle.kts"
+    if ((app_min > min_sdk)); then min_sdk="$app_min"; fi
     local out="${ROOT}/build/app/intermediates/flutter/${MODE}"
     (cd "${ROOT}" && fvm flutter --quiet assemble --no-version-check \
         --depfile "${out}/${depfile}" --output "${out}" \
