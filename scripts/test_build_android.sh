@@ -150,6 +150,15 @@ main() {
         fail "the snapshot step names a target assemble knows"
     fi
 
+    # Either one missing, and the version makes R8 run for every commit: 60 s.
+    local app="${HERE}/../android/app/build.gradle.kts"
+    if grep -q '^apply(from = rootProject.file("r8_inputs.gradle"))' "${app}" &&
+        grep -q '^ *isShrinkResources = false' "${app}"; then
+        pass "R8 does not depend on the version"
+    else
+        fail "R8 does not depend on the version"
+    fi
+
     if ((FAILS)); then
         printf '%s case(s) failed\n' "${FAILS}"
         exit 1

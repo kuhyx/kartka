@@ -28,7 +28,9 @@
 #            process<Mode>Resources, merge<Mode>GeneratedProguardFiles): the
 #            rest of what R8 waits on, so `r8` is R8 alone (on a loaded
 #            machine the two together ran past 60 s)
-#   r8       shrink + dex (Gradle minify<Mode>WithR8; release only)
+#   r8       shrink + dex (Gradle minify<Mode>WithR8; release only). 57 s
+#            when Kotlin/Java code, a library or a keep rule changed, else
+#            16 s: a new commit alone does not run R8 (android/r8_inputs.gradle)
 #   apk      package + sign (Gradle :app:assemble<Mode>); the default step.
 #            It runs whatever earlier step is out of date, so on a warm tree
 #            (or uncapped, as ./run.sh android does) it is the whole build.
@@ -58,7 +60,9 @@ readonly TARGET_PLATFORM="android-arm64"
 # C1 only (as android/gradle.properties asks, which this -D overrides): R8
 # is short-lived and C2 compiling it cost more than it saved. Same load,
 # alternating runs: R8 43-51 s with it, 55-61 s (twice past 60 s) without.
-readonly GRADLE_JVMARGS="-Xmx1536m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=192m -XX:TieredStopAtLevel=1"
+# SerialGC for the same reason: a full R8 step took 114 s of CPU with it and
+# 144 s, all that 60 s of the cap give, with the default G1 (30.12.2026).
+readonly GRADLE_JVMARGS="-Xmx1536m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=192m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
 # The JDK flutter_tools hands Gradle (`flutter config --jdk-dir`); the system
 # default (27) fails AGP's jlink transform.
 readonly FLUTTER_SETTINGS="${HOME}/.config/flutter/settings"
@@ -72,7 +76,7 @@ readonly JARS="${ROOT}/build/gradle-jars.txt"
 log() { printf '==> %s\n' "$1"; }
 die() { printf 'error: %s\n' "$1" >&2; exit 1; }
 
-usage() { sed -n '4,32p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '4,34p' "$0"; exit "${1:-0}"; }
 
 # pub get + gradlew + local.properties, only when missing or stale.
 # local.properties carries versionName/versionCode from pubspec.yaml and the

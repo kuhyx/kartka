@@ -38,7 +38,8 @@ embedder, which manages ~20 fps at 4K.
 Android builds under the 60 s cap: prefix each call with
 `CAP_MEM=4G CAP_CPU_PCT=20 ~/.claude/scripts/capped.sh`. Cold tree: run the
 steps `config`, `kernel`, `snapshot`, `aot`, `kotlin`, `java`, `r8` (release only), `apk`, one call
-each (`kernel` takes 44 to 59 s, the others < 40 s). Warm tree (only lib/ changed): `apk` alone (~36 s).
+each (`kernel` takes 44 to 59 s, `r8` 57 s when native code, a library or a keep rule changed,
+the others < 40 s). Warm tree (only lib/ changed): `apk` alone (~36 s).
 
 Inner loop: `~/.claude/scripts/capped.sh fvm flutter test <changed paths>`.
 A whole-suite run under `capped.sh` can be SIGTERMed by the shared memory

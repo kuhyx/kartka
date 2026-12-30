@@ -1,0 +1,25 @@
+// R8 runs only when the app's Kotlin/Java code, a library or a keep rule changed, not for every commit. It takes about
+// 60 s, all the time a build step gets on this PC. Every commit changes the version, the version is in the packaged
+// manifest, and AGP hands R8 that manifest, so a deploy with only new Dart code ran all of R8 again for the same result
+// (30.12.2026: killed at 60 s). AGP reads one thing from it: `android:isolatedSplits`, which this app does not have.
+// AGP has no switch for it and locks the property, hence the reflection. If a new Gradle or AGP refuses it, R8 runs
+// for every commit again and the build says so; the APK is right either way.
+// The other way in was resource shrinking: see `isShrinkResources` in app/build.gradle.kts.
+import org.gradle.api.internal.provider.AbstractProperty
+import org.gradle.api.internal.provider.PropertyHost
+import org.gradle.api.internal.provider.ValueState
+
+afterEvaluate {
+    tasks.matching { it.name == "minifyReleaseWithR8" }.configureEach { r8 ->
+        try {
+            def manifests = r8.toolParameters.packagedManifestDirectory
+            def state = AbstractProperty.getDeclaredField("state")
+            state.accessible = true
+            state.set(manifests, ValueState.newState(PropertyHost.NO_OP))
+            manifests.set(project.provider { null })
+            manifests.disallowChanges()
+        } catch (Exception | LinkageError e) {
+            logger.warn("r8_inputs.gradle: R8 still depends on the version, so it runs for every commit: ${e}")
+        }
+    }
+}

@@ -64,6 +64,9 @@ android {
     buildTypes {
         release {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Resource shrinking hands the version to R8, which then runs again for
+            // every commit (see r8_inputs.gradle). It saved 0.1 MB of 37.6 MB.
+            isShrinkResources = false
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")
         }
@@ -82,6 +85,9 @@ flutter {
 
 // The Dart compile runs beside Kotlin, R8 and packaging: see flutter_worker.gradle.
 apply(from = rootProject.file("flutter_worker.gradle"))
+
+// R8 does not run again for a commit that changed only Dart code: see r8_inputs.gradle.
+apply(from = rootProject.file("r8_inputs.gradle"))
 
 // The host side of the Tachiyomi extension API that loaded Keiyoushi APKs
 // link against (extensions-lib 1.6; versions follow Mihon's catalogue).
