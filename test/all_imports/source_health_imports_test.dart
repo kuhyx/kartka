@@ -58,7 +58,7 @@ import 'package:kartka/source_health/ui/counts_header.dart';
 import 'package:kartka/source_health/ui/evaluate_button.dart';
 import 'package:kartka/source_health/ui/filter_bar.dart';
 import 'package:kartka/source_health/ui/filters_sheet.dart';
-import 'package:kartka/source_health/ui/freshness_banner.dart';
+import 'package:kartka/source_health/ui/freshness_line.dart';
 import 'package:kartka/source_health/ui/health_badge.dart';
 import 'package:kartka/source_health/ui/health_icons.dart';
 import 'package:kartka/source_health/ui/health_read_error.dart';

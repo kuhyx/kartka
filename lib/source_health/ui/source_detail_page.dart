@@ -9,7 +9,7 @@ import 'package:kartka/source_health/metric_text.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 import 'package:kartka/source_health/score_breakdown.dart';
 import 'package:kartka/source_health/scoring/profile.dart';
-import 'package:kartka/source_health/ui/freshness_banner.dart';
+import 'package:kartka/source_health/ui/freshness_line.dart';
 import 'package:kartka/source_health/ui/health_badge.dart';
 import 'package:kartka/source_health/ui/health_icons.dart';
 import 'package:kartka/source_health/ui/metric_tile.dart';
@@ -99,7 +99,7 @@ class SourceDetailPage extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
               ],
-              FreshnessBanner(at: r.probedAt, now: now),
+              FreshnessLine(at: r.probedAt, now: now),
               if (r.needsBrowserEngine || r.reprobedOnly)
                 Wrap(
                   spacing: AppSpacing.sm,

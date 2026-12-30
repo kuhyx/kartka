@@ -13,7 +13,7 @@ import 'package:kartka/source_health/scoring/profile.dart';
 import 'package:kartka/source_health/scoring/profile_store.dart';
 import 'package:kartka/source_health/ui/evaluate_button.dart';
 import 'package:kartka/source_health/ui/filters_sheet.dart';
-import 'package:kartka/source_health/ui/freshness_banner.dart';
+import 'package:kartka/source_health/ui/freshness_line.dart';
 import 'package:kartka/source_health/ui/health_read_error.dart';
 import 'package:kartka/source_health/ui/source_detail_page.dart';
 import 'package:kartka/source_health/ui/source_sheets.dart';
@@ -183,7 +183,7 @@ class _SourcesTabState extends State<SourcesTab> {
                 spacing: AppSpacing.sm,
                 children: [
                   Expanded(
-                    child: FreshnessBanner(
+                    child: FreshnessLine(
                       at: lastEvaluated(records),
                       now: widget.clock(),
                       compact: true,

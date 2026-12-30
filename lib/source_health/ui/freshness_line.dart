@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// A clock glyph and when the evaluator last ran, plus a warning pill once
 /// results pass the stale limit.
-class FreshnessBanner extends StatelessWidget {
-  /// Creates a banner for results from [at], judged at [now].
+class FreshnessLine extends StatelessWidget {
+  /// Creates a line for results from [at], judged at [now].
   const new({
     required this.at,
     required this.now,

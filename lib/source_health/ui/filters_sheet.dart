@@ -7,7 +7,7 @@ import 'package:kartka/source_health/scoring/profile.dart';
 import 'package:kartka/source_health/scoring/profile_store.dart';
 import 'package:kartka/source_health/ui/counts_header.dart';
 import 'package:kartka/source_health/ui/filter_bar.dart';
-import 'package:kartka/source_health/ui/freshness_banner.dart';
+import 'package:kartka/source_health/ui/freshness_line.dart';
 import 'package:kartka/source_health/ui/keep_actions_bar.dart';
 import 'package:kartka/source_health/ui/query_bar.dart';
 import 'package:kartka/source_health/ui/scoring_page.dart';
@@ -99,7 +99,7 @@ class FiltersSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: AppSpacing.sm,
           children: [
-            FreshnessBanner(at: lastEvaluated(records), now: now),
+            FreshnessLine(at: lastEvaluated(records), now: now),
             QueryBar(
               query: q,
               langs: langsOf(records),

@@ -98,10 +98,7 @@ class MatchMeter extends StatelessWidget {
           color: color,
           semanticLabel: 'Match ${(score * 100).round()}%',
         ),
-        SizedBox(
-          width: 64,
-          child: LinearProgressIndicator(value: score, color: color),
-        ),
+        SizedBox(width: 64, child: LinearProgressIndicator(value: score)),
       ],
     );
   }
