@@ -11,6 +11,9 @@
 #   kernel   Dart front end (`flutter assemble kernel_snapshot_program`)
 #   snapshot gen_snapshot alone (`flutter assemble android_aot_bundle_<mode>_...`,
 #            the only AOT names assemble lists)
+#   warm     reads the jars Gradle opens (JARS) into memory in one go. Gradle
+#            itself reads them in small pieces: on a busy disk that alone took
+#            the 60 s of `aot` (55 s, 14 s of them CPU; 30.12.2026)
 #   aot      Flutter assets (Gradle compileFlutterBuild<Mode>; with the
 #            snapshot step in one call it ran past 60 s under load)
 #   kotlin   plugin + app Kotlin sources (Gradle compile<Mode>Kotlin), the
@@ -59,6 +62,9 @@ readonly FLUTTER_SETTINGS="${HOME}/.config/flutter/settings"
 
 # shellcheck source=lib/signing.sh
 source "${SCRIPT_DIR}/lib/signing.sh"
+
+# The jars Gradle had open in earlier steps, one path a line; `warm` reads them.
+readonly JARS="${ROOT}/build/gradle-jars.txt"
 
 log() { printf '==> %s\n' "$1"; }
 die() { printf 'error: %s\n' "$1" >&2; exit 1; }
@@ -126,8 +132,34 @@ dart_defines() {
 # Value of a key in android/local.properties (sdk.dir, flutter.sdk).
 local_prop() { sed -n "s/^$1=//p" "${ROOT}/android/local.properties"; }
 
+# Adds the jars this checkout's Gradle has open to JARS, until it is killed.
+note_jars() {
+    local pid
+    mkdir -p "${JARS%/*}"
+    touch "${JARS}"
+    while sleep 4; do
+        for pid in $(pgrep -x java); do
+            [[ "$(readlink "/proc/${pid}/cwd")" == "${ROOT}/android" ]] || continue
+            find "/proc/${pid}/fd" -lname '*.jar' -printf '%l\n' 2>/dev/null
+        done | sort -u - "${JARS}" -o "${JARS}" || true
+    done
+}
+
+# Reads the jars of JARS that are still there, and forgets the others.
+warm() {
+    [[ -s "${JARS}" ]] || return 0
+    local jar
+    local -a there=()
+    while IFS= read -r jar; do
+        if [[ -f "$jar" ]]; then there+=("$jar"); fi
+    done <"${JARS}"
+    ((${#there[@]})) || return 0
+    printf '%s\n' "${there[@]}" >"${JARS}"
+    xargs -a "${JARS}" -d '\n' -r -n 16 -P 8 cat >/dev/null
+}
+
 gradle() {
-    local sdk ndks
+    local sdk ndks noter rc=0
     sdk="$(local_prop sdk.dir)"
     ndks="$(find "${sdk}/ndk" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | sort | paste -sd,)"
     local jdk="${JAVA_HOME:-}"
@@ -135,6 +167,8 @@ gradle() {
         jdk="$(jq -r --arg d "$jdk" '.["jdk-dir"] // $d' "${FLUTTER_SETTINGS}")"
     fi
     if [[ -n "$jdk" ]]; then export JAVA_HOME="$jdk" PATH="${jdk}/bin:${PATH}"; fi
+    note_jars &
+    noter=$!
     (cd "${ROOT}/android" && ./gradlew --no-daemon \
         "-Dorg.gradle.jvmargs=${GRADLE_JVMARGS}" \
         "-Ptarget-platform=${TARGET_PLATFORM}" -Ptarget=lib/main.dart \
@@ -143,7 +177,9 @@ gradle() {
         -Ptrack-widget-creation=true -Ptree-shake-icons=true \
         "-PkartkaBuild=${KARTKA_BUILD}" "-PkartkaVersionCode=${KARTKA_VERSION_CODE}" \
         "-Pflutter.androidSdkRoot=${sdk}" "-Pflutter.installedNdkVersions=${ndks}" \
-        "$@")
+        "$@") || rc=$?
+    kill "$noter" 2>/dev/null || true
+    return "$rc"
 }
 
 # One flutter assemble target alone (the Dart front end, gen_snapshot), with
@@ -171,6 +207,7 @@ run_step() {
     case "$1" in
         kernel) assemble kernel_step.d kernel_snapshot_program ;;
         snapshot) assemble snapshot_step.d "android_aot_bundle_${MODE}_${TARGET_PLATFORM}" ;;
+        warm) warm ;;
         aot) gradle ":app:compileFlutterBuild${CAP_MODE}" ;;
         kotlin) gradle ":app:compile${CAP_MODE}Kotlin" ;;
         java) gradle ":app:compile${CAP_MODE}JavaWithJavac" ;;
