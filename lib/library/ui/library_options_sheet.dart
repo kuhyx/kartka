@@ -59,20 +59,13 @@ class _Sheet extends StatelessWidget {
               onChanged: (v) => set(q.copyWith(trackedOnly: v)),
             ),
             const SectionMark(Icons.sort, semanticLabel: 'Sort by'),
-            RadioGroup<LibrarySort>(
-              groupValue: q.sort,
-              onChanged: (s) => set(q.copyWith(sort: s)),
-              child: Column(
-                children: [
-                  for (final MapEntry(:key, value: (icon, name))
-                      in _sorts.entries)
-                    RadioListTile<LibrarySort>(
-                      secondary: Icon(icon, semanticLabel: name),
-                      value: key,
-                    ),
-                ],
+            // One of them has the tick.
+            for (final MapEntry(:key, value: (icon, name)) in _sorts.entries)
+              CheckboxListTile(
+                secondary: Icon(icon, semanticLabel: name),
+                value: key == q.sort,
+                onChanged: (_) => set(q.copyWith(sort: key)),
               ),
-            ),
             SwitchListTile(
               secondary: const Icon(
                 Icons.arrow_downward,
