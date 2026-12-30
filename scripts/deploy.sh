@@ -57,10 +57,14 @@ source "${SCRIPT_DIR}/lib/deploy_phone.sh"
 # shellcheck source=lib/deploy_desktop.sh
 source "${SCRIPT_DIR}/lib/deploy_desktop.sh"
 
-# Runs "$@" in the capped scope, or plainly when KARTKA_CAPPED is empty.
+# Runs "$@" in the capped scope, or plainly when KARTKA_CAPPED is empty. capped.sh
+# puts it in the disk's idle class: with other builds on the disk Gradle then read
+# next to nothing in its 60 s, while the whole build queue waited for this deploy.
+# So a step goes before the board's other work there, as buildlock.sh's builds do;
+# the desktop still goes first (IOWeight of its slice).
 capped() {
     if [[ -n "${CAPPED}" ]]; then
-        CAP_MEM=4G CAP_CPU_PCT=20 "${CAPPED}" "$@"
+        CAP_MEM=4G CAP_CPU_PCT=20 "${CAPPED}" ionice -c 2 -n 0 "$@"
     else
         "$@"
     fi
