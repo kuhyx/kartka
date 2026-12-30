@@ -18,10 +18,11 @@ const Map<KartkaTab, ({IconData icon, String semanticLabel})> tabInfo = {
   KartkaTab.more: (icon: Icons.more_horiz, semanticLabel: 'More'),
 };
 
-/// Width at which the bottom bar becomes a side rail (M3 "medium").
-const railBreakpoint = 840.0;
+/// Width from which the tabs are at the top, not at the bottom.
+const topTabsFrom = 840.0;
 
-/// The app frame: bottom navigation on phones, a rail on wide windows.
+/// The app frame: the tabs at the bottom on phones, at the top on wide
+/// windows.
 ///
 /// Every tab starts below the status bar (a tab's own AppBar then sees no
 /// top inset, so nothing is padded twice).
@@ -48,28 +49,28 @@ class KartkaShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= railBreakpoint;
+    final wide = MediaQuery.sizeOf(context).width >= topTabsFrom;
     final tabs = [for (final t in shellTabs) tabInfo[t]!];
+    // Labels stay spoken only: hidden, and no long-press tooltip.
+    final places = [
+      for (final t in tabs)
+        NavigationDestination(
+          icon: Icon(t.icon, semanticLabel: wide ? t.semanticLabel : null),
+          label: wide ? '' : t.semanticLabel,
+          tooltip: '',
+        ),
+    ];
     if (wide) {
       return Scaffold(
         body: SafeArea(
           bottom: false,
-          child: Row(
+          child: Column(
             children: [
-              NavigationRail(
+              AppPlaces(
                 selectedIndex: _selected,
                 onDestinationSelected: _go,
-                // The rail keeps each label invisible, for semantics only.
-                labelType: NavigationRailLabelType.none,
-                destinations: [
-                  for (final t in tabs)
-                    NavigationRailDestination(
-                      icon: Icon(t.icon),
-                      label: Text(t.semanticLabel),
-                    ),
-                ],
+                destinations: places,
               ),
-              const VerticalDivider(width: 1),
               Expanded(child: shell),
             ],
           ),
@@ -82,16 +83,8 @@ class KartkaShell extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selected,
         onDestinationSelected: _go,
-        // Labels stay spoken only: hidden, and no long-press tooltip.
         labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
-        destinations: [
-          for (final t in tabs)
-            NavigationDestination(
-              icon: Icon(t.icon),
-              label: t.semanticLabel,
-              tooltip: '',
-            ),
-        ],
+        destinations: places,
       ),
     );
   }

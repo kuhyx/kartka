@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/reader/ui/reader_page_image.dart';
 import 'package:kartka/reader/ui/zoomable_page.dart';
@@ -33,7 +34,7 @@ void main() {
   testWidgets('shows progress, then the image', (tester) async {
     final done = Completer<Uint8List>();
     await pump(tester, done.future);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     done.complete(onePixelPng);
     await tester.pump();
@@ -109,7 +110,7 @@ void main() {
 
   testWidgets('bytes already loaded show on the first frame', (tester) async {
     await pump(tester, Completer<Uint8List>().future, initial: onePixelPng);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(AppProgress), findsNothing);
     expect(find.byType(Image), findsOneWidget);
   });
 }

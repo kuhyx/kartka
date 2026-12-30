@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/platform/platform.dart';
@@ -113,7 +114,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.bySemanticsLabel('CBZ / ZIP archives'));
     await t.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     // The closing dialog's own tiles are still in the tree on this frame.
     final tile = find.descendant(
       of: find.byType(ImportLocalTile),
@@ -122,7 +123,7 @@ void main() {
     expect(t.widget<ListTile>(tile).enabled, isFalse);
     gate.complete(cbz);
     await t.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(AppProgress), findsNothing);
     expect(find.bySemanticsLabel(_oneChapter), findsOneWidget);
   });
 }

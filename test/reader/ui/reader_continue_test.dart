@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
@@ -56,7 +57,7 @@ void main() {
   /// the reader shows its first page with no tap.
   Future<void> loadsIntoPageOne(WidgetTester tester) async {
     expect(find.byType(ChapterTransition), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     expect(spokenIcon('Next'), findsOneWidget);
     expect(
       find.descendant(

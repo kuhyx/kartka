@@ -143,10 +143,7 @@ class _MuLoginFormState extends State<MuLoginForm> {
               FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _busy
-                    ? const SizedBox.square(
-                        dimension: AppSpacing.md,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                    ? const AppProgress.small()
                     : const Icon(Icons.login, semanticLabel: 'Log in'),
               ),
             ],

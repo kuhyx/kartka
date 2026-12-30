@@ -1,4 +1,5 @@
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/app_errors.dart';
@@ -59,7 +60,7 @@ void main() {
   testWidgets('centered shows a spinner under the watch', (tester) async {
     await pump(tester, const ShownWaitWatch.centered('library.load'));
     expect(watches, findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
   });
 
   // library.load a133bbb8: opened with the display off, the app is paused
@@ -89,7 +90,7 @@ void main() {
     // runApp's warm-up frame is drawn even then; no other one is.
     binding.scheduleForcedFrame();
     await pump(tester, const ShownWaitWatch.centered('library.load'));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));
     expect(errors!.queue.entries.map((e) => e.error), isEmpty);
 

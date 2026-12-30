@@ -45,10 +45,7 @@ class AddRepoRow extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.sm),
         if (busy)
-          const SizedBox.square(
-            dimension: AppSpacing.lg,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
+          const AppProgress.small()
         else
           IconButton(
             icon: const Icon(Icons.add, semanticLabel: 'Add repository'),
@@ -134,10 +131,7 @@ class AvailableList extends StatelessWidget {
   Widget _action(AvailablePlugin p) {
     final id = p.entry.manifest.id;
     if (busy.contains(id)) {
-      return const SizedBox.square(
-        dimension: AppSpacing.lg,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      );
+      return const AppProgress.small();
     }
     return switch (p.availability) {
       PluginAvailability.installed => const Icon(

@@ -236,7 +236,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         // A source that took 20 s over a page list that then came is the
         // same: its own wait, shown again (971debc8).
         ReaderPhase.loading when _session.fresh || _session.slowSource =>
-          const Center(child: CircularProgressIndicator()),
+          const Center(child: AppProgress()),
         ReaderPhase.loading => const ShownWaitWatch.centered('reader.open'),
         ReaderPhase.failed => _failed(context),
         ReaderPhase.ready => Stack(

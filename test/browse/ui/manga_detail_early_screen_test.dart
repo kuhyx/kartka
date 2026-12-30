@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart' show WaitWatch;
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/routes.dart';
 import 'package:kartka/browse/browse_routes.dart';
@@ -25,7 +26,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(find.text('Detail title'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(AppProgress), findsNothing);
     final watch = find.byType(WaitWatch, skipOffstage: false);
     expect(watch, findsOneWidget);
     expect(t.widget<WaitWatch>(watch).operation, 'details.chapters');

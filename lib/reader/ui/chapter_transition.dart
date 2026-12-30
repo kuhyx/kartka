@@ -55,8 +55,8 @@ class ChapterTransition extends StatelessWidget {
     final theme = Theme.of(context);
     final target = targetName;
     final failure = error;
-    final spinner = CircularProgressIndicator(
-      semanticsLabel: target == null ? 'Looking for the next chapter' : null,
+    final spinner = AppProgress(
+      semanticsLabel: target == null ? 'Looking for the next chapter' : 'Busy',
     );
     final muted = theme.textTheme.labelLarge?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,

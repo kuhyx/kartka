@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/platform/memory/memory_platform.dart';
 import 'package:kartka/plugins/runtime/plugin_manager.dart';
@@ -137,7 +138,7 @@ void main() {
     await tester.tap(installOf(record.id));
     await tester.pump();
     expect(installingOf(record.id), findsOne);
-    expect(find.byType(CircularProgressIndicator), findsOne);
+    expect(find.byType(AppProgress), findsOne);
     await tester.tap(installingOf(record.id));
     expect(gated.asked, [atsumaruPkg]);
     gated.gate.complete();

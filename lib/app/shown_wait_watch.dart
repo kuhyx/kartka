@@ -1,4 +1,5 @@
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart' show WaitWatch;
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A [WaitWatch] that times its loader only while the loader is on screen.
@@ -16,7 +17,7 @@ class ShownWaitWatch extends StatelessWidget {
 
   /// Times a centred spinner, the usual full-page loader.
   const new centered(this.operation, {super.key})
-    : child = const Center(child: CircularProgressIndicator());
+    : child = const Center(child: AppProgress());
 
   /// What the user waits for (`WaitWatch.operation`).
   final String operation;

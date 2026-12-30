@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/app.dart';
@@ -61,15 +62,17 @@ void main() {
     expect(find.text('Import backup'), findsOneWidget);
   });
 
-  testWidgets('desktop: navigation rail, keyboard reachable', (tester) async {
+  testWidgets('desktop: the tabs are at the top, keyboard reachable', (
+    tester,
+  ) async {
     await _pump(tester, const Size(1280, 800));
-    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(AppPlaces), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     await tester.tap(_tab(KartkaTab.sources));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Sources is not built yet'), findsOneWidget);
-    final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
-    expect(rail.destinations, hasLength(5));
+    final top = tester.widget<AppPlaces>(find.byType(AppPlaces));
+    expect(top.destinations, hasLength(5));
     expect(find.bySemanticsLabel(RegExp('^More')), findsOneWidget);
   });
 

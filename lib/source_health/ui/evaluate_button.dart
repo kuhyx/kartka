@@ -33,13 +33,7 @@ class EvaluateButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: AppSpacing.sm,
             children: [
-              SizedBox.square(
-                dimension: AppSpacing.lg,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  value: p.total == 0 ? null : p.done / p.total,
-                ),
-              ),
+              AppProgress.small(value: p.total == 0 ? null : p.done / p.total),
               if (p.total > 0)
                 Text(
                   '${p.done}/${p.total}',

@@ -1,4 +1,5 @@
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart' show WaitWatch;
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/shown_wait_watch.dart';
 import 'package:kartka/reader/logic/chapter_strip.dart';
@@ -80,10 +81,7 @@ void main() {
   testWidgets('only pages on screen time their spinner; the ones built '
       'in the cache extent do not (28fffd0a)', (tester) async {
     final watches = find.byType(WaitWatch, skipOffstage: false);
-    final spinners = find.byType(
-      CircularProgressIndicator,
-      skipOffstage: false,
-    );
+    final spinners = find.byType(AppProgress, skipOffstage: false);
     await tester.pumpWidget(
       MaterialApp(
         home: WebtoonReaderView(

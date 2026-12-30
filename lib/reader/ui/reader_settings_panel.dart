@@ -26,18 +26,17 @@ class ReaderSettingsPanel extends StatelessWidget {
           Icons.chrome_reader_mode_outlined,
           semanticLabel: 'Default reading mode',
         ),
-        trailing: IntrinsicWidth(
-          child: AppMenuField<ReaderMode>(
-            initialValue: settings.defaultMode,
-            onChanged: (m) => onChanged(settings.copyWith(defaultMode: m)),
-            items: [
-              for (final m in ReaderMode.values)
-                DropdownMenuItem(
-                  value: m,
-                  child: Icon(m.icon, semanticLabel: m.label),
-                ),
-            ],
-          ),
+        trailing: AppMenuField<ReaderMode>(
+          tooltip: 'Mode',
+          initialValue: settings.defaultMode,
+          onChanged: (m) => onChanged(settings.copyWith(defaultMode: m)),
+          items: [
+            for (final m in ReaderMode.values)
+              DropdownMenuItem(
+                value: m,
+                child: Icon(m.icon, semanticLabel: m.label),
+              ),
+          ],
         ),
       ),
       ListTile(
@@ -45,18 +44,17 @@ class ReaderSettingsPanel extends StatelessWidget {
           Icons.touch_app_outlined,
           semanticLabel: 'Tap zones',
         ),
-        trailing: IntrinsicWidth(
-          child: AppMenuField<TapZoneLayout>(
-            initialValue: settings.tapLayout,
-            onChanged: (l) => onChanged(settings.copyWith(tapLayout: l)),
-            items: [
-              for (final l in TapZoneLayout.values)
-                DropdownMenuItem(
-                  value: l,
-                  child: Icon(l.icon, semanticLabel: l.label),
-                ),
-            ],
-          ),
+        trailing: AppMenuField<TapZoneLayout>(
+          tooltip: 'Tap',
+          initialValue: settings.tapLayout,
+          onChanged: (l) => onChanged(settings.copyWith(tapLayout: l)),
+          items: [
+            for (final l in TapZoneLayout.values)
+              DropdownMenuItem(
+                value: l,
+                child: Icon(l.icon, semanticLabel: l.label),
+              ),
+          ],
         ),
       ),
       SwitchListTile(

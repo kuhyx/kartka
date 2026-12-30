@@ -34,16 +34,15 @@ class QueryBar extends StatelessWidget {
     runSpacing: AppSpacing.sm,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      IntrinsicWidth(
-        child: AppMenuField<HealthSort>(
-          key: const Key('sort'),
-          initialValue: query.sort,
-          onChanged: (s) => onChanged(query.copyWith(sort: s)),
-          items: [
-            for (final s in HealthSort.values)
-              DropdownMenuItem(value: s, child: _sortMark(s)),
-          ],
-        ),
+      AppMenuField<HealthSort>(
+        key: const Key('sort'),
+        tooltip: 'Sort',
+        initialValue: query.sort,
+        onChanged: (s) => onChanged(query.copyWith(sort: s)),
+        items: [
+          for (final s in HealthSort.values)
+            DropdownMenuItem(value: s, child: _sortMark(s)),
+        ],
       ),
       IconButton(
         key: const Key('reverse'),
@@ -69,6 +68,7 @@ class QueryBar extends StatelessWidget {
         ),
       _facet(
         const Key('lang'),
+        'Language',
         query.lang,
         const Icon(Icons.language, semanticLabel: 'All languages'),
         langs,
@@ -77,6 +77,7 @@ class QueryBar extends StatelessWidget {
       ),
       _facet(
         const Key('origin'),
+        'Origin',
         query.origin,
         const Icon(Icons.all_inclusive, semanticLabel: 'All origins'),
         origins,
@@ -88,22 +89,23 @@ class QueryBar extends StatelessWidget {
 
   Widget _facet(
     Key key,
+    String tooltip,
     String? value,
     Widget all,
     List<String> values,
     Widget Function(String) mark,
     ValueChanged<String?> pick,
-  ) => IntrinsicWidth(
-    child: AppMenuField<String?>(
-      key: key,
-      // A filter whose value left the data (after an update) reads as "all".
-      initialValue: values.contains(value) ? value : null,
-      onChanged: pick,
-      items: [
-        DropdownMenuItem(child: all),
-        for (final v in values) DropdownMenuItem(value: v, child: mark(v)),
-      ],
-    ),
+  ) => AppMenuField<String?>(
+    key: key,
+    tooltip: tooltip,
+    on: values.contains(value),
+    // A filter whose value left the data (after an update) reads as "all".
+    initialValue: values.contains(value) ? value : null,
+    onChanged: pick,
+    items: [
+      DropdownMenuItem(child: all),
+      for (final v in values) DropdownMenuItem(value: v, child: mark(v)),
+    ],
   );
 }
 

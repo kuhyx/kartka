@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:crdt_sync_flutter/testing/fake_secure_storage.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/feature.dart';
@@ -126,7 +127,7 @@ void main() {
     // 3.50 the incoming route is offstage and outside semantics until then.
     await t.pump();
     await t.pump(const Duration(seconds: 1));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     pending.completeError(StateError('no prefs'));
     await t.pump();
     await t.pump();

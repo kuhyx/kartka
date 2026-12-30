@@ -128,12 +128,7 @@ class _ImportLocalTileState extends State<ImportLocalTile> {
       Icons.folder_zip_outlined,
       semanticLabel: 'Import local files: CBZ / ZIP archives or a folder',
     ),
-    trailing: _busy
-        ? const SizedBox.square(
-            dimension: AppSpacing.lg,
-            child: CircularProgressIndicator(),
-          )
-        : null,
+    trailing: _busy ? const AppProgress.small() : null,
     enabled: !_busy,
     onTap: _start,
   );

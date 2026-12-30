@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart' show WaitWatch;
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/routes.dart';
 import 'package:kartka/browse/ui/challenge_prompt.dart';
@@ -56,7 +57,7 @@ void main() {
     expect(find.text('Stored title'), findsOneWidget);
     expect(find.bySemanticsLabel('3 chapters'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(AppProgress), findsNothing);
     // The stored chapters can be read meanwhile: not a wait (2d26b6d5).
     expect(find.byType(WaitWatch, skipOffstage: false), findsNothing);
     src.detailsGate!.complete();

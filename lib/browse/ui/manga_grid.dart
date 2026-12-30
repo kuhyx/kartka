@@ -215,12 +215,12 @@ class _Footer extends StatelessWidget {
       );
     } else if (c.hasNext) {
       if (c.loading && !shown) {
-        child = const CircularProgressIndicator();
+        child = const AppProgress();
       } else if (c.loading) {
         child = ShownWaitWatch(
           key: ValueKey(c.pagesLoaded),
           operation: 'browse.nextpage',
-          child: const CircularProgressIndicator(),
+          child: const AppProgress(),
         );
       } else {
         child = const SizedBox.square(dimension: 36);

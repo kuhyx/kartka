@@ -4,6 +4,7 @@
 library;
 
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart' show AppErrors;
+import 'package:design_system/design_system.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/feature.dart';
 import 'package:kartka/app/shown_wait_watch.dart';
@@ -115,7 +116,7 @@ class SyncAccountRoute extends StatelessWidget {
                   )
                 : const ShownWaitWatch(
                     operation: 'sync.start',
-                    child: CircularProgressIndicator(),
+                    child: AppProgress(),
                   ),
           ),
         );

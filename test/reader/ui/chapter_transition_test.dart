@@ -1,4 +1,5 @@
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart' show WaitWatch;
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/reader/ui/chapter_transition.dart';
@@ -39,7 +40,7 @@ void main() {
     await pump(tester, forward: true, target: 'Ch. 6');
     expect(spokenIcon('Next'), findsOneWidget);
     expect(find.text('Ch. 6'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     expect(find.byType(IconButton), findsNothing);
     expect(find.text('Finished'), findsNothing);
     await pump(tester, forward: false, target: 'Ch. 4');
@@ -61,7 +62,7 @@ void main() {
     expect(spokenIcon('Could not open'), findsOneWidget);
     expect(find.text('Ch. 6'), findsOneWidget);
     expect(find.text('Timed out after 30 s.'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(AppProgress), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
@@ -81,7 +82,7 @@ void main() {
 
   testWidgets('an unknown next chapter still loads or fails', (tester) async {
     await pump(tester, forward: true, loading: true);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     expect(
       find.bySemanticsLabel('Looking for the next chapter'),
       findsOneWidget,
@@ -100,7 +101,7 @@ void main() {
 
   testWidgets('only an on-screen spinner is timed (19643be5)', (tester) async {
     await pump(tester, forward: true, target: 'Ch. 6', onScreen: false);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     expect(find.byType(WaitWatch), findsNothing);
     await pump(tester, forward: true, target: 'Ch. 6');
     expect(find.byType(WaitWatch), findsOneWidget);
@@ -111,7 +112,7 @@ void main() {
     await pump(tester, forward: true, checking: true);
     expect(spokenIcon('No more chapters'), findsOneWidget);
     expect(find.text('Checking for newer chapters'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(AppProgress), findsNothing);
     expect(find.byType(WaitWatch), findsNothing);
     await pump(tester, forward: false, checking: true);
     expect(find.text('Checking for newer chapters'), findsNothing);

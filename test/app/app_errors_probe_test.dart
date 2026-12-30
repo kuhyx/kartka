@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/app_errors.dart';
@@ -47,7 +48,12 @@ void main() {
     errorRouteObservers().single.screenChanged('/library');
 
     await tester.pumpWidget(
-      const MaterialApp(home: WaitWatch.centered('library.load')),
+      const MaterialApp(
+        home: WaitWatch(
+          operation: 'library.load',
+          child: Center(child: AppProgress()),
+        ),
+      ),
     );
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 2100)),

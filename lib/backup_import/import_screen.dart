@@ -40,7 +40,7 @@ class ImportScreen extends StatelessWidget {
         return [_action(Icons.folder_open, 'Choose backup file', c.pick)];
       case ImportPhase.loading:
         return [
-          const LinearProgressIndicator(),
+          const AppProgress(),
           gap,
           Text(c.fileName ?? '', style: text.bodyMedium),
         ];
@@ -71,7 +71,7 @@ class ImportScreen extends StatelessWidget {
       case ImportPhase.importing:
         final (done, total) = c.progress;
         return [
-          LinearProgressIndicator(value: total == 0 ? null : done / total),
+          AppProgress(value: total == 0 ? null : done / total),
           gap,
           Text(
             '$done / $total',

@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/app.dart';
 import 'package:kartka/app/registry.dart';
@@ -66,10 +67,10 @@ void main() {
     });
   }
 
-  testWidgets('wide: the rail starts below the status bar', (t) async {
+  testWidgets('wide: the tabs start below the status bar', (t) async {
     await _pump(t, const Size(1280, 800));
     expect(
-      t.getTopLeft(find.byType(NavigationRail)).dy,
+      t.getTopLeft(find.byType(AppPlaces)).dy,
       greaterThanOrEqualTo(_statusBar),
     );
   });

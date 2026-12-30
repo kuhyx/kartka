@@ -82,10 +82,7 @@ class ReaderPageImage extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const ShownWaitWatch(
-          operation: 'reader.page',
-          child: CircularProgressIndicator(),
-        ),
+        const ShownWaitWatch(operation: 'reader.page', child: AppProgress()),
         const SizedBox(height: AppSpacing.sm),
         Text('$pageNumber', style: Theme.of(context).textTheme.labelLarge),
       ],

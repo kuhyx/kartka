@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 import 'package:kartka/source_health/ui/filters_sheet.dart';
@@ -12,7 +13,7 @@ void main() {
   testWidgets('loading, then data, then live updates', (tester) async {
     final feed = ControlledFeed();
     await tester.pumpWidget(host(SourcesTab(feed: feed)));
-    expect(find.byType(CircularProgressIndicator), findsOne);
+    expect(find.byType(AppProgress), findsOne);
     feed.controller.add(fixtureRecords());
     await tester.pump();
     expect(find.byKey(const ValueKey('source-mangadex')), findsOne);

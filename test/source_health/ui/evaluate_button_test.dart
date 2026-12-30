@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/source_health/eval/source_evaluator.dart';
 import 'package:kartka/source_health/ui/evaluate_button.dart';
@@ -39,10 +40,10 @@ void main() {
     await tester.tap(find.byKey(button));
     expect(evaluator.forced, [true]);
 
-    CircularProgressIndicator ring() => tester.widget(
+    AppProgress ring() => tester.widget(
       find.descendant(
         of: find.byKey(running),
-        matching: find.byType(CircularProgressIndicator),
+        matching: find.byType(AppProgress),
       ),
     );
     evaluator.progress.value = (done: 0, total: 0);

@@ -1,4 +1,5 @@
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart' show WaitWatch;
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/shown_wait_watch.dart';
 import 'package:kartka/reader/logic/chapter_strip.dart';
@@ -120,10 +121,7 @@ void main() {
       ),
     );
     // Items 1 and 3 are laid out off screen (allowImplicitScrolling).
-    expect(
-      find.byType(CircularProgressIndicator, skipOffstage: false),
-      findsNWidgets(3),
-    );
+    expect(find.byType(AppProgress, skipOffstage: false), findsNWidgets(3));
     expect(watches, findsOneWidget);
     controller.step(1);
     await tester.pump();

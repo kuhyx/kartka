@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/feature.dart';
 import 'package:kartka/migration/auto/auto_misses.dart';
@@ -66,7 +67,7 @@ class _ReviewWalkState extends State<_ReviewWalk> {
 
   @override
   Widget build(BuildContext context) =>
-      _walk ?? const Scaffold(body: Center(child: CircularProgressIndicator()));
+      _walk ?? const Scaffold(body: Center(child: AppProgress()));
 }
 
 /// The More tile opening [autoReviewRoute], with the count of entries to

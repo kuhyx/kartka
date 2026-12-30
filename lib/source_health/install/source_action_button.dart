@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:kartka/core/ui/spoken_label.dart';
 import 'package:kartka/source_health/install/source_installs.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
 import 'package:kartka/source_health/ui/health_badge.dart';
@@ -74,13 +73,7 @@ class SourceActionButton extends StatelessWidget {
         ),
         SourceAction.installing => IconButton(
           key: ValueKey('installing-$id'),
-          icon: const SpokenLabel(
-            semanticLabel: 'Installing',
-            child: SizedBox.square(
-              dimension: AppSpacing.md,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
+          icon: const AppProgress.small(semanticsLabel: 'Installing'),
           tooltip: 'Installing',
           onPressed: null,
         ),

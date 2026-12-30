@@ -67,10 +67,7 @@ class ExtensionTile extends StatelessWidget {
         ],
       ),
       trailing: busy
-          ? const SizedBox.square(
-              dimension: AppSpacing.lg,
-              child: CircularProgressIndicator(),
-            )
+          ? const AppProgress.small()
           : Wrap(
               spacing: AppSpacing.sm,
               children: [

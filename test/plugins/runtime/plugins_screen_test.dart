@@ -81,7 +81,7 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     expect(find.bySemanticsLabel('Add repository'), findsNothing);
   });
 
