@@ -28,7 +28,8 @@ class FitPages extends StatefulWidget {
   /// Builds item `index`, counted over all pages; fills the given cell.
   final IndexedWidgetBuilder itemBuilder;
 
-  /// Cells per row.
+  /// Least cells per row; a wide window gets more, so that no cell is wider
+  /// than [maxCell].
   final int columns;
 
   /// Height reserved under each square, for a caption.
@@ -42,6 +43,10 @@ class FitPages extends StatefulWidget {
 
   /// Space around the cells.
   final EdgeInsets padding;
+
+  /// Widest cell. Three covers across a 4K window were 1240 px wide each, and
+  /// a browser without WebGL (LibreWolf) took 1.3 s to draw them (1c330555).
+  static const maxCell = 280.0;
 
   @override
   State<FitPages> createState() => _FitPagesState();
@@ -76,14 +81,18 @@ class _FitPagesState extends State<FitPages> {
     builder: (context, box) {
       final w = widget;
       final inner = box.maxWidth - w.padding.horizontal;
-      final cellW = (inner - w.spacing * (w.columns - 1)) / w.columns;
+      final columns = math.max(
+        w.columns,
+        ((inner + w.spacing) / (FitPages.maxCell + w.spacing)).ceil(),
+      );
+      final cellW = (inner - w.spacing * (columns - 1)) / columns;
       final height = box.maxHeight - w.padding.vertical;
       final minCellH = cellW * w.minSquare + w.labelHeight;
       var rows = _rowsFor(height, minCellH);
-      if (_pagesFor(rows * w.columns) > 1) {
+      if (_pagesFor(rows * columns) > 1) {
         rows = _rowsFor(height - _indicator, minCellH);
       }
-      final perPage = rows * w.columns;
+      final perPage = rows * columns;
       final count = _pagesFor(perPage);
       final pageHeight = height - (count > 1 ? _indicator : 0);
       final cellH = math.max(
@@ -103,7 +112,12 @@ class _FitPagesState extends State<FitPages> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.topCenter,
-                  child: _pageOf(p * perPage, rows, Size(cellW, cellH)),
+                  child: _pageOf(
+                    p * perPage,
+                    rows,
+                    columns,
+                    Size(cellW, cellH),
+                  ),
                 ),
               ),
             ),
@@ -128,7 +142,7 @@ class _FitPagesState extends State<FitPages> {
     },
   );
 
-  Widget _pageOf(int first, int rows, Size cell) {
+  Widget _pageOf(int first, int rows, int columns, Size cell) {
     final w = widget;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -138,11 +152,11 @@ class _FitPagesState extends State<FitPages> {
           Row(
             spacing: w.spacing,
             children: [
-              for (var c = 0; c < w.columns; c++)
+              for (var c = 0; c < columns; c++)
                 SizedBox.fromSize(
                   size: cell,
-                  child: first + r * w.columns + c < w.itemCount
-                      ? w.itemBuilder(context, first + r * w.columns + c)
+                  child: first + r * columns + c < w.itemCount
+                      ? w.itemBuilder(context, first + r * columns + c)
                       : null,
                 ),
             ],

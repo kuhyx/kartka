@@ -3,9 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/fit_pages.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> _pump(WidgetTester tester, int count) async {
+Future<void> _pump(
+  WidgetTester tester,
+  int count, {
+  Size window = const Size(360, 400),
+}) async {
   tester.view
-    ..physicalSize = const Size(360, 400)
+    ..physicalSize = window
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -20,12 +24,28 @@ Future<void> _pump(WidgetTester tester, int count) async {
   );
 }
 
+final _cell = find.descendant(
+  of: find.byType(Row),
+  matching: find.byType(SizedBox),
+);
+
 void main() {
   testWidgets('one page shows no dots and no counter', (tester) async {
     await _pump(tester, 3);
     expect(find.byKey(const ValueKey<String>('fit-grid-dot-0')), findsNothing);
     expect(find.byKey(const ValueKey<String>('fit-grid-pages')), findsNothing);
     expect(find.text('item 2'), findsOneWidget);
+  });
+
+  testWidgets('a wide window gets more cells, not wider ones', (tester) async {
+    await _pump(tester, 20, window: const Size(3840, 2000));
+    final cells = tester.widgetList<SizedBox>(
+      find.ancestor(of: find.textContaining('item'), matching: _cell),
+    );
+    expect(cells, hasLength(20));
+    for (final cell in cells) {
+      expect(cell.width, inInclusiveRange(200, FitPages.maxCell));
+    }
   });
 
   testWidgets('several pages show dots; a swipe moves the current dot', (

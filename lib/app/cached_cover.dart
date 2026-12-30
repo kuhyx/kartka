@@ -132,6 +132,8 @@ class _CachedCoverState extends State<CachedCover> {
           MemoryImage(bytes),
         ),
         fit: BoxFit.cover,
+        // Decoded at tile size, so the slower filter would show no difference.
+        filterQuality: FilterQuality.low,
         gaplessPlayback: true,
         errorBuilder: (_, _, _) => placeholder,
       ),
