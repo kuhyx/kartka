@@ -59,11 +59,13 @@ class SourceDetailPage extends StatelessWidget {
       },
       child: Focus(
         autofocus: true,
-        child: Scaffold(
-          appBar: AppBar(title: Text(r.name)),
+        child: AppPage(
+          name: r.name,
           body: ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: const EdgeInsets.all(AppSpacing.md) + AppPage.room,
             children: [
+              Text(r.name, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.sm),
               Wrap(
                 spacing: AppSpacing.sm,
                 crossAxisAlignment: WrapCrossAlignment.center,

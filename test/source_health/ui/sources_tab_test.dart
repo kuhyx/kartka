@@ -195,7 +195,7 @@ void main() {
     final page = tester.widget<SourceDetailPage>(find.byType(SourceDetailPage));
     expect(page.record.id, 'mangadex');
     expect(find.text('MangaDex (93 %)'), findsNothing);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('source-local')));
     await tester.pumpAndSettle();

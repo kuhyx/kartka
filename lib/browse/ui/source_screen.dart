@@ -36,9 +36,9 @@ class SourceScreen extends StatelessWidget {
       builder: (context, _) {
         final source = deps.sources.byId(sourceId);
         if (source == null) {
-          return Scaffold(
-            appBar: AppBar(),
-            body: const EmptyMark(
+          return const AppPage(
+            name: 'Source unavailable',
+            body: EmptyMark(
               icon: Icons.cloud_off_outlined,
               semanticLabel: 'Source unavailable',
             ),
@@ -137,67 +137,85 @@ class _SourceTabsState extends State<_SourceTabs> {
     super.dispose();
   }
 
+  /// Which source this is: content, over each listing.
+  Widget _name(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      AppSpacing.sm,
+      AppSpacing.md,
+      0,
+    ),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        widget.source.ref.name,
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 3,
       initialIndex: _active == null ? 0 : 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.source.ref.name),
-          actions: [
-            Builder(
-              builder: (context) {
-                final tab = DefaultTabController.of(context);
-                return ListenableBuilder(
-                  listenable: Listenable.merge([tab, _listings.applied]),
-                  builder: (_, _) => ContentTypeToggle(
-                    BrowseScope.of(context).contentType,
-                    applied: _listings.appliedTo(Listing.values[tab.index]),
-                  ),
-                );
-              },
-            ),
-            if (widget.source case final WebViewTarget site)
-              IconButton(
-                icon: const Icon(
-                  Icons.open_in_browser,
-                  semanticLabel: 'Open in WebView',
+      child: AppPage(
+        name: widget.source.ref.name,
+        actions: [
+          Builder(
+            builder: (context) {
+              final tab = DefaultTabController.of(context);
+              return ListenableBuilder(
+                listenable: Listenable.merge([tab, _listings.applied]),
+                builder: (_, _) => ContentTypeToggle(
+                  BrowseScope.of(context).contentType,
+                  applied: _listings.appliedTo(Listing.values[tab.index]),
                 ),
-                tooltip: 'WebView',
-                onPressed: () => unawaited(
-                  openInWebView(
-                    context,
-                    BrowseScope.of(context).browser,
-                    site.webViewUrl,
-                  ),
-                ),
-              ),
-          ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(
-                icon: Icon(
-                  Icons.local_fire_department,
-                  semanticLabel: 'Popular',
-                ),
-              ),
-              Tab(
-                icon: Icon(
-                  Icons.new_releases_outlined,
-                  semanticLabel: 'Latest',
-                ),
-              ),
-              Tab(icon: Icon(Icons.search, semanticLabel: 'Search')),
-            ],
+              );
+            },
           ),
+          if (widget.source case final WebViewTarget site)
+            IconButton(
+              icon: const Icon(
+                Icons.open_in_browser,
+                semanticLabel: 'Open in WebView',
+              ),
+              tooltip: 'WebView',
+              onPressed: () => unawaited(
+                openInWebView(
+                  context,
+                  BrowseScope.of(context).browser,
+                  site.webViewUrl,
+                ),
+              ),
+            ),
+        ],
+        tabs: const TabBar(
+          tabs: [
+            Tab(
+              icon: Icon(Icons.local_fire_department, semanticLabel: 'Popular'),
+            ),
+            Tab(
+              icon: Icon(Icons.new_releases_outlined, semanticLabel: 'Latest'),
+            ),
+            Tab(icon: Icon(Icons.search, semanticLabel: 'Search')),
+          ],
         ),
         body: TabBarView(
           children: [
-            PagedMangaGrid(_popular, empty: _empty(context)),
-            PagedMangaGrid(_latest, empty: _empty(context)),
+            PagedMangaGrid(
+              _popular,
+              empty: _empty(context),
+              header: _name(context),
+            ),
+            PagedMangaGrid(
+              _latest,
+              empty: _empty(context),
+              header: _name(context),
+            ),
             Column(
               children: [
+                _name(context),
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   child: TextField(

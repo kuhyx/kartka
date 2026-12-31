@@ -50,17 +50,8 @@ class _BrowseTabState extends State<BrowseTab> {
   Widget build(BuildContext context) {
     final deps = _deps;
     final health = deps.health;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Icon(Icons.menu_book_outlined, semanticLabel: 'Browse'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.filter_list, semanticLabel: 'Languages'),
-            tooltip: 'Languages',
-            onPressed: _pickLanguages,
-          ),
-        ],
-      ),
+    return AppPage(
+      name: 'Browse',
       body: StreamBuilder<List<MangaSource>>(
         stream: _sources,
         initialData: SourceRegistry.browsable(deps.sources.current),

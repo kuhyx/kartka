@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 /// The category tab bar, driven by [index] so a tap and a filter change
 /// animate the same indicator. Owns its [TabController] and replaces it only
 /// when the number of tabs changes.
-class CategoryTabs extends StatefulWidget implements PreferredSizeWidget {
+class CategoryTabs extends StatefulWidget {
   /// Creates the bar over [labels]; a null label is the "Default" tab.
   const new({
     required this.labels,
@@ -20,9 +20,6 @@ class CategoryTabs extends StatefulWidget implements PreferredSizeWidget {
 
   /// Called when a tab is tapped.
   final ValueChanged<int> onSelect;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(kTextTabBarHeight);
 
   @override
   State<CategoryTabs> createState() => _CategoryTabsState();

@@ -135,7 +135,7 @@ void main() {
   testWidgets('an outside index change animates the same bar', (tester) async {
     Widget bar(int index) => MaterialApp(
       home: Scaffold(
-        appBar: CategoryTabs(
+        body: CategoryTabs(
           labels: const [null, '1', '8'],
           index: index,
           onSelect: (_) {},

@@ -94,13 +94,16 @@ class _MangaTileState extends State<MangaTile> {
 /// focus alike). Failures show a Retry button instead of the spinner.
 class PagedMangaGrid extends StatefulWidget {
   /// Creates the grid; loads the first page if nothing is loaded yet.
-  const new(this.controller, {this.empty, super.key});
+  const new(this.controller, {this.empty, this.header, super.key});
 
   /// Paging state.
   final PagedController<MangaSummary> controller;
 
   /// Shown when the listing is empty; null: a plain "nothing here" mark.
   final Widget? empty;
+
+  /// Scrolls over the covers.
+  final Widget? header;
 
   @override
   State<PagedMangaGrid> createState() => _PagedMangaGridState();
@@ -151,15 +154,25 @@ class _PagedMangaGridState extends State<PagedMangaGrid> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     if (c.items.isEmpty && !c.hasNext && c.error == null) {
-      return widget.empty ??
+      final empty =
+          widget.empty ??
           const EmptyMark(
             icon: Icons.search_off,
             semanticLabel: 'Nothing here',
           );
+      final header = widget.header;
+      if (header == null) return empty;
+      return Column(
+        children: [
+          header,
+          Expanded(child: empty),
+        ],
+      );
     }
     return CustomScrollView(
       controller: _scroll,
       slivers: [
+        if (widget.header case final header?) SliverToBoxAdapter(child: header),
         SliverPadding(
           padding: const EdgeInsets.all(AppSpacing.md),
           sliver: SliverGrid.builder(
@@ -181,6 +194,7 @@ class _PagedMangaGridState extends State<PagedMangaGrid> {
             child: _Footer(c, shown: constraints.remainingPaintExtent > 0),
           ),
         ),
+        SliverToBoxAdapter(child: SizedBox(height: AppPage.room.bottom)),
       ],
     );
   }

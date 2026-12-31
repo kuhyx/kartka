@@ -14,7 +14,12 @@ import 'package:material_ui/material_ui.dart';
 /// run it ("update all").
 class LibraryGrid extends StatelessWidget {
   /// Creates the grid.
-  const new({required this.controller, this.onRefresh, super.key});
+  const new({
+    required this.controller,
+    this.onRefresh,
+    this.actions = const [],
+    super.key,
+  });
 
   /// Screen state.
   final LibraryController controller;
@@ -22,13 +27,19 @@ class LibraryGrid extends StatelessWidget {
   /// Runs on pull-to-refresh; `null` turns the pull off.
   final Future<void> Function()? onRefresh;
 
+  /// The page's buttons, shown under the covers.
+  final List<Widget> actions;
+
   @override
   Widget build(BuildContext context) {
     final c = controller;
     if (!c.loaded) {
       // Where the launch's first library wait starts (LibraryProbe).
       StartupMarks.launch.mark('library.wait');
-      return const ShownWaitWatch.centered('library.load');
+      return ActionRowUnder(
+        actions: actions,
+        child: const ShownWaitWatch.centered('library.load'),
+      );
     }
     final refresh = onRefresh;
     if (refresh == null) return _body(context);
@@ -40,15 +51,18 @@ class LibraryGrid extends StatelessWidget {
     final items = c.visible;
     if (items.isEmpty) {
       return _pullable(
-        c.items.isEmpty
-            ? const EmptyMark(
-                icon: Icons.collections_bookmark_outlined,
-                semanticLabel: 'Your library is empty',
-              )
-            : const EmptyMark(
-                icon: Icons.filter_alt_off_outlined,
-                semanticLabel: 'No matches',
-              ),
+        ActionRowUnder(
+          actions: actions,
+          child: c.items.isEmpty
+              ? const EmptyMark(
+                  icon: Icons.collections_bookmark_outlined,
+                  semanticLabel: 'Your library is empty',
+                )
+              : const EmptyMark(
+                  icon: Icons.filter_alt_off_outlined,
+                  semanticLabel: 'No matches',
+                ),
+        ),
       );
     }
     return _pullable(
@@ -56,6 +70,7 @@ class LibraryGrid extends StatelessWidget {
         // A new tab starts on its first page.
         key: ValueKey(c.tab),
         itemCount: items.length,
+        trailing: actions,
         labelHeight: libraryLabelHeight(context),
         padding: const EdgeInsets.all(AppSpacing.sm),
         itemBuilder: (context, i) {

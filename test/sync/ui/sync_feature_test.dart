@@ -149,7 +149,7 @@ void main() {
     expect(find.bySemanticsLabel('Sync settings'), findsOneWidget);
     final reads = db.reads;
     await t.runAsync(() async {
-      await t.pageBack();
+      await t.binding.handlePopRoute();
       await Future<void>.delayed(const Duration(milliseconds: 20));
     });
     await t.pumpAndSettle();

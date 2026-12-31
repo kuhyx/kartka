@@ -18,15 +18,10 @@ class SkippedPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final at = meta.generatedAt;
     final run = [?meta.runId, if (at != null) instant(at)];
-    return Scaffold(
-      appBar: AppBar(
-        title: const Icon(
-          Icons.playlist_remove,
-          semanticLabel: 'Skipped candidates',
-        ),
-      ),
+    return AppPage(
+      name: 'Skipped candidates',
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.all(AppSpacing.md) + AppPage.room,
         children: [
           if (run.isNotEmpty)
             IconValue(Icons.tag, run.join(' · '), semanticLabel: 'Run'),

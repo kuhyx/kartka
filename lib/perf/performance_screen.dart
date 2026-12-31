@@ -28,25 +28,24 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Icon(Icons.speed, semanticLabel: 'Performance'),
-      actions: [
-        IconButton(
-          onPressed: _reset,
-          icon: const Icon(Icons.restart_alt, semanticLabel: 'Reset'),
-          tooltip: 'Reset',
-        ),
-        const SizedBox(width: AppSpacing.sm),
-      ],
-    ),
+  Widget build(BuildContext context) => AppPage(
+    name: 'Performance',
+    actions: [
+      IconButton(
+        onPressed: _reset,
+        icon: const Icon(Icons.restart_alt, semanticLabel: 'Reset'),
+        tooltip: 'Reset',
+      ),
+    ],
     body: _rows.isEmpty
         ? const EmptyMark(
             icon: Icons.speed,
             semanticLabel: 'No frames measured yet',
           )
         : ListView(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            padding:
+                const EdgeInsets.symmetric(vertical: AppSpacing.sm) +
+                AppPage.room,
             children: [for (final s in _rows) _PerfTile(s)],
           ),
   );

@@ -69,6 +69,13 @@ Future<void> _pumpApp(WidgetTester t, KartkaRegistry reg, String at) async {
   await t.pumpAndSettle();
 }
 
+/// Covers are held back while a page fetch runs, and for a short grace after
+/// it (`CoverCache.releaseGrace`): a timer, which settling does not wait for.
+Future<void> _pastCoverGrace(WidgetTester t) async {
+  await t.pump(const Duration(milliseconds: 250));
+  await t.pumpAndSettle();
+}
+
 void main() {
   testWidgets('tab lists registered sources', (t) async {
     await _pumpApp(t, _registry(), '/');
@@ -97,6 +104,7 @@ void main() {
 
   testWidgets('detail route decodes its params and loads covers', (t) async {
     await _pumpApp(t, _registry(), mangaRoute('mangadex', '/m/1?x=1'));
+    await _pastCoverGrace(t);
     expect(find.text('Detail title'), findsOneWidget);
     expect(find.byType(Image), findsWidgets);
   });
@@ -110,6 +118,7 @@ void main() {
       },
     );
     await _pumpApp(t, _registry(covers: covers), mangaRoute('mangadex', '/m'));
+    await _pastCoverGrace(t);
     expect(urls, ['https://img.test/cover.jpg']);
   });
 

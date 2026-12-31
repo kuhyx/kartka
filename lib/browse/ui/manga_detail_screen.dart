@@ -119,18 +119,16 @@ class _MangaDetailScreenState extends State<MangaDetailScreen> {
         builder: (context, snap) {
           final read = readUrls(c.chapters, snap.data!);
           final details = c.details;
-          return Scaffold(
-            appBar: AppBar(
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.refresh, semanticLabel: 'Refresh'),
-                  tooltip: 'Refresh',
-                  onPressed: () => unawaited(_refresh()),
-                ),
-                if (details != null)
-                  DetailMenu(controller: c, details: details, read: read),
-              ],
-            ),
+          return AppPage(
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.refresh, semanticLabel: 'Refresh'),
+                tooltip: 'Refresh',
+                onPressed: () => unawaited(_refresh()),
+              ),
+              if (details != null)
+                DetailMenu(controller: c, details: details, read: read),
+            ],
             floatingActionButton: details == null
                 ? null
                 : ContinueFab(controller: c, progress: _progress, read: read),
@@ -210,9 +208,9 @@ class _MangaDetailScreenState extends State<MangaDetailScreen> {
                 canDownload: canDownload,
               ),
             ),
-            // Room under the last row, so the FAB never covers its buttons.
-            const SliverToBoxAdapter(
-              child: SizedBox(height: AppSpacing.xxl * 2),
+            // Room under the last row, so the buttons never cover its own.
+            SliverToBoxAdapter(
+              child: SizedBox(height: AppSpacing.xxl * 2 + AppPage.room.bottom),
             ),
           ],
         ),

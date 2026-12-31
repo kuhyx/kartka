@@ -86,12 +86,10 @@ class _SyncAccountScreenState extends State<SyncAccountScreen> {
     final scheme = Theme.of(context).colorScheme;
     final stamp = syncStamp(_status.lastSync);
     final failed = _status.phase == SyncPhase.error ? _status.message : null;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Icon(Icons.cloud_sync_outlined, semanticLabel: 'Sync'),
-      ),
+    return AppPage(
+      name: 'Sync',
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.all(AppSpacing.md) + AppPage.room,
         children: [
           ListTile(
             leading: Icon(

@@ -64,44 +64,38 @@ class _MigrationWalkScreenState extends State<MigrationWalkScreen> {
     listenable: Listenable.merge([_c, _auto]),
     builder: (context, _) {
       final walking = _c.current != null;
-      return Scaffold(
-        appBar: AppBar(
-          title: walking
-              ? Text('${_c.index + 1} / ${_c.items.length}')
-              : const Icon(Icons.swap_horiz, semanticLabel: 'Migrate'),
-          actions: [
-            if (_c.index > 0)
-              _action(
-                Icons.skip_previous,
-                _c.back,
-                spoken: 'Previous entry',
-                tip: 'Previous',
-              ),
-            if (_auto.running) ...[
-              const Icon(Icons.auto_fix_high, semanticLabel: 'Migrated'),
-              Text('${_auto.moved}'),
-              IconButton(
-                onPressed: _auto.stop,
-                icon: const Icon(Icons.stop, semanticLabel: 'Stop'),
-              ),
-            ] else if (_c.current?.pending != null)
-              _action(
-                Icons.auto_fix_high,
-                () => unawaited(_auto.run()),
-                spoken: 'Migrate every strong match',
-                tip: 'Auto-migrate',
-              ),
-            if (walking) ...[
-              _action(
-                Icons.search,
-                () => setState(() => _manual = !_manual),
-                spoken: 'Search by hand',
-                tip: 'Search',
-              ),
-              _action(Icons.skip_next, _c.skip, spoken: 'Skip', tip: 'Skip'),
-            ],
+      return AppPage(
+        name: 'Migrate',
+        actions: [
+          if (_c.index > 0)
+            _action(
+              Icons.skip_previous,
+              _c.back,
+              spoken: 'Previous entry',
+              tip: 'Previous',
+            ),
+          if (_auto.running)
+            IconButton(
+              onPressed: _auto.stop,
+              icon: const Icon(Icons.stop, semanticLabel: 'Stop'),
+            )
+          else if (_c.current?.pending != null)
+            _action(
+              Icons.auto_fix_high,
+              () => unawaited(_auto.run()),
+              spoken: 'Migrate every strong match',
+              tip: 'Auto-migrate',
+            ),
+          if (walking) ...[
+            _action(
+              Icons.search,
+              () => setState(() => _manual = !_manual),
+              spoken: 'Search by hand',
+              tip: 'Search',
+            ),
+            _action(Icons.skip_next, _c.skip, spoken: 'Skip', tip: 'Skip'),
           ],
-        ),
+        ],
         body: PopScope(
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) _c.leave();
@@ -148,8 +142,18 @@ class _MigrationWalkScreenState extends State<MigrationWalkScreen> {
     final found = item.found;
     final loader = widget.coverLoader;
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.md) + AppPage.room,
       children: [
+        Row(
+          children: [
+            Text('${_c.index + 1} / ${_c.items.length}'),
+            if (_auto.running) ...[
+              const SizedBox(width: AppSpacing.md),
+              const Icon(Icons.auto_fix_high, semanticLabel: 'Migrated'),
+              Text('${_auto.moved}'),
+            ],
+          ],
+        ),
         if (_c.busy) const LinearProgressIndicator(),
         if (_c.backupError != null) _outcome(),
         WalkHeader(item: item, loader: loader),

@@ -110,16 +110,23 @@ class _WebViewPage extends StatelessWidget {
   final Uri url;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(url.host),
-      actions: [
-        IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.check, semanticLabel: 'Done'),
-          tooltip: 'Done',
+  Widget build(BuildContext context) => AppPage(
+    name: url.host,
+    // A web view never scrolls, so floating buttons would cover it for good.
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        child: Row(
+          children: [
+            Expanded(child: Text(url.host, overflow: TextOverflow.ellipsis)),
+            IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.check, semanticLabel: 'Done'),
+              tooltip: 'Done',
+            ),
+          ],
         ),
-      ],
+      ),
     ),
     body: browser.buildView(url),
   );

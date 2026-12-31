@@ -230,21 +230,19 @@ class _ExtensionsState extends State<ExtensionsScreen> {
     },
     child: Focus(
       autofocus: true,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Icon(Icons.extension, semanticLabel: 'Extensions'),
-          actions: [
-            if (_items?.any((e) => e.isInstalled) ?? false)
-              IconButton(
-                onPressed: _bulk,
-                icon: const Icon(
-                  Icons.delete_sweep_outlined,
-                  semanticLabel: 'Uninstall all but ticked',
-                ),
-                tooltip: 'Uninstall-all',
+      child: AppPage(
+        name: 'Extensions',
+        actions: [
+          if (_items?.any((e) => e.isInstalled) ?? false)
+            IconButton(
+              onPressed: _bulk,
+              icon: const Icon(
+                Icons.delete_sweep_outlined,
+                semanticLabel: 'Uninstall all but ticked',
               ),
-          ],
-        ),
+              tooltip: 'Uninstall-all',
+            ),
+        ],
         body: _body(),
       ),
     ),

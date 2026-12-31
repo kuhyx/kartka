@@ -27,12 +27,12 @@ class ScoringPage extends StatelessWidget {
   final ScoringProfileStore store;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Icon(Icons.tune, semanticLabel: 'Scoring')),
+  Widget build(BuildContext context) => AppPage(
+    name: 'Scoring',
     body: ValueListenableBuilder<ScoringProfile>(
       valueListenable: store.profile,
       builder: (context, p, _) => ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.all(AppSpacing.md) + AppPage.room,
         children: [
           Align(
             alignment: Alignment.centerLeft,

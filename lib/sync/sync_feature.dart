@@ -96,10 +96,8 @@ class SyncAccountRoute extends StatelessWidget {
     builder: (context, snap) {
       final engine = snap.data;
       if (engine == null) {
-        return Scaffold(
-          appBar: AppBar(
-            title: const Icon(Icons.cloud_sync_outlined, semanticLabel: 'Sync'),
-          ),
+        return AppPage(
+          name: 'Sync',
           body: Center(
             child: snap.hasError
                 ? Column(

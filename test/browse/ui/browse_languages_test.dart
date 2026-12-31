@@ -42,7 +42,7 @@ void main() {
   }
 
   Future<void> openPicker(WidgetTester t) async {
-    await t.tap(spokenIcon('Languages'));
+    await t.tap(find.byKey(const ValueKey('lang-add')));
     await t.pumpAndSettle();
   }
 

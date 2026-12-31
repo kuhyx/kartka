@@ -1,9 +1,11 @@
 import 'package:design_system/design_system.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/app.dart';
 import 'package:kartka/app/registry.dart';
 import 'package:kartka/app/shell.dart';
+import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_platform.dart';
@@ -93,5 +95,36 @@ void main() {
     await tester.tap(_tab(KartkaTab.more));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Nothing to configure yet'), findsOneWidget);
+  });
+
+  testWidgets('the More tab ends with KuhyCredit', (tester) async {
+    await _pump(tester, const Size(400, 800));
+    expect(find.byType(KuhyCredit), findsNothing);
+    await tester.tap(_tab(KartkaTab.more));
+    await tester.pumpAndSettle();
+    expect(find.byType(KuhyCredit), findsOneWidget);
+  });
+
+  testWidgets('the credit link fails quietly with no browser', (tester) async {
+    // kuhy's phone has no browser: launchUrl throws (ACTIVITY_NOT_FOUND on
+    // Android; no plugin in tests). It must not escape as uncaught.async.
+    final calls = <String>[];
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      throw PlatformException(code: 'ACTIVITY_NOT_FOUND');
+    });
+    await _pump(tester, const Size(400, 800));
+    await tester.tap(_tab(KartkaTab.more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(KuhyCredit.logoKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(KuhyCredit.panelKey));
+    await tester.pumpAndSettle();
+    expect(calls, contains('launch'));
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(KuhyCredit.panelKey), findsNothing);
   });
 }

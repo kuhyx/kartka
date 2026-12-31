@@ -98,18 +98,17 @@ class _PluginsScreenState extends State<PluginsScreen> {
   @override
   Widget build(BuildContext context) {
     final shown = shownPlugins(_available.plugins, _langs);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Icon(Icons.extension_outlined, semanticLabel: 'Plugins'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, semanticLabel: 'Refresh'),
-            tooltip: 'Refresh',
-            onPressed: _loading ? null : _refresh,
-          ),
-        ],
-      ),
+    return AppPage(
+      name: 'Plugins',
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.refresh, semanticLabel: 'Refresh'),
+          tooltip: 'Refresh',
+          onPressed: _loading ? null : _refresh,
+        ),
+      ],
       body: ListView(
+        padding: AppPage.room,
         children: [
           const SectionMark(Icons.link, semanticLabel: 'Repositories'),
           AddRepoRow(

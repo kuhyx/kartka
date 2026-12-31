@@ -61,14 +61,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       stream: _snapshots,
       builder: (context, snap) {
         final data = snap.data;
-        return Scaffold(
-          appBar: AppBar(
-            title: const Icon(
-              Icons.download_outlined,
-              semanticLabel: 'Downloads',
-            ),
-            actions: [if (data != null) _pauseButton(data.paused)],
-          ),
+        return AppPage(
+          name: 'Downloads',
+          actions: [if (data != null) _pauseButton(data.paused)],
           body: data == null
               ? const ShownWaitWatch.centered('downloads.load')
               : _body(context, data, titles.data!),
@@ -111,6 +106,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final used = formatBytes(data.index.totalBytes);
     return ListView(
+      padding: AppPage.room,
       children: [
         Padding(
           padding: const EdgeInsets.all(AppSpacing.md),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:kartka/core/models/category.dart';
 import 'package:kartka/core/ui/confirm_mark.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
@@ -58,17 +59,15 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   void _move(int from, int to) => unawaited(_actions.move(_current, from, to));
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Icon(Icons.label, semanticLabel: 'Categories'),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.add, semanticLabel: 'Add category'),
-          tooltip: 'Add',
-          onPressed: () => unawaited(_add()),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => AppPage(
+    name: 'Categories',
+    actions: [
+      IconButton(
+        icon: const Icon(Icons.add, semanticLabel: 'Add category'),
+        tooltip: 'Add',
+        onPressed: () => unawaited(_add()),
+      ),
+    ],
     body: StreamBuilder<List<Category>>(
       stream: _cats,
       builder: (context, snap) {
@@ -80,6 +79,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           );
         }
         return ReorderableListView.builder(
+          padding: AppPage.room,
           buildDefaultDragHandles: false,
           itemCount: cats.length,
           onReorderItem: _move,

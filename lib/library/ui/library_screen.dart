@@ -10,7 +10,7 @@ import 'package:kartka/library/state/library_deps.dart';
 import 'package:kartka/library/state/notify_schedulers.dart';
 import 'package:kartka/library/ui/category_picker_dialog.dart';
 import 'package:kartka/library/ui/category_tabs.dart';
-import 'package:kartka/library/ui/library_app_bar.dart';
+import 'package:kartka/library/ui/library_actions.dart';
 import 'package:kartka/library/ui/library_grid.dart';
 import 'package:kartka/library/ui/library_options_sheet.dart';
 import 'package:kartka/library/ui/update_progress_strip.dart';
@@ -122,7 +122,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ? _c.query.copyWith(clearCategory: true)
       : _c.query.copyWith(categoryId: _c.categories[i - _lead].id);
 
-  PreferredSizeWidget? _tabs() {
+  Widget? _tabs() {
     final cats = _c.categories;
     if (cats.isEmpty) return null;
     return CategoryTabs(
@@ -134,44 +134,63 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final updater = widget.deps.updater;
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): _escape},
       child: Focus(
         autofocus: true,
-        child: ListenableBuilder(
-          listenable: _c,
-          builder: (context, _) => Scaffold(
-            appBar: LibraryAppBar(
-              controller: _c,
-              searching: _searching,
-              onSearch: () => setState(() => _searching = true),
-              onCloseSearch: _closeSearch,
-              onOptions: () => unawaited(showLibraryOptions(context, _c)),
-              onEditCategories: () =>
-                  unawaited(context.push(libraryCategoriesRoute)),
-              onSetCategories: () => unawaited(_setCategories()),
-              onRemove: () => unawaited(_remove()),
-              onUpdateAll: updater == null
-                  ? null
-                  : () => unawaited(_updateAll()),
-              bottom: _tabs(),
-            ),
-            body: Column(
-              children: [
-                if (updater != null) UpdateProgressStrip(updater),
-                Expanded(
-                  // Sideways swipes page the grid; categories switch by
-                  // tapping their tab.
-                  child: LibraryGrid(
-                    controller: _c,
-                    onRefresh: updater == null ? null : _updateAll,
+        child: ListenableBuilder(listenable: _c, builder: _page),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context, Widget? _) {
+    final updater = widget.deps.updater;
+    final tabs = _tabs();
+    final actions = libraryActions(
+      controller: _c,
+      searching: _searching,
+      onSearch: () => setState(() => _searching = true),
+      onCloseSearch: _closeSearch,
+      onOptions: () => unawaited(showLibraryOptions(context, _c)),
+      onEditCategories: () => unawaited(context.push(libraryCategoriesRoute)),
+      onSetCategories: () => unawaited(_setCategories()),
+      onRemove: () => unawaited(_remove()),
+      onUpdateAll: updater == null ? null : () => unawaited(_updateAll()),
+    );
+    // A wide window has the buttons beside the categories, at no cost in
+    // height; else they stand under the covers, which never scroll.
+    final beside = tabs != null && MediaQuery.widthOf(context) >= 600;
+    return AppPage(
+      name: 'Library',
+      tabs: tabs,
+      actions: beside ? actions : const [],
+      body: Column(
+        children: [
+          if (_searching && !_c.selecting)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: TextField(
+                autofocus: true,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(
+                    Icons.search,
+                    semanticLabel: 'Search library',
                   ),
                 ),
-              ],
+                onChanged: (s) => _c.query = _c.query.copyWith(search: s),
+              ),
+            ),
+          if (updater != null) UpdateProgressStrip(updater),
+          Expanded(
+            // Sideways swipes page the grid; categories switch by tapping
+            // their tab.
+            child: LibraryGrid(
+              controller: _c,
+              onRefresh: updater == null ? null : _updateAll,
+              actions: beside ? const [] : actions,
             ),
           ),
-        ),
+        ],
       ),
     );
   }

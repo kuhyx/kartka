@@ -67,25 +67,32 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final search = _search!;
-    return Scaffold(
-      appBar: AppBar(
-        title: TextField(
-          key: const ValueKey('global-search'),
-          controller: _field,
-          autofocus: widget.query.isEmpty,
-          textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search, semanticLabel: 'Search all sources'),
-          ),
-          onSubmitted: (q) => unawaited(search.search(q)),
-        ),
-        actions: [ContentTypeToggle(BrowseScope.of(context).contentType)],
-      ),
+    return AppPage(
+      name: 'Search all sources',
+      actions: [ContentTypeToggle(BrowseScope.of(context).contentType)],
       body: ListenableBuilder(
         listenable: search,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          padding:
+              const EdgeInsets.symmetric(vertical: AppSpacing.sm) +
+              AppPage.room,
           children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: TextField(
+                key: const ValueKey('global-search'),
+                controller: _field,
+                autofocus: widget.query.isEmpty,
+                textInputAction: TextInputAction.search,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(
+                    Icons.search,
+                    semanticLabel: 'Search all sources',
+                  ),
+                ),
+                onSubmitted: (q) => unawaited(search.search(q)),
+              ),
+            ),
             for (final r in search.results) _SourceRow(r, search.query),
           ],
         ),

@@ -59,8 +59,19 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   }
 
   Widget _list(BuildContext context, Widget? _) {
+    final actions = [
+      if (widget.deps.updater != null)
+        IconButton(
+          icon: const Icon(Icons.refresh, semanticLabel: 'Check for updates'),
+          tooltip: 'Update',
+          onPressed: () => unawaited(_updateAll()),
+        ),
+    ];
     if (!_c.loaded) {
-      return const ShownWaitWatch.centered('updates.load');
+      return ActionRowUnder(
+        actions: actions,
+        child: const ShownWaitWatch.centered('updates.load'),
+      );
     }
     final rows = _c.rows;
     const physics = AlwaysScrollableScrollPhysics();
@@ -72,9 +83,12 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
           children: [
             SizedBox(
               height: box.maxHeight,
-              child: const EmptyMark(
-                icon: Icons.new_releases_outlined,
-                semanticLabel: 'No updates yet',
+              child: ActionRowUnder(
+                actions: actions,
+                child: const EmptyMark(
+                  icon: Icons.new_releases_outlined,
+                  semanticLabel: 'No updates yet',
+                ),
               ),
             ),
           ],
@@ -91,6 +105,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
           height: box.maxHeight,
           child: FitPages(
             itemCount: groups.length,
+            trailing: actions,
             labelHeight: updateTileLabelHeight,
             itemBuilder: (context, i) => UpdateTile(
               group: groups[i],
@@ -114,24 +129,8 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   Widget build(BuildContext context) {
     final updater = widget.deps.updater;
     final list = ListenableBuilder(listenable: _c, builder: _list);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Icon(
-          Icons.new_releases_outlined,
-          semanticLabel: 'Updates',
-        ),
-        actions: [
-          if (updater != null)
-            IconButton(
-              icon: const Icon(
-                Icons.refresh,
-                semanticLabel: 'Check for updates',
-              ),
-              tooltip: 'Update',
-              onPressed: () => unawaited(_updateAll()),
-            ),
-        ],
-      ),
+    return AppPage(
+      name: 'Updates',
       body: Column(
         children: [
           if (updater != null) UpdateProgressStrip(updater),

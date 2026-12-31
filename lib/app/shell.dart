@@ -2,7 +2,9 @@ import 'package:design_system/design_system.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/feature.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
+import 'package:kartka/platform/open_link.dart';
 import 'package:kartka/site_app.dart';
+import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Label and icon of each shell tab, in [KartkaTab] order (the destinations
@@ -24,7 +26,7 @@ const topTabsFrom = 840.0;
 /// The app frame: the tabs at the bottom on phones, at the top on wide
 /// windows.
 ///
-/// Every tab starts below the status bar (a tab's own AppBar then sees no
+/// Every tab starts below the status bar (a tab's own page then sees no
 /// top inset, so nothing is padded twice).
 ///
 /// Both are Material navigation widgets, so every tab is a focus stop and
@@ -123,7 +125,11 @@ class MoreTab extends StatelessWidget {
     }
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      children: [for (final tile in tiles) tile(context)],
+      children: [
+        for (final tile in tiles) tile(context),
+        // kuhy_credit's own launcher throws when no browser is installed.
+        const Center(child: KuhyCredit(launcher: openLinkQuietly)),
+      ],
     );
   }
 }

@@ -19,6 +19,7 @@ class FitPages extends StatefulWidget {
     this.minSquare = 1,
     this.spacing = AppSpacing.sm,
     this.padding = const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+    this.trailing = const [],
     super.key,
   });
 
@@ -44,6 +45,10 @@ class FitPages extends StatefulWidget {
   /// Space around the cells.
   final EdgeInsets padding;
 
+  /// Buttons of the page. A grid never scrolls, so floating ones would cover
+  /// a cover for good: they share the row of the page dots, under the grid.
+  final List<Widget> trailing;
+
   /// Widest cell. Three covers across a 4K window were 1240 px wide each, and
   /// a browser without WebGL (LibreWolf) took 1.3 s to draw them (1c330555).
   static const maxCell = 280.0;
@@ -66,7 +71,10 @@ class _FitPagesState extends State<FitPages> {
     super.dispose();
   }
 
-  double get _indicator => _dotsHeight + widget.spacing;
+  double get _rowHeight =>
+      widget.trailing.isEmpty ? _dotsHeight : kMinInteractiveDimension;
+
+  double get _indicator => _rowHeight + widget.spacing;
 
   int _rowsFor(double height, double cellHeight) => math.max(
     1,
@@ -89,12 +97,13 @@ class _FitPagesState extends State<FitPages> {
       final height = box.maxHeight - w.padding.vertical;
       final minCellH = cellW * w.minSquare + w.labelHeight;
       var rows = _rowsFor(height, minCellH);
-      if (_pagesFor(rows * columns) > 1) {
+      if (w.trailing.isNotEmpty || _pagesFor(rows * columns) > 1) {
         rows = _rowsFor(height - _indicator, minCellH);
       }
       final perPage = rows * columns;
       final count = _pagesFor(perPage);
-      final pageHeight = height - (count > 1 ? _indicator : 0);
+      final indicator = count > 1 || w.trailing.isNotEmpty;
+      final pageHeight = height - (indicator ? _indicator : 0);
       final cellH = math.max(
         minCellH,
         (pageHeight + w.spacing) / rows - w.spacing,
@@ -122,25 +131,39 @@ class _FitPagesState extends State<FitPages> {
               ),
             ),
           ),
-          if (count > 1) ...[
+          if (indicator) ...[
             SizedBox(height: w.spacing),
             SizedBox(
-              height: _dotsHeight,
-              child: count * _dotStep <= box.maxWidth
-                  ? _Dots(count: count, current: current)
-                  : Center(
-                      child: Text(
-                        '${current + 1} / $count',
-                        key: const ValueKey<String>('fit-grid-pages'),
-                        style: Theme.of(context).textTheme.labelMedium,
-                      ),
-                    ),
+              height: _rowHeight,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: count > 1
+                        ? _indicatorFor(context, count, current)
+                        : const SizedBox.shrink(),
+                  ),
+                  ...w.trailing,
+                ],
+              ),
             ),
           ],
         ],
       );
     },
   );
+
+  Widget _indicatorFor(BuildContext context, int count, int current) =>
+      LayoutBuilder(
+        builder: (context, box) => count * _dotStep <= box.maxWidth
+            ? _Dots(count: count, current: current)
+            : Center(
+                child: Text(
+                  '${current + 1} / $count',
+                  key: const ValueKey<String>('fit-grid-pages'),
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ),
+      );
 
   Widget _pageOf(int first, int rows, int columns, Size cell) {
     final w = widget;
@@ -189,6 +212,30 @@ class _Dots extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// [child] with the page's buttons in a row under it, for the states of a
+/// grid page that show no [FitPages].
+class ActionRowUnder extends StatelessWidget {
+  /// Creates the column.
+  const new({required this.actions, required this.child, super.key});
+
+  /// The page's buttons.
+  final List<Widget> actions;
+
+  /// The content.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (actions.isEmpty) return child;
+    return Column(
+      children: [
+        Expanded(child: child),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
+      ],
     );
   }
 }

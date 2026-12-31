@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
-import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fakes.dart';
@@ -203,31 +202,5 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Edit categories'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Categories'), findsOneWidget);
-  });
-
-  testWidgets('shows KuhyCredit in normal app bar', (tester) async {
-    await pumpLibrary(tester, (await _seed()).deps);
-    expect(find.byType(KuhyCredit), findsOneWidget);
-  });
-
-  testWidgets('the credit link fails quietly with no browser', (tester) async {
-    // kuhy's phone has no browser: launchUrl throws (ACTIVITY_NOT_FOUND on
-    // Android; no plugin in tests). It must not escape as uncaught.async.
-    final calls = <String>[];
-    const channel = MethodChannel('plugins.flutter.io/url_launcher');
-    final messenger = tester.binding.defaultBinaryMessenger;
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      calls.add(call.method);
-      throw PlatformException(code: 'ACTIVITY_NOT_FOUND');
-    });
-    await pumpLibrary(tester, (await _seed()).deps);
-    await tester.tap(find.byKey(KuhyCredit.logoKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(KuhyCredit.panelKey));
-    await tester.pumpAndSettle();
-    expect(calls, contains('launch'));
-    expect(tester.takeException(), isNull);
-    expect(find.byKey(KuhyCredit.panelKey), findsNothing);
   });
 }

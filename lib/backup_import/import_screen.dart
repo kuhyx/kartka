@@ -14,17 +14,12 @@ class ImportScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Icon(
-          Icons.file_upload_outlined,
-          semanticLabel: 'Import SY backup',
-        ),
-      ),
+    return AppPage(
+      name: 'Import SY backup',
       body: ListenableBuilder(
         listenable: controller,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.all(AppSpacing.md) + AppPage.room,
           children: _children(context),
         ),
       ),

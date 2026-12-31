@@ -144,15 +144,10 @@ class _SettingsState extends State<SuwayomiSettingsScreen> {
     },
     child: Focus(
       autofocus: true,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Icon(
-            Icons.dns_outlined,
-            semanticLabel: 'Suwayomi server',
-          ),
-        ),
+      child: AppPage(
+        name: 'Suwayomi server',
         body: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.all(AppSpacing.md) + AppPage.room,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
