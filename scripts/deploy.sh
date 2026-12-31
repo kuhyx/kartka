@@ -26,7 +26,7 @@
 # one hold of the board's build lock: each step queued on its own before, ~14
 # waits behind the night runs for 2 min of work. Overrides for the test
 # (scripts/test_deploy.sh): KARTKA_SRC, ANDROID_SERIAL, KARTKA_OAUTH,
-# KARTKA_KEYSTORE, KARTKA_WHITELIST_LIB, FOCUS_MODE_CONFIG, KARTKA_CAPPED,
+# KARTKA_KEYSTORE, KARTKA_BRIDGE_INSTALLER, KARTKA_WHITELIST_LIB, FOCUS_MODE_CONFIG, KARTKA_CAPPED,
 # KARTKA_WAIT_SECS.
 # ============================================================================
 
@@ -39,6 +39,7 @@ readonly SERIAL="${ANDROID_SERIAL:-23181JEGR08034}"
 readonly APP_ID="com.kuhy.kartka"
 readonly PORT=47391
 readonly OAUTH="${KARTKA_OAUTH:-${HOME}/.config/kartka/oauth.json}"
+readonly BRIDGE_INSTALLER="${KARTKA_BRIDGE_INSTALLER:-${HOME}/src/utils/rtdb_relay/scripts/install_http_bridge.sh}"
 readonly KEYSTORE="${KARTKA_KEYSTORE:-${HOME}/.android/debug.keystore}"
 readonly WHITELIST_LIB="${KARTKA_WHITELIST_LIB:-${HOME}/.claude/scripts/lib/phone_deploy_device.sh}"
 readonly QUEUE_LIB="${HOME}/.claude/scripts/lib/phone_deploy_queue.sh"
@@ -149,6 +150,7 @@ deploy() {
     "${SRC}/desktop/install_desktop_entry.sh" >/dev/null
     desktop_check  # its `dart run` would queue again without the lock
     free_build_lock
+    translator_bridge
     log "deployed ${SHA}"
 }
 

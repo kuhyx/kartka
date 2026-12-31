@@ -41,6 +41,9 @@ const secretsPath = '/secrets';
 /// `/engine/open`, `/engine/finish` (docs/DOCS-contracts-webview.md §6).
 const enginePath = '/engine';
 
+/// `POST`: a page picture in, the page in English out (`TranslateRoute`).
+const translatePath = '/translate';
+
 /// OAuth redirect page.
 const oauthPath = '/oauth';
 

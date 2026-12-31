@@ -55,6 +55,7 @@ setup() {
     export PATH="${w}/bin:${ORIG_PATH}"
     export KARTKA_SRC="${w}/src" KARTKA_OAUTH="${w}/oauth.json"
     export KARTKA_KEYSTORE="${w}/debug.keystore" FOCUS_MODE_CONFIG="${w}/focus.sh"
+    export KARTKA_BRIDGE_INSTALLER="${w}/bin/stub_install_bridge.sh"
     export KARTKA_WHITELIST_LIB="${REAL_WHITELIST_LIB}" KARTKA_CAPPED=""
     export PHONE_DEPLOY_BOARD_ROOT=""  # never the real board's lock
     unset TODOIMPL_BUILD_LOCK_HELD
@@ -97,10 +98,14 @@ if expect "C1 full deploy, phone on home" 0; then
     check "C1 launched" grep -q monkey "$FAKE/adb.log"
     check "C1 installed with -r" grep -q 'install -r' "$FAKE/adb.log"
     check "C6 desktop entry installed" test -e "${W}/xdg/kartka.desktop"
+    check "C11 phone's way to the translator" grep -q -- '--prefix /api/letter' "$FAKE/bridge.log"
     check "C9 own wrapper stopped" port_free
     check "C2 no uninstall/pm clear" no_wipe
 fi
 expect "C10 second run" 0 || :
+touch "$FAKE/bridge_fails"
+expect "C11 the translator's bridge fails" 1 && check "C11 says so" out_has kartka-phone-bridge
+rm -f "$FAKE/bridge_fails"
 rm -f "$FAKE/built"
 expect "C5 verify-only right after" 0 --verify-only && check "C5 built nothing" not_built
 git -C "${W}/src" -c user.name=t -c user.email=t@t commit -qm next --allow-empty

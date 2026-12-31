@@ -11,11 +11,12 @@ import 'package:kartka/reader/logic/page_file.dart';
 import 'package:kartka/reader/logic/reader_keys.dart';
 import 'package:kartka/reader/logic/tap_zones.dart';
 import 'package:kartka/reader/platform/reader_system.dart';
+import 'package:kartka/reader/state/english_pages.dart';
 import 'package:kartka/reader/state/reader_deps.dart';
 import 'package:kartka/reader/state/reader_session.dart';
 import 'package:kartka/reader/ui/chapter_transition.dart';
 import 'package:kartka/reader/ui/page_precache.dart';
-import 'package:kartka/reader/ui/page_save_sheet.dart';
+import 'package:kartka/reader/ui/page_sheet.dart';
 import 'package:kartka/reader/ui/paged_reader_view.dart';
 import 'package:kartka/reader/ui/precache_queue.dart';
 import 'package:kartka/reader/ui/reader_controls.dart';
@@ -76,6 +77,7 @@ class ReaderScreen extends StatefulWidget {
 
 class _ReaderScreenState extends State<ReaderScreen> {
   final _view = ReaderViewController();
+  final _english = EnglishPages();
   late ReaderSession _session;
   bool _menu = false;
   bool _fullscreen = false;
@@ -93,6 +95,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void initState() {
     super.initState();
     _session = _open();
+    _english.addListener(() => setState(() {}));
     unawaited(widget.system.keepAwake(on: true));
   }
 
@@ -158,6 +161,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   @override
   void dispose() {
     _precache.cancel();
+    _english.dispose();
     _session.dispose();
     unawaited(widget.system.keepAwake(on: false));
     if (_fullscreen) unawaited(widget.system.setFullscreen(on: false));
@@ -242,6 +246,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         ReaderPhase.ready => Stack(
           children: [
             Positioned.fill(child: _reader()),
+            if (_english.busy) const TranslatingBar(),
             if (_menu) Positioned.fill(child: _controls()),
           ],
         ),

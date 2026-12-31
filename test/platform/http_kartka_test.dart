@@ -199,5 +199,6 @@ void main() {
     expect(KartkaWrapper.oauthPath, '/oauth');
     expect(KartkaWrapper.oauthResultPath, '/oauth/result');
     expect(KartkaWrapper.enginePath, '/engine');
+    expect(KartkaWrapper.translatePath, '/translate');
   });
 }

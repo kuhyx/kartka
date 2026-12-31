@@ -2,10 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:kartka/platform/fullscreen.dart' as fullscreen;
 import 'package:kartka/platform/save_image.dart' as gallery;
+import 'package:kartka/platform/translate_page.dart' as translator;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-/// Device integration the reader needs: screen wake lock, fullscreen and
-/// saving a page as a picture.
+/// Device integration the reader needs: screen wake lock, fullscreen, saving
+/// a page as a picture and turning it into English.
 abstract interface class ReaderSystem {
   /// Keeps the screen on while [on] (Android only; a no-op elsewhere).
   Future<void> keepAwake({required bool on});
@@ -20,6 +21,10 @@ abstract interface class ReaderSystem {
   /// Saves [bytes] as the picture [name] of type [mime]; answers the folder
   /// it went to, and throws when it could not be saved.
   Future<String> saveImage(String name, String mime, Uint8List bytes);
+
+  /// The page [bytes] lettered in English; throws a
+  /// [translator.TranslateRefusal] when it stays as it is.
+  Future<Uint8List> translate(Uint8List bytes);
 }
 
 /// Toggles a platform capability.
@@ -32,6 +37,9 @@ typedef SaveImage = Future<String> Function(
   Uint8List bytes,
 );
 
+/// Turns a page into English.
+typedef TranslatePage = Future<Uint8List> Function(Uint8List bytes);
+
 /// [ReaderSystem] backed by wakelock_plus, SystemChrome and the browser's
 /// Fullscreen API.
 class PlatformReaderSystem implements ReaderSystem {
@@ -43,6 +51,7 @@ class PlatformReaderSystem implements ReaderSystem {
     this.browserFullscreen = fullscreen.setBrowserFullscreen,
     this.browserIsFullscreen = _browserIsFullscreen,
     this.save = gallery.saveImageFile,
+    this.english = translator.translatePage,
   });
 
   /// The system for the platform the app is running on.
@@ -70,6 +79,9 @@ class PlatformReaderSystem implements ReaderSystem {
   /// Puts a picture in the gallery (Android) or the downloads (web).
   final SaveImage save;
 
+  /// Has a page translated on the PC.
+  final TranslatePage english;
+
   static bool _browserIsFullscreen() => fullscreen.browserFullscreen;
 
   @override
@@ -84,6 +96,9 @@ class PlatformReaderSystem implements ReaderSystem {
   @override
   Future<String> saveImage(String name, String mime, Uint8List bytes) =>
       save(name, mime, bytes);
+
+  @override
+  Future<Uint8List> translate(Uint8List bytes) => english(bytes);
 
   @override
   Future<void> keepAwake({required bool on}) async {

@@ -79,6 +79,13 @@ dependencies:
   material_ui: 1.14.0
   path: 1.9.1
   path_provider: 2.1.7
+  # Phone only (lib/platform/io/translate_page_relay.dart): an http.Client that
+  # reaches mangatl on the PC, sealed, through the sync account's database.
+  relay_http_flutter:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: relay_http_flutter-v0.1.18
+      path: relay_http_flutter
   scrollable_positioned_list: 0.3.8
   # The shared sign-in / sign-out screen body for the sync account page.
   sync_settings_ui:

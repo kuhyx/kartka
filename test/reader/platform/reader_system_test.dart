@@ -70,6 +70,16 @@ void main() {
     expect(saved, [('a.png', 'image/png', 3)]);
   });
 
+  test('a page is translated through the hook', () async {
+    final system = PlatformReaderSystem(
+      isAndroid: true,
+      isWeb: false,
+      wakelock: ({required on}) async {},
+      english: (bytes) async => Uint8List(bytes.length + 1),
+    );
+    expect(await system.translate(Uint8List(3)), hasLength(4));
+  });
+
   test('web fullscreen goes through the browser hook', () async {
     final requests = <bool>[];
     final system = PlatformReaderSystem(

@@ -64,3 +64,15 @@ desktop_check() {
         log "desktop: ${SHA} served on ${PORT}"
     fi
 }
+
+# The phone's way to the translator on this PC (mangatl, ~/src/mangatl), and to
+# nothing else on it. mangatl starts for a page and ends by itself. The root is
+# the one in lib/platform/io/translate_page_relay.dart.
+translator_bridge() {
+    log "installing the phone's way to the translator"
+    "${BRIDGE_INSTALLER}" kartka-phone-bridge "Kartka: the phone's way to the translator" \
+        --app kartka-agent --root kartkapc/v1 \
+        --base http://127.0.0.1:8781 --prefix /api/letter \
+        -- systemctl --user start mangatl.service ||
+        die "kartka-phone-bridge does not run; see: journalctl --user -u kartka-phone-bridge"
+}

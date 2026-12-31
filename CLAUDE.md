@@ -74,6 +74,7 @@ shards use `flutter test -j 2` (peak ~1.9 GiB; the default
   `/oauth`, on `127.0.0.1:47391` (plus a one-shot `/sync-credentials` only
   with `--sync-credentials`, the agent instance; contracts-runtime §17).
 - Browser engine + "Open in WebView": `docs/DOCS-contracts-webview.md`.
+- A page in English: `lib/platform/translate_page.dart`.
 - Error reports (every error shown or escaped, every wait over 1 s → shared
   crdt_sync_flutter reporter → RTDB `/kartka/errors` → utils `app-errors`
   ingest → board ticket): `docs/DOCS-error-reports.md`.

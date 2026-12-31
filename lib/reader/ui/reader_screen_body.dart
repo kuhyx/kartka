@@ -32,13 +32,14 @@ extension on _ReaderScreenState {
     final index = slot.index;
     final flat = slot.flat;
     if (index != null && flat != null) {
+      final english = _english.of(s.segments[slot.segment].url, index);
       return ReaderPageImage(
-        bytes: s.image(flat),
-        initial: s.loadedImage(flat),
+        bytes: english ?? s.image(flat),
+        initial: english == null ? s.loadedImage(flat) : null,
         pageNumber: index + 1,
         onRetry: s.retry,
         fitWidth: !s.mode.isPaged,
-        onHold: (bytes) => _offerSave(slot.segment, index + 1, bytes),
+        onHold: (bytes) => _offerPage(slot.segment, index, bytes),
       );
     }
     final forward = !slot.isPreviousChapter;
@@ -64,18 +65,23 @@ extension on _ReaderScreenState {
           );
   }
 
-  /// Offers to save the held page, named after its own chapter: a webtoon
-  /// can show the end of one chapter and the start of the next.
-  void _offerSave(int segment, int page, Uint8List bytes) {
-    final file = pageFile(
-      chapter: _session.segments[segment].name,
-      page: page,
-      bytes: bytes,
-    );
+  /// Offers what can be done with the held page. It is named after its own
+  /// chapter: a webtoon can show the end of one and the start of the next.
+  void _offerPage(int segment, int index, Uint8List bytes) {
+    final chapter = _session.segments[segment];
+    final file = pageFile(chapter: chapter.name, page: index + 1, bytes: bytes);
     unawaited(
-      showPageSaveSheet(
+      showPageSheet(
         context,
         save: () => widget.system.saveImage(file.name, file.mime, bytes),
+        translate: () => _english.show(
+          chapter.url,
+          index,
+          () => widget.system.translate(bytes),
+        ),
+        original: _english.of(chapter.url, index) == null
+            ? null
+            : () => _english.hide(chapter.url, index),
       ),
     );
   }

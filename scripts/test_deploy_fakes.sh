@@ -103,3 +103,9 @@ fake stub_install_entry.sh <<'EOF'
 #!/bin/bash
 touch "$XDG_DATA_HOME/kartka.desktop"
 EOF
+
+fake stub_install_bridge.sh <<'EOF'
+#!/bin/bash
+printf '%s\n' "$*" >> "$FAKE/bridge.log"
+[[ ! -e "$FAKE/bridge_fails" ]]
+EOF

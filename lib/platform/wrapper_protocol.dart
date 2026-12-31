@@ -47,6 +47,9 @@ abstract final class KartkaWrapper {
   /// `GET|PUT|DELETE /secrets/<key>`, `GET /secrets?prefix=` (JSON map).
   static const secretsPath = '/secrets';
 
+  /// `POST`: a page picture in, the page in English out (mangatl's work).
+  static const translatePath = '/translate';
+
   /// Browser engine routes (docs/DOCS-contracts-webview.md §6):
   /// `POST /engine/page`, `POST /engine/page/<id>/navigate|evaluate`,
   /// `DELETE /engine/page/<id>`, `POST /engine/open`, `POST /engine/finish`.

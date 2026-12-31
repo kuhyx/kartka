@@ -12,6 +12,7 @@ import 'package:kartka_desktop/src/proxy.dart';
 import 'package:kartka_desktop/src/seed_route.dart';
 import 'package:kartka_desktop/src/static_files.dart';
 import 'package:kartka_desktop/src/storage_routes.dart';
+import 'package:kartka_desktop/src/translate_route.dart';
 import 'package:path/path.dart' as p;
 
 /// The local server behind the desktop app.
@@ -105,6 +106,7 @@ class WrapperServer {
   final ProxyRoute _proxy;
   final EngineHost _engineHost;
   final EngineRoutes _engine;
+  final TranslateRoute _translate = TranslateRoute();
   late OAuthRoutes _oauth;
   HttpServer? _server;
 
@@ -131,6 +133,7 @@ class WrapperServer {
   Future<void> stop() async {
     await _server?.close(force: true);
     _proxy.close();
+    _translate.close();
     await _engineHost.stop();
   }
 
@@ -179,6 +182,7 @@ class WrapperServer {
       path == oauthResultPath ||
       path == syncCredentialsPath ||
       path == agentPath ||
+      path == translatePath ||
       _under(path, enginePath) ||
       _under(path, filesPath) ||
       _under(path, secretsPath);
@@ -192,6 +196,7 @@ class WrapperServer {
     if (_under(path, filesPath)) return await _files.handle(request);
     if (_under(path, enginePath)) return await _engine.handle(request);
     if (_under(path, secretsPath)) return await _secrets.handle(request);
+    if (path == translatePath) return await _translate.handle(request);
     if (path == agentPath) {
       request.response
         ..headers.contentType = ContentType.json

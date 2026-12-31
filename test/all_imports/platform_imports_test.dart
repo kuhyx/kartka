@@ -45,6 +45,8 @@ import 'package:kartka/platform/save_image.dart';
 import 'package:kartka/platform/size_cap.dart';
 import 'package:kartka/platform/split_key_value_store.dart';
 import 'package:kartka/platform/sync_access.dart';
+import 'package:kartka/platform/translate_page.dart';
+import 'package:kartka/platform/translate_refusal.dart';
 import 'package:kartka/platform/web/idb_blob_store.dart';
 import 'package:kartka/platform/web/idb_key_value_store.dart';
 import 'package:kartka/platform/wrapper_browser.dart';

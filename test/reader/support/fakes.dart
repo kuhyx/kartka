@@ -156,4 +156,16 @@ class FakeReaderSystem implements ReaderSystem {
     saved.add((name, mime));
     return 'Pictures/Kartka';
   }
+
+  /// The pages asked for in English.
+  final List<Uint8List> translated = [];
+
+  /// What the translator answers; a test sets it before it asks.
+  Future<Uint8List> Function() english = () async => onePixelPng;
+
+  @override
+  Future<Uint8List> translate(Uint8List bytes) {
+    translated.add(bytes);
+    return english();
+  }
 }
