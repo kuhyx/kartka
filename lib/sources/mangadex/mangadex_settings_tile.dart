@@ -106,7 +106,7 @@ class _DialogState extends State<MangadexSettingsDialog> {
           onSubmitted: (_) => _save(),
         ),
         const SizedBox(height: AppSpacing.md),
-        SwitchListTile(
+        CheckboxListTile(
           contentPadding: EdgeInsets.zero,
           title: const Align(
             alignment: Alignment.centerLeft,

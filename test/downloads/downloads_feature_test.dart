@@ -105,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Auto-download new chapters'), findsOneWidget);
     expect(find.bySemanticsLabel('0 queued · 0 B used'), findsOneWidget);
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(Checkbox));
     await tester.pumpAndSettle();
     expect(await platform.kv.get(autoDownloadKvKey), 'true');
 

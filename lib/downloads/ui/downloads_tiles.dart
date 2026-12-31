@@ -95,12 +95,12 @@ class _AutoDownloadTileState extends State<AutoDownloadTile> {
   }
 
   @override
-  Widget build(BuildContext context) => SwitchListTile(
+  Widget build(BuildContext context) => CheckboxListTile(
     secondary: const Icon(
       Icons.downloading_outlined,
       semanticLabel: 'Auto-download new chapters',
     ),
     value: _on ?? false,
-    onChanged: _on == null ? null : (on) => unawaited(_set(on: on)),
+    onChanged: _on == null ? null : (on) => unawaited(_set(on: on!)),
   );
 }

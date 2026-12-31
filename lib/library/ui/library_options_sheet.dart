@@ -67,13 +67,13 @@ class _Sheet extends StatelessWidget {
                 value: key == q.sort,
                 onChanged: (_) => set(q.copyWith(sort: key)),
               ),
-            SwitchListTile(
+            CheckboxListTile(
               secondary: const Icon(
                 Icons.arrow_downward,
                 semanticLabel: 'Descending',
               ),
               value: !q.ascending,
-              onChanged: (v) => set(q.copyWith(ascending: !v)),
+              onChanged: (v) => set(q.copyWith(ascending: !v!)),
             ),
           ],
         ),

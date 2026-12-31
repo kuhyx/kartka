@@ -56,7 +56,7 @@ class ScoringPage extends StatelessWidget {
             Icons.auto_stories_outlined,
             semanticLabel: 'Pages load',
           ),
-          SwitchListTile(
+          CheckboxListTile(
             key: const Key('pages-multiplier'),
             title: const Icon(
               Icons.calculate_outlined,
@@ -90,7 +90,7 @@ class ScoringPage extends StatelessWidget {
                 'to, whatever its score.',
           ),
           for (final reason in kCutWireNames.keys)
-            SwitchListTile(
+            CheckboxListTile(
               key: Key('cut-${kCutWireNames[reason]}'),
               title: Align(
                 alignment: Alignment.centerLeft,
@@ -112,7 +112,7 @@ class ScoringPage extends StatelessWidget {
               value: p.cuts.contains(reason),
               onChanged: (on) => store.save(
                 p.copyWith(
-                  cuts: on ? {...p.cuts, reason} : p.cuts.difference({reason}),
+                  cuts: on! ? {...p.cuts, reason} : p.cuts.difference({reason}),
                 ),
               ),
             ),

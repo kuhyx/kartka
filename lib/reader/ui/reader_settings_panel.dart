@@ -57,7 +57,7 @@ class ReaderSettingsPanel extends StatelessWidget {
           ],
         ),
       ),
-      SwitchListTile(
+      CheckboxListTile(
         secondary: const Icon(
           Icons.swap_horiz,
           semanticLabel: 'Invert tap zones',

@@ -48,7 +48,7 @@ void main() {
       find.byKey(const Key('mangadex-languages')),
       'pl, en',
     );
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(Checkbox));
     await tester.tap(find.widgetWithText(FilterChip, 'Erotica'));
     await tester.tap(find.widgetWithText(FilterChip, 'Safe'));
     await tester.pump();
