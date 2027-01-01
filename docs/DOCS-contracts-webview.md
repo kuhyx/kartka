@@ -149,13 +149,17 @@ headless chromium over CDP. The app side is `WrapperBrowser`
 
 - Errors: 400 bad URL / body, 404 unknown page, 503 `{"error":
   "no-browser"}` when no chromium is found.
-- Chromium: `$KARTKA_ENGINE_BROWSER`, else `/usr/bin/chromium` (the real
-  binary, not the `/usr/local/bin` wrapper), else the app's browser list.
-  Started lazily with `--headless=new --remote-debugging-port=0`; the port is
-  read from `<profile>/DevToolsActivePort`; `DISPLAY` / `WAYLAND_DISPLAY`
-  are removed from its environment. The wrapper attaches only when
-  `/json/version` reports `HeadlessChrome`. Stopped with the wrapper
-  (SIGINT/SIGTERM too). At most 8 pages; the oldest is closed first.
+- The app tries `$KARTKA_ENGINE_BROWSER` first.
+  Then it tries `/usr/bin/chromium`, not the file in `/usr/local/bin`.
+  Then it tries the list in `browser.dart`, which ends with `helium`.
+  It runs each one with `--version` and skips one that fails.
+  The first page starts `chromium` with `--headless=new --remote-debugging-port=0`.
+  The app reads the port from `<profile>/DevToolsActivePort`.
+  The app keeps `DISPLAY` and `WAYLAND_DISPLAY` from `chromium`.
+  The app needs `HeadlessChrome` in `/json/version`, or it stops `chromium`.
+  The app stops `chromium` at its own end, also on `SIGINT` and `SIGTERM`.
+  The app keeps 8 pages at most.
+  A new page then takes the place of the first one.
 - Loopback block: every page intercepts (CDP `Fetch`, which unlike
   `Network.setBlockedURLs` also stops top-level navigations and redirects)
   and fails requests to the wrapper ports (47391 and its own) and, outside

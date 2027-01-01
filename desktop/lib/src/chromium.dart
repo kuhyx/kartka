@@ -8,12 +8,12 @@ import 'package:path/path.dart' as p;
 
 /// The engine's browser: `$KARTKA_ENGINE_BROWSER`, else the real
 /// `/usr/bin/chromium` (not the `/usr/local/bin` wrapper), else the app's
-/// browser list; `''` when none.
+/// browser list; `''` when none starts.
 String findEngineBrowser({
   Map<String, String>? env,
   bool Function(String path)? exists,
 }) {
-  final test = exists ?? (String path) => File(path).existsSync();
+  final test = exists ?? browserStarts;
   final override = (env ?? Platform.environment)['KARTKA_ENGINE_BROWSER'];
   for (final c in [override ?? '', '/usr/bin/chromium']) {
     if (c.isNotEmpty && test(c)) return c;

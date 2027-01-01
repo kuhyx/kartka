@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:kartka_desktop/src/browser.dart';
 import 'package:kartka_desktop/src/chromium.dart';
 import 'package:kartka_desktop/src/engine.dart';
 import 'package:test/test.dart';
@@ -34,6 +35,22 @@ void main() {
       '/usr/bin/brave',
     );
     expect(findEngineBrowser(env: {}, exists: (_) => false), '');
+  });
+
+  test('a browser that misses a library is passed over', () {
+    final broken = script(dir, 'broken', 'exit 127');
+    final works = script(dir, 'works', r'[ "$1" = --version ]');
+    final plain = File('${dir.path}/plain')..writeAsStringSync('');
+    expect(browserStarts(works), isTrue);
+    expect(browserStarts(broken), isFalse);
+    expect(browserStarts(plain.path), isFalse, reason: 'not executable');
+    expect(browserStarts('${dir.path}/absent'), isFalse);
+    expect(findEngineBrowser(env: {'KARTKA_ENGINE_BROWSER': works}), works);
+    expect(
+      findEngineBrowser(env: {'KARTKA_ENGINE_BROWSER': broken}),
+      isNot(broken),
+    );
+    expect(findBrowser(override: broken), isNot(broken));
   });
 
   test('headless runs without a display; the window is an app window', () {

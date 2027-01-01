@@ -13,7 +13,7 @@ String profileDir(String home) =>
 /// the result page must share the app's origin.
 const appUrl = 'http://127.0.0.1:$kartkaPort';
 
-/// First Chrome-family browser found, or `''`. [override] defaults to
+/// First Chrome-family browser that starts, or `''`. [override] defaults to
 /// `$KARTKA_BROWSER`.
 String findBrowser({String? override, bool Function(String path)? exists}) {
   final candidates = [
@@ -23,12 +23,25 @@ String findBrowser({String? override, bool Function(String path)? exists}) {
     '/usr/bin/google-chrome-stable',
     '/usr/bin/chromium',
     '/usr/bin/brave',
+    // Brings its own libraries, so an Arch update cannot break it.
+    '/opt/helium-browser-bin/helium',
   ];
-  final test = exists ?? (String path) => File(path).existsSync();
+  final test = exists ?? browserStarts;
   return candidates.firstWhere(
     (path) => path.isNotEmpty && test(path),
     orElse: () => '',
   );
+}
+
+/// Whether the browser [path] is there and starts. An Arch update can take a
+/// library away before chromium is rebuilt; chromium then exits with 127.
+bool browserStarts(String path) {
+  if (!File(path).existsSync()) return false;
+  try {
+    return Process.runSync(path, const ['--version']).exitCode == 0;
+  } on ProcessException {
+    return false;
+  }
 }
 
 /// Chrome arguments for the app window.
