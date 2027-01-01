@@ -205,6 +205,10 @@ class _SourcesTabState extends State<SourcesTab> {
               : FitPages(
                   columns: 2,
                   minSquare: 0.45,
+                  // The three lines of a tile, at the text size in use.
+                  minHeight:
+                      MediaQuery.textScalerOf(context).scale(72) +
+                      2 * AppSpacing.sm,
                   itemCount: shown.length,
                   itemBuilder: (_, i) => SourceTile(
                     record: shown[i],

@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/reader/logic/reader_mode.dart';
@@ -31,6 +32,7 @@ void main() {
     await tester.longPressAt(const Offset(400, 300));
     await h.settle(tester);
     expect(h.system.saved, isEmpty, reason: 'only the button saves');
+    await expectWcagAaa(tester);
     await tester.tap(spokenIcon('Save image'));
     await h.settle(tester);
     expect(h.system.saved, [('Ch. 2 - 002.png', 'image/png')]);
@@ -82,5 +84,15 @@ void main() {
     );
     await tester.pump();
     await tester.longPress(find.text('1'));
+  });
+
+  testWidgets('the keyboard reaches the page actions', (tester) async {
+    await open(tester, ReaderMode.pagedLtr);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await h.settle(tester);
+    await expectWcagAaa(tester);
+    await tester.tap(spokenIcon('Save or translate page'));
+    await h.settle(tester);
+    expect(spokenIcon('Save image'), findsOneWidget);
   });
 }

@@ -1,3 +1,5 @@
+import 'package:design_system/testing.dart';
+
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
@@ -27,6 +29,8 @@ void main() {
     );
     return tester.pumpWidget(
       MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
         home: Scaffold(
           body: ImportLocalTile(library: library, picker: picker),
         ),
@@ -125,6 +129,14 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(AppProgress), findsNothing);
     expect(find.bySemanticsLabel(_oneChapter), findsOneWidget);
+  });
+
+  testWidgets('WCAG 2.2 AAA: the tile and its choices', (t) async {
+    await pump(t);
+    await expectWcagAaa(t);
+    await t.tap(find.byType(ListTile));
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
   });
 }
 

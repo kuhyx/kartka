@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:kartka/browse/language_filter.dart';
 import 'package:kartka/browse/ui/language_mark.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,12 +48,17 @@ class LanguageChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // Material's default colour of a chip icon is too faint once selected.
+    Color iconColor({required bool selected}) =>
+        selected ? scheme.onPrimary : scheme.onSurface;
     final chips = [
       ChoiceChip(
         key: const ValueKey('lang-chip-*'),
-        label: const Icon(
+        label: Icon(
           Icons.apps,
           size: AppSpacing.md,
+          color: iconColor(selected: current == null),
           semanticLabel: 'Every selected language',
         ),
         selected: current == null,
@@ -61,7 +67,13 @@ class LanguageChips extends StatelessWidget {
       for (final l in languages)
         ChoiceChip(
           key: ValueKey('lang-chip-$l'),
-          label: LanguageMark(l),
+          label: LanguageMark(
+            l,
+            // Only the globe: a code keeps the chip's own text colour.
+            style: l == kAllLanguages
+                ? TextStyle(color: iconColor(selected: l == current))
+                : null,
+          ),
           selected: l == current,
           onSelected: (_) => onSelect(l),
         ),

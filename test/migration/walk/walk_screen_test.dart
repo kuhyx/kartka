@@ -1,3 +1,5 @@
+import 'package:design_system/testing.dart';
+
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
@@ -17,7 +19,8 @@ Future<MigrationWalkController> _pump(WidgetTester t, WalkWorld w) async {
   final c = w.controller();
   await t.pumpWidget(
     MaterialApp(
-      theme: buildDarkTheme(),
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
       home: MigrationWalkScreen(controller: c),
     ),
   );
@@ -165,7 +168,13 @@ void main() {
     final gate = w.best.gate = Completer<void>();
     final c = w.controller();
     addTearDown(w.world.tracking.dispose);
-    await t.pumpWidget(MaterialApp(home: MigrationWalkScreen(controller: c)));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        home: MigrationWalkScreen(controller: c),
+      ),
+    );
     await t.pump();
     await t.pump();
     expect(find.bySemanticsLabel('Searching Best Site'), findsOneWidget);
@@ -182,7 +191,11 @@ void main() {
     final gate = w.sourcesGate = Completer<void>();
     addTearDown(w.world.tracking.dispose);
     await t.pumpWidget(
-      MaterialApp(home: MigrationWalkScreen(controller: w.controller())),
+      MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        home: MigrationWalkScreen(controller: w.controller()),
+      ),
     );
     await t.pump();
     await t.pump();
@@ -224,5 +237,18 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(MigrationWalkScreen), findsNothing);
     expect(cancelled, 1);
+  });
+
+  testWidgets('WCAG 2.2 AAA: candidates, a failed lane, done', (t) async {
+    final w = WalkWorld();
+    await w.library(['One Piece']);
+    w
+      ..best.searchError = StateError('HTTP error 400')
+      ..good.offer('One Piece', 'One Piece', '/good/op');
+    await _pump(t, w);
+    await expectWcagAaa(t);
+    await t.tap(_spoken('Skip'));
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
   });
 }

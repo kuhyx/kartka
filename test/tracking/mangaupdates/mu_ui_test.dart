@@ -1,3 +1,5 @@
+import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/library/data/local_progress_repository.dart';
@@ -15,7 +17,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'mu_fakes.dart';
 
-Widget _app(Widget child) => MaterialApp(home: Scaffold(body: child));
+Widget _app(Widget child) => MaterialApp(
+  theme: buildLightTheme(),
+  darkTheme: buildDarkTheme(),
+  home: Scaffold(body: child),
+);
 
 /// The spoken login state of the settings tile's person glyph.
 String? _who(WidgetTester t) => t
@@ -209,5 +215,15 @@ void main() {
     await t.tapAt(const Offset(10, 10));
     await t.pumpAndSettle();
     expect(await result, isFalse);
+  });
+
+  testWidgets('WCAG 2.2 AAA: the login form and its error', (t) async {
+    await t.pumpWidget(
+      _app(MuLoginForm(login: (_, _) async {}, onDone: () {})),
+    );
+    await expectWcagAaa(t);
+    await t.tap(find.bySemanticsLabel('Log in'));
+    await t.pump();
+    await expectWcagAaa(t);
   });
 }

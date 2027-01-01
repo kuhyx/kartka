@@ -1,3 +1,5 @@
+import 'package:design_system/testing.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -138,5 +140,10 @@ void main() {
     expect(store.profile.value, defaultScoringProfile);
     expect(await stored(tester), isNull);
     expect(find.text('≥ 0.85'), findsOne);
+  });
+
+  testWidgets('WCAG 2.2 AAA: the scoring page', (tester) async {
+    await pump(tester);
+    await expectWcagAaa(tester);
   });
 }

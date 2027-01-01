@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// The app's dark theme, whose page transitions draw no snapshot: on a
 /// [tallSurface] the software renderer took two seconds for one page change.
-ThemeData tallTheme() => buildDarkTheme().copyWith(
+ThemeData tallTheme([ThemeData? base]) => (base ?? buildDarkTheme()).copyWith(
   pageTransitionsTheme: PageTransitionsTheme(
     builders: {
       for (final platform in TargetPlatform.values)
@@ -21,7 +21,8 @@ ThemeData tallTheme() => buildDarkTheme().copyWith(
 
 /// [child] inside the app's dark theme.
 Widget host(Widget child) => MaterialApp(
-  theme: tallTheme(),
+  theme: tallTheme(buildLightTheme()),
+  darkTheme: tallTheme(),
   home: Scaffold(body: child),
 );
 

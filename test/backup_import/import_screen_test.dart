@@ -1,3 +1,6 @@
+import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -26,7 +29,11 @@ Future<ImportController> _pump(WidgetTester tester, Uint8List bytes) async {
     planner: (b) async => planBackupSync(b),
   );
   await tester.pumpWidget(
-    MaterialApp(home: ImportScreen(controller: controller)),
+    MaterialApp(
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
+      home: ImportScreen(controller: controller),
+    ),
   );
   return controller;
 }
@@ -107,7 +114,13 @@ void main() {
         return planBackupSync(b);
       },
     );
-    await tester.pumpWidget(MaterialApp(home: ImportScreen(controller: c)));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        home: ImportScreen(controller: c),
+      ),
+    );
     final pending = c.pick();
     await tester.pump();
     expect(find.text('sy.tachibk'), findsOneWidget);
@@ -146,7 +159,11 @@ void main() {
       planner: (b) async => planBackupSync(b),
     );
     await tester.pumpWidget(
-      MaterialApp(home: ImportScreen(controller: controller)),
+      MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        home: ImportScreen(controller: controller),
+      ),
     );
     await controller.pick();
     await tester.pumpAndSettle();
@@ -187,5 +204,23 @@ void main() {
     expect(find.text('42'), findsOneWidget);
     expect(find.bySemanticsLabel('3 entries'), findsOneWidget);
     expect(find.text('anilist 0 · mal 0 · mangaupdates 0'), findsOneWidget);
+  });
+
+  testWidgets('WCAG 2.2 AAA: choose, preview, done', (tester) async {
+    await _pump(tester, buildSyntheticTachibk());
+    await expectWcagAaa(tester);
+    await tester.tap(find.bySemanticsLabel('Choose backup file'));
+    await tester.pumpAndSettle();
+    await expectWcagAaa(tester);
+    await tester.tap(find.bySemanticsLabel('Import 6 entries'));
+    await tester.pumpAndSettle();
+    await expectWcagAaa(tester);
+  });
+
+  testWidgets('WCAG 2.2 AAA: a bad file', (tester) async {
+    await _pump(tester, Uint8List.fromList([0x0A, 0x7F]));
+    await tester.tap(find.bySemanticsLabel('Choose backup file'));
+    await tester.pumpAndSettle();
+    await expectWcagAaa(tester);
   });
 }

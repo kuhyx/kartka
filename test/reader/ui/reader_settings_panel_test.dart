@@ -1,3 +1,5 @@
+import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/reader/data/reader_settings.dart';
 import 'package:kartka/reader/logic/reader_mode.dart';
@@ -13,6 +15,8 @@ void main() {
     final changes = <ReaderSettings>[];
     await tester.pumpWidget(
       MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
         home: Scaffold(
           body: ReaderSettingsPanel(
             settings: const ReaderSettings(),
@@ -42,6 +46,8 @@ void main() {
   testWidgets('controls label downloaded chapters', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
         home: Scaffold(
           body: ReaderControls(
             title: 'Ch. 1',
@@ -53,6 +59,7 @@ void main() {
             onMode: (_) {},
             onFullscreen: () {},
             onSettings: () {},
+            onPageActions: () {},
             onPage: (_) {},
           ),
         ),
@@ -60,5 +67,22 @@ void main() {
     );
     expect(spokenIcon('Downloaded'), findsOneWidget);
     expect(find.text('Ch. 1'), findsOneWidget);
+  });
+
+  testWidgets('WCAG 2.2 AAA: settings and controls', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ReaderSettingsPanel(
+            settings: const ReaderSettings(),
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await expectWcagAaa(tester);
+    await tester.tap(spokenIcon(ReaderMode.pagedRtl.label));
+    await tester.pumpAndSettle();
+    await expectWcagAaa(tester);
   });
 }

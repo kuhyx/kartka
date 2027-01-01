@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/library/data/local_progress_repository.dart';
@@ -32,7 +33,8 @@ void main() {
   Future<void> pumpButton(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildDarkTheme(),
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
         home: Scaffold(
           body: TrackButton(service: service, mangaKey: _k, title: 'Yotsuba'),
         ),
@@ -140,8 +142,10 @@ void main() {
 
   testWidgets('a status row paints a score behind its glyph', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
+      MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        home: const Scaffold(
           body: TrackStatusRow(
             TrackStatus(
               remoteId: '1',
@@ -188,5 +192,20 @@ void main() {
       ),
       'CURRENT · 3 / 10 chapters · score 8.5',
     );
+  });
+
+  testWidgets('WCAG 2.2 AAA: button, logged out, search, bound', (t) async {
+    await openSheet(t);
+    await expectWcagAaa(t);
+    await t.tap(find.bySemanticsLabel('Log in to ANILIST'));
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
+    await t.enterText(find.byType(TextField), 'Yotsuba to!');
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
+    await t.tap(find.text('Yotsuba to!').last);
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/browse/state/browse_language_store.dart';
 import 'package:kartka/browse/state/browse_shown_store.dart';
@@ -181,5 +182,13 @@ void main() {
     await t.tap(spokenIcon('Done'));
     await t.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('WCAG 2.2 AAA: the language chips and the picker', (t) async {
+    await Harness(sources: mixed()).pump(t, const BrowseTab());
+    await expectWcagAaa(t);
+    await openPicker(t);
+    expect(find.byType(CheckboxListTile), findsWidgets);
+    await expectWcagAaa(t);
   });
 }

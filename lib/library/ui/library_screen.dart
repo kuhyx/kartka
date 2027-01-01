@@ -73,7 +73,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
           ),
           IconButton(
-            color: AppPalette.accent,
+            color: Theme.of(context).colorScheme.onInverseSurface,
             icon: const Icon(Icons.undo, semanticLabel: 'Undo'),
             onPressed: () {
               messenger.hideCurrentSnackBar();

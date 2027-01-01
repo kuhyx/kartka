@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/routes.dart';
 import 'package:kartka/browse/browse_routes.dart';
@@ -82,6 +83,17 @@ void main() {
     await t.pumpAndSettle();
     expect(browser.finished, [Uri.parse('https://site.test/')]);
     router.dispose();
+  });
+
+  testWidgets('WCAG 2.2 AAA: challenge prompt and finish dialog', (t) async {
+    final src = FakeSource('wall')
+      ..challenge = ChallengeRequired(_wall, 'cloudflare');
+    final h = Harness(sources: [src], browser: FakeBrowser());
+    await h.pump(t, const SizedBox(), at: sourceRoute('wall'));
+    await expectWcagAaa(t);
+    await t.tap(find.bySemanticsLabel('Open in WebView'));
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
   });
 
   test('the platform default has no engine', () {

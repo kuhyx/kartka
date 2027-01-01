@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/browse/browse_routes.dart';
 import 'package:kartka/browse/ui/source_screen.dart';
@@ -110,5 +111,23 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Detail title'), findsOneWidget);
     expect(src.calls, contains('details:/m/0?x=1#f'));
+  });
+
+  testWidgets('WCAG 2.2 AAA: popular, search', (t) async {
+    final src = FakeSource('mangadex', pageCount: 1);
+    final h = Harness(sources: [src]);
+    await h.pump(t, const SizedBox(), at: sourceRoute('mangadex'));
+    await expectWcagAaa(t);
+    await t.tap(spokenIcon('Search'));
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
+  });
+
+  testWidgets('WCAG 2.2 AAA: a failing page', (t) async {
+    final src = FakeSource('mangadex', pageCount: 1)
+      ..failWith = StateError('x');
+    final h = Harness(sources: [src]);
+    await h.pump(t, const SizedBox(), at: sourceRoute('mangadex'));
+    await expectWcagAaa(t);
   });
 }

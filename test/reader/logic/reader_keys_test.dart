@@ -35,4 +35,14 @@ void main() {
     expect(key(LogicalKeyboardKey.escape), ReaderIntent.back);
     expect(key(LogicalKeyboardKey.keyQ), isNull);
   });
+
+  test('Enter, M and the context menu key show the controls', () {
+    for (final k in [
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.keyM,
+      LogicalKeyboardKey.contextMenu,
+    ]) {
+      expect(intentForKey(k, mode: ReaderMode.pagedLtr), ReaderIntent.menu);
+    }
+  });
 }

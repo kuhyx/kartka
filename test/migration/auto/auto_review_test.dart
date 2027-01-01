@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -85,7 +86,11 @@ Future<void> _pump(WidgetTester t, KartkaRegistry r) async {
   );
   addTearDown(router.dispose);
   await t.pumpWidget(
-    MaterialApp.router(theme: buildDarkTheme(), routerConfig: router),
+    MaterialApp.router(
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
+      routerConfig: router,
+    ),
   );
   await _settle(t);
 }
@@ -109,11 +114,13 @@ void main() {
     final r = await _registry(kv);
     await _pump(t, r);
     expect(find.text('1'), findsOne);
+    await expectWcagAaa(t);
     await t.tap(find.byIcon(Icons.rule));
     await _settle(t);
     expect(find.byType(MigrationWalkScreen), findsOne);
     expect(find.text('Old Site'), findsOne);
     expect(find.byKey(const ValueKey('candidate-/best/op')), findsOne);
+    await expectWcagAaa(t);
   });
 
   testWidgets('no tile without misses to review', (t) async {

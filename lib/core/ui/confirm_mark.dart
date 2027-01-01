@@ -15,7 +15,6 @@ Future<bool> confirmMark(
   String confirmSemanticLabel = 'Delete',
   int count = 0,
 }) async {
-  final error = Theme.of(context).colorScheme.error;
   final ok = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
@@ -26,7 +25,8 @@ Future<bool> confirmMark(
           child: Icon(
             icon,
             size: 48,
-            color: error,
+            // The dialog's own context: the ink follows a theme switch.
+            color: Theme.of(dialog).colorScheme.error,
             semanticLabel: semanticLabel,
           ),
         ),

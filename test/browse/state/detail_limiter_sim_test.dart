@@ -31,11 +31,9 @@ class _Limiter {
     final done = _tail.then((_) async {
       while (true) {
         final at = now();
-        _admitted.removeWhere((t) => at - t >= const Duration(seconds: 1));
+        _admitted.removeWhere((t) => at - t >= Duration(seconds: 1));
         if (_admitted.length < 2) break;
-        await Future<void>.delayed(
-          _admitted.first + const Duration(seconds: 1) - at,
-        );
+        await Future<void>.delayed(_admitted.first + Duration(seconds: 1) - at);
       }
       _admitted.add(now());
     });

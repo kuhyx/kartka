@@ -1,3 +1,5 @@
+import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 import 'package:kartka/sources/mangadex/mangadex_settings.dart';
@@ -13,6 +15,8 @@ void main() {
     await tester.runAsync(() => store.ready);
     await tester.pumpWidget(
       MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
         home: Scaffold(body: MangadexSettingsTile(store: store)),
       ),
     );
@@ -88,5 +92,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(store.value.languages, ['en']);
+  });
+
+  testWidgets('WCAG 2.2 AAA: the tile and its dialog', (tester) async {
+    await pumpTile(tester);
+    await expectWcagAaa(tester);
+    await tester.tap(find.byType(ListTile));
+    await tester.pumpAndSettle();
+    await expectWcagAaa(tester);
   });
 }

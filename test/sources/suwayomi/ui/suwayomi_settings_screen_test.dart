@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,7 +31,8 @@ void main() {
   }) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildDarkTheme(),
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
         home: SuwayomiSettingsScreen(
           store: store,
           testConnection:
@@ -113,6 +115,8 @@ void main() {
   testWidgets('Escape goes back', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () => Navigator.of(context).push(
@@ -146,5 +150,11 @@ void main() {
       find.text("Couldn't decrypt synced Suwayomi password"),
       findsOneWidget,
     );
+  });
+
+  testWidgets('WCAG 2.2 AAA: the settings', (tester) async {
+    await store.save(fixtureSettings);
+    await pump(tester);
+    await expectWcagAaa(tester);
   });
 }

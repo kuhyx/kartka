@@ -14,12 +14,16 @@ enum ReaderIntent {
 
   /// Leave the reader.
   back,
+
+  /// Show or hide the controls, as a centre tap does.
+  menu,
 }
 
 /// Maps a desktop key press to a [ReaderIntent], or null when unbound.
 ///
 /// Horizontal arrows follow the screen, so right-to-left mode mirrors them;
-/// vertical arrows, Space and PgUp/PgDn always mean forward/back.
+/// vertical arrows, Space and PgUp/PgDn always mean forward/back. Enter, M
+/// and the context menu key show the controls.
 ReaderIntent? intentForKey(
   LogicalKeyboardKey key, {
   required ReaderMode mode,
@@ -44,5 +48,10 @@ ReaderIntent? intentForKey(
   }
   if (key == LogicalKeyboardKey.keyF) return ReaderIntent.toggleFullscreen;
   if (key == LogicalKeyboardKey.escape) return ReaderIntent.back;
+  if (key == LogicalKeyboardKey.enter ||
+      key == LogicalKeyboardKey.keyM ||
+      key == LogicalKeyboardKey.contextMenu) {
+    return ReaderIntent.menu;
+  }
   return null;
 }

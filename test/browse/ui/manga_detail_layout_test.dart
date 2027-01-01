@@ -144,8 +144,8 @@ void main() {
         matching: find.byType(DecoratedBox),
       ),
     );
-    expect((dot.decoration as BoxDecoration).color, AppPalette.accent);
     final scheme = Theme.of(t.element(find.text('Ch. 1'))).colorScheme;
+    expect((dot.decoration as BoxDecoration).color, scheme.primary);
     Color? colorOf(String text) => t.widget<Text>(find.text(text)).style?.color;
     expect(colorOf('Ch. 1'), scheme.onSurfaceVariant);
     expect(colorOf('Ch. 3'), scheme.onSurface);

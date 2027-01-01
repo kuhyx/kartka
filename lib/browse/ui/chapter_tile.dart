@@ -56,7 +56,7 @@ class ChapterTile extends StatelessWidget {
           ? const SizedBox(width: AppSpacing.sm)
           : AppDot(
               key: ValueKey('unread-dot-${chapter.url}'),
-              color: AppPalette.accent,
+              color: theme.colorScheme.primary,
             ),
       title: Text(
         chapter.name,

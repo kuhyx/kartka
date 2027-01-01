@@ -1,3 +1,5 @@
+import 'package:design_system/testing.dart';
+
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -72,5 +74,18 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Hidden'), findsNothing);
     expect(only.calls, isEmpty);
+  });
+
+  testWidgets('WCAG 2.2 AAA: blank, results, errors and empties', (t) async {
+    final ok = FakeSource('a', name: 'Good', perPage: 2);
+    final bad = FakeSource('b', name: 'Broken')..failWith = StateError('down');
+    final empty = FakeSource('c', name: 'Empty', perPage: 0);
+    final h = Harness(sources: [ok, bad, empty]);
+    await h.pump(t, const GlobalSearchScreen());
+    await expectWcagAaa(t);
+    await t.enterText(find.byKey(const ValueKey('global-search')), 'gate');
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
   });
 }

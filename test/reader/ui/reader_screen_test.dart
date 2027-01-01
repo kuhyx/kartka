@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/reader/logic/reader_mode.dart';
@@ -77,7 +78,7 @@ void main() {
     await h.settle(tester);
     expect(find.text('4 / 4'), findsOneWidget);
     // Word-free: icon-only controls have one-word tooltips
-    // (Back, Fullscreen, Settings, Previous, Next).
+    // (Back, Fullscreen, Settings, Previous, Page, Next).
     expect(
       find.byWidgetPredicate(
         (w) =>
@@ -88,6 +89,7 @@ void main() {
               'Fullscreen',
               'Settings',
               'Previous',
+              'Page',
               'Next',
             ].contains(w.message),
       ),
@@ -158,5 +160,16 @@ void main() {
     h.system.reported = false;
     await key(tester, LogicalKeyboardKey.keyF);
     expect(h.system.fullscreen, [false, true]);
+  });
+
+  testWidgets('WCAG 2.2 AAA: page, menu, settings', (tester) async {
+    await ltr(tester);
+    await expectWcagAaa(tester);
+    await tester.tapAt(const Offset(400, 300));
+    await h.settle(tester);
+    await expectWcagAaa(tester);
+    await tester.tap(spokenIcon('Reader settings'));
+    await h.settle(tester);
+    await expectWcagAaa(tester);
   });
 }

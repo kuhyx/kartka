@@ -1,6 +1,9 @@
+import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/browse/browse_routes.dart';
 import 'package:kartka/browse/state/browse_content_type_store.dart';
+import 'package:kartka/browse/ui/content_type_toggle.dart';
 import 'package:kartka/core/source/content_type.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 import 'package:material_ui/material_ui.dart';
@@ -150,5 +153,21 @@ void main() {
     await _tick(t, 'Manhwa');
     expect(typed.calls.last, 'search/manga+manhwa');
     expect(plain.calls, ['search(gate):1', 'search(gate):1']);
+  });
+
+  testWidgets('WCAG 2.2 AAA: the types sheet', (t) async {
+    final store = await _store(MemoryKeyValueStore());
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        home: Scaffold(body: ContentTypeToggle(store, applied: false)),
+      ),
+    );
+    await expectWcagAaa(t);
+    await t.tap(spokenIcon(_types));
+    await t.pumpAndSettle();
+    expect(find.byType(CheckboxListTile), findsWidgets);
+    await expectWcagAaa(t);
   });
 }

@@ -115,7 +115,8 @@ class _Figure extends StatelessWidget {
         children: [
           Icon(icon, size: 16),
           const SizedBox(width: AppSpacing.xs),
-          Text(value),
+          // Wraps where the figure is wider than the window.
+          Flexible(child: Text(value)),
         ],
       ),
     ),

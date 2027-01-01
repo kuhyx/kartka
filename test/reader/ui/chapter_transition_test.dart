@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart' show WaitWatch;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
@@ -116,5 +117,31 @@ void main() {
     expect(find.byType(WaitWatch), findsNothing);
     await pump(tester, forward: false, checking: true);
     expect(find.text('Checking'), findsNothing);
+  });
+
+  testWidgets('WCAG 2.2 AAA: on its way, failed and finished', (tester) async {
+    Future<void> show({String? target, String? error}) => tester.pumpWidget(
+      MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        home: Scaffold(
+          body: ChapterTransition(
+            forward: true,
+            currentName: 'Ch. 5',
+            targetName: target,
+            error: error,
+            onRetry: () {},
+          ),
+        ),
+      ),
+    );
+    await show(target: 'Ch. 6');
+    await expectWcagAaa(tester);
+    await show(target: 'Ch. 6', error: 'HTTP 503');
+    await tester.pump(const Duration(seconds: 1));
+    await expectWcagAaa(tester);
+    await show();
+    await tester.pump(const Duration(seconds: 1));
+    await expectWcagAaa(tester);
   });
 }

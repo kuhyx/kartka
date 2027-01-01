@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/source_health/feed/fixture_feed.dart';
@@ -246,5 +247,15 @@ void main() {
       tester.widget<SourceDetailPage>(find.byType(SourceDetailPage)).record.id,
       'local',
     );
+  });
+
+  testWidgets('WCAG 2.2 AAA: the grid, the filters and a card', (t) async {
+    await pumpTab(t);
+    await expectWcagAaa(t);
+    await openFilters(t);
+    await expectWcagAaa(t);
+    await closeSheet(t);
+    await openCard(t, 'mangadex');
+    await expectWcagAaa(t);
   });
 }

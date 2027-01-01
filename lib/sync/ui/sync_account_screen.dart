@@ -75,7 +75,10 @@ class _SyncAccountScreenState extends State<SyncAccountScreen> {
         size: 16,
         semanticLabel: 'Last sync: ${syncStamp(_status.lastSync) ?? 'never'}',
       ),
-      if (stamp != null) ...[const SizedBox(width: AppSpacing.xs), Text(stamp)],
+      if (stamp != null) ...[
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(child: Text(stamp)),
+      ],
     ],
   );
 

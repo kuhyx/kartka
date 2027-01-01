@@ -69,7 +69,18 @@ class ReaderPageImage extends StatelessWidget {
             _failed(context, redactUrlQueries('$e')),
       );
       if (hold == null) return image;
-      return AppTap(onTap: null, onLongPress: () => hold(data), child: image);
+      // The reader holds the keyboard focus for the page: Enter does what a
+      // tap does, and the controls have a button for what a hold does.
+      return Semantics(
+        focusable: true,
+        focused: Focus.maybeOf(context)?.hasPrimaryFocus ?? false,
+        child: AppTap(
+          onTap: null,
+          onLongPress: () => hold(data),
+          label: 'Page $pageNumber',
+          child: image,
+        ),
+      );
     },
   );
 

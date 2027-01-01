@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/sources/suwayomi/suwayomi_extensions.dart';
 import 'package:kartka/sources/suwayomi/ui/extensions_screen.dart';
@@ -150,5 +151,18 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(catalog.uninstalled, isEmpty);
+  });
+
+  testWidgets('WCAG 2.2 AAA: the keep-list and its counted confirm', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.tap(find.bySemanticsLabel('Uninstall all but ticked'));
+    await tester.pumpAndSettle();
+    await expectWcagAaa(tester);
+    await tester.tap(find.bySemanticsLabel('Uninstall the unticked'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(Badge, '3'), findsOneWidget);
+    await expectWcagAaa(tester);
   });
 }

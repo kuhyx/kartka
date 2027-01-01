@@ -193,7 +193,8 @@ class Harness {
           BrowseScope(
             deps: deps,
             child: MaterialApp.router(
-              theme: buildDarkTheme(),
+              theme: buildLightTheme(),
+              darkTheme: buildDarkTheme(),
               routerConfig: router,
             ),
           ),

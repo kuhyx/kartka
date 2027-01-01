@@ -1,3 +1,5 @@
+import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:crdt_sync_flutter/testing/fake_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/sync/sync_status.dart';
@@ -15,7 +17,11 @@ Future<FakeAccountController> _pump(
 ) async {
   final fake = FakeAccountController(status);
   await tester.pumpWidget(
-    MaterialApp(home: SyncAccountScreen(controller: fake)),
+    MaterialApp(
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
+      home: SyncAccountScreen(controller: fake),
+    ),
   );
   return fake;
 }
@@ -85,7 +91,11 @@ void main() {
     installFakeSecureStorage();
     SharedPreferences.setMockInitialValues({});
     await t.pumpWidget(
-      MaterialApp(home: buildAccountSettingsScreen(route: GoogleRoute.plugin)),
+      MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        home: buildAccountSettingsScreen(route: GoogleRoute.plugin),
+      ),
     );
     await t.pumpAndSettle();
     expect(find.bySemanticsLabel('Sync settings'), findsOneWidget);
@@ -128,7 +138,11 @@ void main() {
     installFakeSecureStorage();
     SharedPreferences.setMockInitialValues({});
     await t.pumpWidget(
-      MaterialApp(home: buildAccountSettingsScreen(route: GoogleRoute.none)),
+      MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        home: buildAccountSettingsScreen(route: GoogleRoute.none),
+      ),
     );
     await t.pumpAndSettle();
     expect(find.bySemanticsLabel('Sign in with Google'), findsNothing);
@@ -139,7 +153,11 @@ void main() {
     installFakeSecureStorage();
     SharedPreferences.setMockInitialValues({});
     await t.pumpWidget(
-      MaterialApp(home: buildAccountSettingsScreen(route: GoogleRoute.none)),
+      MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        home: buildAccountSettingsScreen(route: GoogleRoute.none),
+      ),
     );
     await t.pumpAndSettle();
     await t.enterText(
@@ -155,5 +173,18 @@ void main() {
     });
     await t.pumpAndSettle();
     expect(find.bySemanticsLabel('Connect Firebase'), findsOneWidget);
+  });
+
+  testWidgets('WCAG 2.2 AAA: every sync state', (t) async {
+    final fake = await _pump(t, const SyncStatus(phase: SyncPhase.signedOut));
+    await expectWcagAaa(t);
+    for (final status in [
+      SyncStatus(phase: SyncPhase.idle, lastSync: DateTime(2026, 10, 24)),
+      const SyncStatus(phase: SyncPhase.error, message: 'HTTP 401'),
+    ]) {
+      fake.emit(status);
+      await t.pump();
+      await expectWcagAaa(t);
+    }
   });
 }

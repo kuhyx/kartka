@@ -1,3 +1,5 @@
+import 'package:design_system/testing.dart';
+
 import 'dart:typed_data';
 
 import 'package:design_system/design_system.dart';
@@ -89,7 +91,11 @@ Future<_H> _pump(
     ],
   );
   await t.pumpWidget(
-    MaterialApp.router(theme: buildDarkTheme(), routerConfig: router),
+    MaterialApp.router(
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
+      routerConfig: router,
+    ),
   );
   await t.pumpAndSettle();
   return h;
@@ -240,5 +246,20 @@ void main() {
     expect(find.text('Akira'), findsOneWidget);
     expect(spokenIcon('Check for updates'), findsNothing);
     expect(find.byType(RefreshIndicator), findsNothing);
+  });
+
+  testWidgets('WCAG 2.2 AAA: the feed and its sheet', (t) async {
+    await _pump(t);
+    await expectWcagAaa(t);
+    await t.tap(find.byType(UpdateTile));
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
+  });
+
+  testWidgets('WCAG 2.2 AAA: no updates, with and without updater', (t) async {
+    await _pump(t, seed: false);
+    await expectWcagAaa(t);
+    await _pump(t, seed: false, withUpdater: false);
+    await expectWcagAaa(t);
   });
 }

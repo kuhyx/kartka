@@ -91,9 +91,9 @@ class ImportPreview extends StatelessWidget {
         _Row(Icons.done_all, '${s.chaptersRead}', spoken: 'Chapters read'),
         _Row(Icons.sync_alt, bound, spoken: 'Tracker links'),
         if (!bindTrackers && s.trackersImported > 0)
-          const Icon(
+          Icon(
             Icons.link_off,
-            color: AppPalette.warning,
+            color: context.statusColors.warning,
             semanticLabel: 'Tracking is not installed; tracker links skipped',
           ),
         if (others.isNotEmpty)

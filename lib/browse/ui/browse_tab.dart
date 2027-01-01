@@ -109,6 +109,8 @@ class _BrowseTabState extends State<BrowseTab> {
                   // A new chip starts on its first page.
                   key: ValueKey(section?.language),
                   itemCount: list.length,
+                  // Three tiles across 320 px cut their top row off.
+                  columns: MediaQuery.sizeOf(context).width < 360 ? 2 : 3,
                   minSquare: 0.7,
                   itemBuilder: (_, i) =>
                       SourceTile(list[i], ranks[list[i].id], health),

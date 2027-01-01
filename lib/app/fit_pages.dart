@@ -17,6 +17,7 @@ class FitPages extends StatefulWidget {
     this.columns = 3,
     this.labelHeight = 0,
     this.minSquare = 1,
+    this.minHeight = 0,
     this.spacing = AppSpacing.sm,
     this.padding = const EdgeInsets.symmetric(horizontal: AppSpacing.md),
     this.trailing = const [],
@@ -38,6 +39,9 @@ class FitPages extends StatefulWidget {
 
   /// Least square side, as a fraction of the column width.
   final double minSquare;
+
+  /// Least cell height, for a cell of text that must hold it at any size.
+  final double minHeight;
 
   /// Gap between cells, both ways, and above the page indicator.
   final double spacing;
@@ -95,7 +99,10 @@ class _FitPagesState extends State<FitPages> {
       );
       final cellW = (inner - w.spacing * (columns - 1)) / columns;
       final height = box.maxHeight - w.padding.vertical;
-      final minCellH = cellW * w.minSquare + w.labelHeight;
+      final minCellH = math.max(
+        cellW * w.minSquare + w.labelHeight,
+        w.minHeight,
+      );
       var rows = _rowsFor(height, minCellH);
       if (w.trailing.isNotEmpty || _pagesFor(rows * columns) > 1) {
         rows = _rowsFor(height - _indicator, minCellH);

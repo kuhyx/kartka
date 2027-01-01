@@ -92,22 +92,30 @@ class _LibraryCellState extends State<LibraryCell> {
                           child: Badge(label: Text('${item.unreadCount}')),
                         ),
                       if (!item.sourceAvailable)
-                        const Positioned(
+                        Positioned(
                           bottom: AppSpacing.xs,
                           right: AppSpacing.xs,
-                          child: Icon(
-                            Icons.cloud_off,
-                            color: AppPalette.warning,
-                            semanticLabel: 'Source unavailable',
+                          child: AppCard(
+                            // A fill of its own: seen on any cover art.
+                            padding: EdgeInsets.zero,
+                            child: Icon(
+                              Icons.cloud_off,
+                              color: context.statusColors.warning,
+                              semanticLabel: 'Source unavailable',
+                            ),
                           ),
                         ),
                       if (widget.selected)
-                        const Positioned(
+                        Positioned(
                           top: AppSpacing.xs,
                           right: AppSpacing.xs,
-                          child: Icon(
-                            Icons.check_circle,
-                            color: AppPalette.accent,
+                          child: AppCard(
+                            // A fill of its own: seen on any cover art.
+                            padding: EdgeInsets.zero,
+                            child: Icon(
+                              Icons.check_circle,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           ),
                         ),
                     ],

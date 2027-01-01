@@ -195,6 +195,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
         if (event is KeyDownEvent) _toggleFullscreen();
       case ReaderIntent.back:
         if (event is KeyDownEvent) widget.onExit();
+      case ReaderIntent.menu:
+        // Enter on a focused button presses that button.
+        if (event.logicalKey == LogicalKeyboardKey.enter &&
+            !node.hasPrimaryFocus) {
+          return KeyEventResult.ignored;
+        }
+        if (event is KeyDownEvent) setState(() => _menu = !_menu);
     }
     return KeyEventResult.handled;
   }

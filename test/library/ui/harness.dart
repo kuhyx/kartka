@@ -31,7 +31,11 @@ Future<GoRouter> pumpLibrary(WidgetTester tester, LibraryDeps deps) async {
     ],
   );
   await tester.pumpWidget(
-    MaterialApp.router(theme: buildDarkTheme(), routerConfig: router),
+    MaterialApp.router(
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
+      routerConfig: router,
+    ),
   );
   await tester.pumpAndSettle();
   return router;

@@ -1,3 +1,5 @@
+import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/source_health/model/source_health_record.dart';
@@ -16,7 +18,8 @@ Future<void> pumpDetail(
   tallSurface(tester);
   await tester.pumpWidget(
     MaterialApp(
-      theme: tallTheme(),
+      theme: tallTheme(buildLightTheme()),
+      darkTheme: tallTheme(),
       home: Builder(
         builder: (context) => TextButton(
           onPressed: () => Navigator.of(context).push(
@@ -101,5 +104,10 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byType(SourceDetailPage), findsNothing);
+  });
+
+  testWidgets('WCAG 2.2 AAA: a low source explained', (tester) async {
+    await pumpDetail(tester, fixtureRecord('plugin:comick'));
+    await expectWcagAaa(tester);
   });
 }

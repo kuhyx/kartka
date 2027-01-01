@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/ui/spoken_label.dart';
 import 'package:kartka/source_health/feed/fixture_feed.dart';
@@ -109,5 +110,34 @@ void main() {
     expect(spokenIcon('No names'), findsOne);
     await tester.pumpWidget(host(const SkippedPage(meta: SourceHealthMeta())));
     expect(spokenIcon('Nothing was skipped'), findsOne);
+  });
+
+  testWidgets('WCAG 2.2 AAA: skipped groups, open and none', (tester) async {
+    await tester.pumpWidget(
+      host(
+        const SkippedPage(
+          meta: SourceHealthMeta(
+            runId: 'r1',
+            skipped: [
+              SkippedGroup(index: 'x', reason: 'odd', count: 1),
+              SkippedGroup(
+                index: 'y',
+                reason: 'dead',
+                count: 2,
+                names: ['One Site', 'Another Site'],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await expectWcagAaa(tester);
+    await tester.tap(find.text('x · odd · 1'));
+    await tester.tap(find.text('y · dead · 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Another Site'), findsOneWidget);
+    await expectWcagAaa(tester);
+    await tester.pumpWidget(host(const SkippedPage(meta: SourceHealthMeta())));
+    await expectWcagAaa(tester);
   });
 }

@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/browse/source_health_lookup.dart';
 import 'package:kartka/browse/state/shared_health_lookup.dart';
@@ -118,6 +119,27 @@ void main() {
       find.descendant(of: sheet, matching: find.text('badge:cut+engine')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('WCAG 2.2 AAA: grid, source sheet, no sources', (t) async {
+    final h = Harness(
+      sources: sources,
+      health: const FakeHealth({
+        'suwayomi:1': SourceHealthSummary(
+          rank: 7,
+          verdict: HealthVerdict.cut,
+          needsBrowserEngine: true,
+        ),
+      }),
+    );
+    await h.pump(t, const BrowseTab());
+    await expectWcagAaa(t);
+    await t.longPress(find.text('Alpha'));
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
+
+    await Harness(sources: []).pump(t, const BrowseTab());
+    await expectWcagAaa(t);
   });
 
   testWidgets('without health: name order and no badges', (t) async {

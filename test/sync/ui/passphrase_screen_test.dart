@@ -1,3 +1,5 @@
+import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/sync/sync_status.dart';
 import 'package:kartka/sync/ui/sync_account_screen.dart';
@@ -20,7 +22,13 @@ Future<FakeAccountController> _pump(
     passphrase: passphrase,
     problemsNow: problems,
   );
-  await t.pumpWidget(MaterialApp(home: SyncAccountScreen(controller: fake)));
+  await t.pumpWidget(
+    MaterialApp(
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
+      home: SyncAccountScreen(controller: fake),
+    ),
+  );
   await t.pumpAndSettle();
   return fake;
 }
@@ -95,5 +103,13 @@ void main() {
     await _pump(t, passphrase: true, problems: _problem);
     expect(find.byType(AlertDialog), findsNothing);
     expect(_problems(t), [_problem.values.single]);
+  });
+
+  testWidgets('WCAG 2.2 AAA: the dialog and a sync problem', (t) async {
+    await _pump(t, problems: _problem);
+    await expectWcagAaa(t);
+    await t.tap(find.bySemanticsLabel('Cancel'));
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
   });
 }

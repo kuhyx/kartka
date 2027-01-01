@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/app/routes.dart';
 import 'package:kartka/core/models/models.dart';
@@ -178,5 +179,41 @@ void main() {
     await t.tap(spokenIcon('Retry'));
     await t.pumpAndSettle();
     expect(find.text('Detail title'), findsOneWidget);
+  });
+
+  testWidgets('WCAG 2.2 AAA: details and the menu', (t) async {
+    await _open(t);
+    await expectWcagAaa(t);
+    await t.tap(find.byKey(const ValueKey('detail-header')));
+    await t.pumpAndSettle();
+    await expectWcagAaa(t);
+    await _menu(t);
+    final fab = find.byType(FloatingActionButton);
+    final menu = find.byType(MenuItemButton);
+    expect(
+      t
+          .getRect(menu.first)
+          .expandToInclude(t.getRect(menu.last))
+          .overlaps(t.getRect(fab)),
+      isTrue,
+    );
+    await expectWcagAaa(
+      t,
+      except: {fab: 'lies under the open menu, audited above without it'},
+    );
+  });
+
+  testWidgets('WCAG 2.2 AAA: failed and unavailable', (t) async {
+    final src = FakeSource('mangadex')..failWith = StateError('down');
+    final h = Harness(sources: [src], withCovers: false);
+    await h.pump(t, const SizedBox(), at: mangaRoute('mangadex', _url));
+    await expectWcagAaa(t);
+    final other = Harness();
+    await other.pump(
+      t,
+      const SizedBox(),
+      at: mangaRoute('sy-builtin:42', _url),
+    );
+    await expectWcagAaa(t);
   });
 }

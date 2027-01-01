@@ -17,6 +17,7 @@ class ReaderControls extends StatelessWidget {
     required this.onFullscreen,
     required this.onSettings,
     required this.onPage,
+    required this.onPageActions,
     this.onPreviousChapter,
     this.onNextChapter,
     super.key,
@@ -48,6 +49,9 @@ class ReaderControls extends StatelessWidget {
 
   /// Opens reader settings.
   final VoidCallback onSettings;
+
+  /// Offers to save or translate the page on screen.
+  final VoidCallback onPageActions;
 
   /// Jumps to a page.
   final ValueChanged<int> onPage;
@@ -130,6 +134,14 @@ class ReaderControls extends StatelessWidget {
                       rightToLeft: mode.reversed,
                       onChanged: onPage,
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.more_horiz,
+                      semanticLabel: 'Save or translate page',
+                    ),
+                    tooltip: 'Page',
+                    onPressed: onPageActions,
                   ),
                   IconButton(
                     icon: const Icon(

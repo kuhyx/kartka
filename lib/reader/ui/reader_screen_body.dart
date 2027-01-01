@@ -86,6 +86,23 @@ extension on _ReaderScreenState {
     );
   }
 
+  /// [_offerPage] for the page on screen, for those who cannot hold it.
+  Future<void> _offerShownPage() async {
+    final s = _session;
+    final segment = s.segment;
+    final index = s.page;
+    final flat = s.strip.offsetOf(segment) + index;
+    final Uint8List bytes;
+    try {
+      bytes =
+          await (_english.of(s.segments[segment].url, index) ?? s.image(flat));
+    } on Object {
+      // The page itself shows why it failed, with its retry button.
+      return;
+    }
+    if (mounted) _offerPage(segment, index, bytes);
+  }
+
   /// Plans the decode of the next two pages and the one behind (not the page
   /// on screen: its own image decodes it), at the size [ReaderPageImage]
   /// draws them, once the reader has settled on a page. The pages ahead stay
@@ -123,6 +140,7 @@ extension on _ReaderScreenState {
       onMode: (m) => unawaited(s.setMode(m)),
       onFullscreen: _toggleFullscreen,
       onSettings: () => unawaited(_showSettings()),
+      onPageActions: () => unawaited(_offerShownPage()),
       onPage: (p) =>
           _view.jumpToItem(s.strip.itemForPage(p, segment: s.segment)),
       onPreviousChapter: previous == null ? null : () => _openChapter(previous),

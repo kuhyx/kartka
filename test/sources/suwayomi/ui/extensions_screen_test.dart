@@ -1,3 +1,5 @@
+import 'package:design_system/testing.dart';
+
 import 'dart:convert';
 
 import 'package:design_system/design_system.dart';
@@ -42,7 +44,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildDarkTheme(),
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
         home: ExtensionsScreen(api: api, diagnostics: log),
       ),
     );
@@ -179,7 +182,8 @@ void main() {
     });
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildDarkTheme(),
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () => Navigator.of(context).push(
@@ -213,5 +217,10 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byType(ExtensionsScreen), findsNothing);
+  });
+
+  testWidgets('WCAG 2.2 AAA: the extension lists', (tester) async {
+    await pump(tester, api(fixtureHttp(_fixtures)));
+    await expectWcagAaa(tester);
   });
 }

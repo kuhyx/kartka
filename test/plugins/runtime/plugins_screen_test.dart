@@ -1,5 +1,7 @@
+import 'package:design_system/testing.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart' show LicenseRegistry;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kartka/app/registry.dart';
@@ -48,7 +50,8 @@ void main() {
   Future<void> open(WidgetTester t) async {
     await t.pumpWidget(
       MaterialApp(
-        theme: buildDarkTheme(),
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
         home: PluginsScreen(manager: manager),
       ),
     );
@@ -72,6 +75,8 @@ void main() {
   testWidgets('the add row shows a spinner while busy', (t) async {
     await t.pumpWidget(
       MaterialApp(
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
         home: Scaffold(
           body: AddRepoRow(
             controller: TextEditingController(),
@@ -243,5 +248,24 @@ void main() {
     await t.tap(find.byIcon(Icons.extension_outlined));
     await t.pumpAndSettle();
     expect(find.byType(PluginsScreen), findsOneWidget);
+  });
+
+  testWidgets('WCAG 2.2 AAA: no plugins, and a repository', (t) async {
+    await open(t);
+    await expectWcagAaa(t);
+    await addRepo(t, repo);
+    await expectWcagAaa(t);
+    await t.tap(find.byKey(const Key('plugin-languages')));
+    await t.pumpAndSettle();
+    expect(find.byType(CheckboxListTile), findsWidgets);
+    await expectWcagAaa(t);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.download).first);
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Uninstall Demo Site'));
+    await t.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await expectWcagAaa(t);
   });
 }
