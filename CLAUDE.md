@@ -22,8 +22,8 @@ embedder, which manages ~20 fps at 4K.
 - nightly: `scripts/nightly.sh`
 - test-changed: `scripts/test_changed.sh`
 - lint: n/a: dropped (kuhy, 2026-11-27)
-- coverage: n/a: dropped (kuhy, 2026-11-27)
-- coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
+- coverage: `flutter test --coverage --reporter=failures-only`
+- coverage-gaps: `coverage-gaps coverage/lcov.info`
 - build-android: `scripts/build_android.sh [release|profile] [step]` (arm64 APK in `build/app/outputs/flutter-apk/`)
 - deploy: `scripts/deploy.sh`
   (pulls ~/src/kartka, installs on the Pixel + desktop, health-checks; `--verify-only` checks only)
