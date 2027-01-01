@@ -193,9 +193,7 @@ void main() {
     stub.refresh = const Duration(milliseconds: 1500);
     final o = _Open(stub);
     // A cold start's chapter list refreshes fill the client's 3 slots.
-    for (var i = 0; i < 3; i++) {
-      unawaited(o.source.chapters(_manga).then<void>((_) {}));
-    }
+    final refreshes = [for (var i = 0; i < 3; i++) o.source.chapters(_manga)];
     await Future<void>.delayed(const Duration(milliseconds: 100));
     // The Updates sheet warms the chapter a tap most likely opens.
     o.cache.warm(o.source, _chapter);
@@ -207,6 +205,8 @@ void main() {
     expect(await o.probes(), isEmpty);
     expect(o.imageOut! - o.tapped!, lessThan(const Duration(seconds: 1)));
     o.session.dispose();
+    // They would ask the closed stub again, in the middle of a later test.
+    await Future.wait(refreshes);
   });
 
   test('a cold open, nothing queued: page 1 under 1 s', () async {

@@ -3,3 +3,5 @@ tags:
     skip: "live network"
 # One compile for all files, which the board's build wrapper reads (scripts/test_all.sh):
 # buildlock: one-compile
+# A coverage run compiles one file for all tests, in four parts side by side:
+# buildlock: one-bundle-coverage
