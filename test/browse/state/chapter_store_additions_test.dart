@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/browse/state/chapter_store.dart';
 import 'package:kartka/browse/state/store_chapter_update_checker.dart';
 import 'package:kartka/core/models/models.dart';
-import 'package:kartka/platform/key_value_store.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
 
 import '../fakes.dart';

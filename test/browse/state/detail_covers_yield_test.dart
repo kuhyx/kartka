@@ -7,7 +7,6 @@ import 'package:kartka/browse/browse_scope.dart';
 import 'package:kartka/browse/source_registry.dart';
 import 'package:kartka/browse/state/browse_language_store.dart';
 import 'package:kartka/browse/state/chapter_store.dart';
-import 'package:kartka/browse/state/detail_prefetch.dart';
 import 'package:kartka/browse/state/manga_detail_controller.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/source_provider.dart';
