@@ -7,7 +7,7 @@
     "build": "node build.mjs"
   },
   "dependencies": {
-    "node-html-parser": "9.0.12"
+    "node-html-parser": "9.1.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
