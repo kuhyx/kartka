@@ -1,11 +1,10 @@
 // WCAG 2.2 AAA on the library, its states and the categories screen.
-import '../../helpers/spoken_icon.dart';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/spoken_icon.dart';
 import '../support/fakes.dart';
 import 'harness.dart';
 

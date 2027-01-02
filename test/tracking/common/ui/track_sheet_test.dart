@@ -1,5 +1,5 @@
-import 'package:design_system/testing.dart';
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/library/data/local_progress_repository.dart';
 import 'package:kartka/platform/memory/memory_platform.dart';

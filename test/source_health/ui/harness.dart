@@ -26,9 +26,9 @@ Widget host(Widget child) => MaterialApp(
   home: Scaffold(body: child),
 );
 
-/// The [StatusPill]s spoken as [label].
+/// The [StatusMark]s spoken as [label].
 Finder pill(String label) =>
-    find.byWidgetPredicate((w) => w is StatusPill && w.semanticLabel == label);
+    find.byWidgetPredicate((w) => w is StatusMark && w.semanticLabel == label);
 
 /// A tall test surface so every card of the list is built.
 void tallSurface(WidgetTester tester) {

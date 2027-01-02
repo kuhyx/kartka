@@ -1,7 +1,6 @@
-import 'package:design_system/testing.dart';
-
 import 'dart:convert';
 
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/settings/settings_sync.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';

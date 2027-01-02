@@ -1,9 +1,8 @@
-import 'package:design_system/design_system.dart';
-import 'package:design_system/testing.dart';
-
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/backup_import/backup_importer.dart';
 import 'package:kartka/backup_import/import_controller.dart';

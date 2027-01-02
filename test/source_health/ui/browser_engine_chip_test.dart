@@ -37,15 +37,13 @@ void main() {
     expect(find.text('#1'), findsOne);
   });
 
-  testWidgets('the chip is a warning-coloured pill with a spoken label', (
-    tester,
-  ) async {
+  testWidgets('the chip is a warning mark with a spoken label', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(host(const BrowserEngineChip()));
     expect(find.bySemanticsLabel('Warning: needs a browser engine'), findsOne);
     expect(
-      tester.widget<AppPill>(find.byType(AppPill)).tone,
-      AppPillTone.warning,
+      tester.widget<StatusMark>(find.byType(StatusMark)).tone,
+      AppTone.warning,
     );
     handle.dispose();
   });

@@ -15,11 +15,11 @@ Color verdictFill(BuildContext context, HealthVerdict v) {
   };
 }
 
-/// The pill tone for a verdict, as [verdictFill].
-AppPillTone verdictTone(HealthVerdict v) => switch (v) {
-  HealthVerdict.keep => AppPillTone.success,
-  HealthVerdict.cut => AppPillTone.danger,
-  HealthVerdict.pending => AppPillTone.warning,
+/// The tone for a verdict, as [verdictFill].
+AppTone verdictTone(HealthVerdict v) => switch (v) {
+  HealthVerdict.keep => AppTone.success,
+  HealthVerdict.cut => AppTone.danger,
+  HealthVerdict.pending => AppTone.warning,
 };
 
 /// The theme's status colours, falling back to the frozen palette.
@@ -27,15 +27,15 @@ AppStatusColors statusColors(BuildContext context) =>
     Theme.of(context).extension<AppStatusColors>() ??
     const AppStatusColors.standard();
 
-/// A status [AppPill]: [icon] plus an optional number [text]. It paints no
+/// A status: [icon] in its tone plus an optional number [text]. It paints no
 /// words: [semanticLabel] names it.
-class StatusPill extends StatelessWidget {
-  /// Creates a pill.
+class StatusMark extends StatelessWidget {
+  /// Creates the mark.
   const new({
     required this.icon,
     required this.semanticLabel,
     this.text,
-    this.tone = AppPillTone.neutral,
+    this.tone = AppTone.neutral,
     super.key,
   });
 
@@ -45,17 +45,28 @@ class StatusPill extends StatelessWidget {
   /// A number shown after the glyph (`#3`), or null.
   final String? text;
 
-  /// What a screen reader says for the pill.
+  /// What a screen reader says for the mark.
   final String semanticLabel;
 
   /// Colour meaning.
-  final AppPillTone tone;
+  final AppTone tone;
 
   @override
   Widget build(BuildContext context) => SpokenLabel(
     semanticLabel: semanticLabel,
     child: ExcludeSemantics(
-      child: AppPill(text ?? '', icon: icon, tone: tone),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.xs,
+        children: [
+          Icon(
+            icon,
+            size: 16,
+            color: tone.iconColor(Theme.of(context).colorScheme),
+          ),
+          if (text case final text?) Flexible(child: Text(text)),
+        ],
+      ),
     ),
   );
 }
@@ -67,10 +78,10 @@ class BrowserEngineChip extends StatelessWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) => const StatusPill(
+  Widget build(BuildContext context) => const StatusMark(
     icon: Icons.web_outlined,
     semanticLabel: 'Warning: needs a browser engine',
-    tone: AppPillTone.warning,
+    tone: AppTone.warning,
   );
 }
 
@@ -81,10 +92,10 @@ class ReprobeChip extends StatelessWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) => const StatusPill(
+  Widget build(BuildContext context) => const StatusMark(
     icon: Icons.replay,
     semanticLabel: 'Only re-probed this run: still unreachable',
-    tone: AppPillTone.warning,
+    tone: AppTone.warning,
   );
 }
 
@@ -112,18 +123,18 @@ class HealthBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ranked = rank == null ? '' : 'rank $rank, ';
-    final pill = StatusPill(
+    final mark = StatusMark(
       icon: verdictIcon(verdict),
       text: rank == null ? null : '#$rank',
       semanticLabel: 'Source health: $ranked${verdict.name}',
       tone: verdictTone(verdict),
     );
-    if (!needsBrowserEngine) return pill;
+    if (!needsBrowserEngine) return mark;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       spacing: AppSpacing.xs,
-      children: [pill, const BrowserEngineChip()],
+      children: [mark, const BrowserEngineChip()],
     );
   }
 }

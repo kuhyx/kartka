@@ -6,7 +6,7 @@ import 'package:kartka/source_health/ui/health_badge.dart';
 import 'package:kartka/source_health/ui/health_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A clock glyph and when the evaluator last ran, plus a warning pill once
+/// A clock glyph and when the evaluator last ran, plus a warning mark once
 /// results pass the stale limit.
 class FreshnessLine extends StatelessWidget {
   /// Creates a line for results from [at], judged at [now].
@@ -36,13 +36,13 @@ class FreshnessLine extends StatelessWidget {
       semanticLabel: when == null ? 'Never evaluated' : 'Last evaluated',
       key: const Key('evaluated-at'),
     );
-    final pill = isStale(when, now)
-        ? StatusPill(
+    final mark = isStale(when, now)
+        ? StatusMark(
             icon: Icons.warning_amber_rounded,
             semanticLabel:
                 'Stale: results are older than '
                 '${HealthThresholds.staleAfter.inDays} days',
-            tone: AppPillTone.warning,
+            tone: AppTone.warning,
           )
         : null;
     if (compact) {
@@ -50,14 +50,14 @@ class FreshnessLine extends StatelessWidget {
         spacing: AppSpacing.sm,
         children: [
           Flexible(child: value),
-          ?pill,
+          ?mark,
         ],
       );
     }
     return Wrap(
       spacing: AppSpacing.sm,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: [value, ?pill],
+      children: [value, ?mark],
     );
   }
 }

@@ -46,7 +46,7 @@ void main() {
       ['/c/3', '/c/2', '/c/1'],
     ], reason: 'the unread rows, as the list shows them');
     expect(find.text('A long description.'), findsOneWidget);
-    expect(find.text('Action'), findsOneWidget);
+    expect(find.text('Action · Drama'), findsOneWidget);
     await _menu(t);
     expect(find.text('slot:$_key'), findsOneWidget);
     expect(h.slot.opens, [_key]); // Once per screen, not per menu open.

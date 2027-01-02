@@ -1,7 +1,6 @@
-import 'package:design_system/testing.dart';
-
 import 'dart:async';
 
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/browse/browse_routes.dart';
 import 'package:kartka/browse/ui/global_search_screen.dart';

@@ -1,11 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/diagnostics/diagnostics.dart';
+import 'package:kartka/core/models/models.dart';
 import 'package:kartka/migration/auto/auto_migrator.dart';
-import 'package:kartka/migration/auto/auto_misses.dart';
-import 'package:kartka/migration/auto/auto_pick.dart';
 import 'package:kartka/migration/candidates/candidate_finder.dart';
-import 'package:kartka/migration/candidates/migration_candidate.dart';
 import 'package:kartka/migration/same_manga.dart';
 import 'package:kartka/migration/walk/walk_inputs.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';

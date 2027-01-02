@@ -187,7 +187,7 @@ class LaneStrip extends StatelessWidget {
                   semanticLabel: 'Search failed on ${l.source.ref.name}',
                 ),
               },
-              Flexible(child: AppPill(l.source.ref.name)),
+              Flexible(child: Text(l.source.ref.name)),
             ],
           ),
       ],

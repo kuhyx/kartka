@@ -30,7 +30,7 @@ class SourceTile extends StatelessWidget {
     final theme = Theme.of(context);
     final rank = summary?.rank;
     // A stacked rank + "Needs browser engine" badge scales down to
-    // illegible in a 3-column tile: the tile shows the rank pill and a
+    // illegible in a 3-column tile: the tile shows the rank mark and a
     // warning icon; the long-press sheet keeps the full badge.
     final s = summary;
     final engine = s?.needsBrowserEngine ?? false;

@@ -9,43 +9,43 @@ import 'package:kartka/source_health/ui/health_badge.dart';
 import 'package:kartka/source_health/ui/health_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The glyph, spoken word and pill tone of a [MetricStatus].
-({IconData icon, String spoken, AppPillTone tone}) metricStatusStyle(
+/// The glyph, spoken word and tone of a [MetricStatus].
+({IconData icon, String spoken, AppTone tone}) metricStatusStyle(
   MetricStatus s,
 ) => switch (s) {
   MetricStatus.pass => (
     icon: Icons.check,
     spoken: 'Passes',
-    tone: AppPillTone.success,
+    tone: AppTone.success,
   ),
   MetricStatus.fail => (
     icon: Icons.trending_down,
     spoken: 'Lowers score',
-    tone: AppPillTone.danger,
+    tone: AppTone.danger,
   ),
   MetricStatus.warn => (
     icon: Icons.warning_amber_rounded,
     spoken: 'Warns',
-    tone: AppPillTone.warning,
+    tone: AppTone.warning,
   ),
   MetricStatus.pending => (
     icon: Icons.hourglass_empty,
     spoken: 'Accruing',
-    tone: AppPillTone.warning,
+    tone: AppTone.warning,
   ),
   MetricStatus.info => (
     icon: Icons.info_outline,
     spoken: 'Info',
-    tone: AppPillTone.neutral,
+    tone: AppTone.neutral,
   ),
   MetricStatus.unknown => (
     icon: Icons.remove,
     spoken: 'Not measured',
-    tone: AppPillTone.neutral,
+    tone: AppTone.neutral,
   ),
 };
 
-/// One metric on the detail page: its glyph, value and status pill. The
+/// One metric on the detail page: its glyph, value and status mark. The
 /// name, meaning and threshold are spoken only.
 class MetricTile extends StatelessWidget {
   /// Creates a tile for [explanation].
@@ -78,7 +78,7 @@ class MetricTile extends StatelessWidget {
                 ],
               ),
             ),
-            StatusPill(icon: icon, semanticLabel: spoken, tone: tone),
+            StatusMark(icon: icon, semanticLabel: spoken, tone: tone),
           ],
         ),
       ),

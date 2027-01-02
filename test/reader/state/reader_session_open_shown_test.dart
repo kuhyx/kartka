@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/core/source/manga_source.dart';
 import 'package:kartka/platform/extension_runtime.dart';
-import 'package:kartka/reader/data/page_list_cache.dart';
 import 'package:kartka/platform/memory/memory_stores.dart';
+import 'package:kartka/reader/data/page_list_cache.dart';
 
 import '../support/fakes.dart';
 import 'session_fixture.dart';

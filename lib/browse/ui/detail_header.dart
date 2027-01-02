@@ -102,11 +102,7 @@ class _DetailHeaderState extends State<DetailHeader> {
   List<Widget> _details(ThemeData theme, MangaDetails d) => [
     if (d.genres.isNotEmpty) ...[
       const SizedBox(height: AppSpacing.md),
-      Wrap(
-        spacing: AppSpacing.xs,
-        runSpacing: AppSpacing.xs,
-        children: [for (final g in d.genres) AppPill(g)],
-      ),
+      Text(d.genres.join(' · ')),
     ],
     if (d.description case final text? when text.isNotEmpty) ...[
       const SizedBox(height: AppSpacing.md),

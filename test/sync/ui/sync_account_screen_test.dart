@@ -1,6 +1,6 @@
+import 'package:crdt_sync_flutter/testing/fake_secure_storage.dart';
 import 'package:design_system/design_system.dart';
 import 'package:design_system/testing.dart';
-import 'package:crdt_sync_flutter/testing/fake_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/sync/sync_status.dart';
 import 'package:kartka/sync/ui/google_route.dart';

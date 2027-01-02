@@ -55,11 +55,11 @@ void main() {
     expect(find.text('Author A'), findsOneWidget);
     expect(spokenIcon('ongoing'), findsOneWidget);
     expect(find.text('A long description.'), findsNothing);
-    expect(find.text('Action'), findsNothing);
+    expect(find.text('Action · Drama'), findsNothing);
     await t.tap(find.byKey(const ValueKey('detail-header')));
     await t.pumpAndSettle();
     expect(find.text('A long description.'), findsOneWidget);
-    expect(find.text('Action'), findsOneWidget);
+    expect(find.text('Action · Drama'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('detail-header')));
     await t.pumpAndSettle();
     expect(find.text('A long description.'), findsNothing);

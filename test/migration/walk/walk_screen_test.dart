@@ -1,8 +1,7 @@
-import 'package:design_system/testing.dart';
-
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartka/core/models/models.dart';
 import 'package:kartka/migration/walk/walk_controller.dart';
