@@ -10,7 +10,7 @@
 ensure_credentials() {
 	SUWAYOMI_HOST="${SUWAYOMI_HOST:-}"
 	SUWAYOMI_USER="${SUWAYOMI_USER:-}"
-	SUWAYOMI_PASSWORD=""
+	SUWAYOMI_PASSWORD="" # gitleaks:allow - empty
 	SUWAYOMI_BCRYPT=""
 	if [[ -f ${ENV_FILE} ]]; then
 		local want_host="${SUWAYOMI_HOST}"

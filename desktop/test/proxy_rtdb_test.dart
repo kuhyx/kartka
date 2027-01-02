@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 import 'helpers.dart';
 
 /// The exact read the web build's sync makes through /proxy.
-const _token = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJrdWh5In0.c2lnLV9hYmMtMTIz_X-y';
+const _token = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJrdWh5In0.c2lnLV9hYmMtMTIz_X-y'; // gitleaks:allow - made-up token
 const _rtdb =
     'https://kuhy-syncs-default-rtdb.europe-west1.firebasedatabase.app'
     '/kartka/revs.json?auth=$_token';

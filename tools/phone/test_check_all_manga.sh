@@ -95,7 +95,7 @@ test_all_open() {
     says "A: This is chapter 2 from X."
     asked '"newest": false'
     [[ "$(stat -c %a "$SANDBOX/files/open-check")" == 2777 ]] || fail "the app cannot write there, or adb not read it"
-    [[ "$(stat -c %a "$SANDBOX/files/open-check/request.json")" == 666 ]] || fail "the app cannot read it"
+    [[ "$(stat -c %a "$SANDBOX/files/open-check/request.json")" == 644 ]] || fail "the app cannot read it"
     grep -q 'settings put global stay_on_while_plugged_in 0' "$SANDBOX/calls" || fail "screen not restored"
 }
 
