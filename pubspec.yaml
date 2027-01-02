@@ -13,6 +13,12 @@ environment:
 dependencies:
   # Android deep link kartka://oauth for OAuthRedirect.
   app_links: 7.2.2
+  # Notes on his own use for the activity tracker; off without its switch.
+  app_recorder:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: app_recorder-v0.1.0
+      path: app_recorder
   # gzip for .tachibk and CBZ/ZIP for the local source (pure Dart, web too).
   archive: 4.8.3
   # Deep ==/hashCode for the list and map fields of the core models.
@@ -38,7 +44,7 @@ dependencies:
   design_system:
     git:
       url: https://github.com/kuhyx/utils
-      ref: design_system-v0.16.0
+      ref: design_system-v0.17.0
       path: design_system
   # CBZ / folder import (FilePicker seam); web and Android implementations.
   file_picker: 13.6.3
@@ -73,7 +79,7 @@ dependencies:
   kuhy_credit:
     git:
       url: https://github.com/kuhyx/utils
-      ref: kuhy-credit-v0.4.28
+      ref: kuhy-credit-v0.4.30
       path: kuhy_credit/flutter
   # Flutter 3.50 moved the Material widgets out of the framework.
   material_ui: 1.14.0
@@ -84,14 +90,14 @@ dependencies:
   relay_http_flutter:
     git:
       url: https://github.com/kuhyx/utils
-      ref: relay_http_flutter-v0.1.32
+      ref: relay_http_flutter-v0.1.34
       path: relay_http_flutter
   scrollable_positioned_list: 0.3.8
   # The shared sign-in / sign-out screen body for the sync account page.
   sync_settings_ui:
     git:
       url: https://github.com/kuhyx/utils
-      ref: sync_settings_ui-v0.8.25
+      ref: sync_settings_ui-v0.8.27
       path: sync_settings_ui
   url_launcher: 6.3.3
   wakelock_plus: 1.8.2

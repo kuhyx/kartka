@@ -22,3 +22,18 @@ exceptions:
       needs cli_util 0.6, while flutter_launcher_icons 0.14.4 asks for 0.4. The
       icon tool only runs by hand.
     blocked_by: transitive:flutter_launcher_icons@0.14.4
+  - ecosystem: pub
+    package: file_picker
+    pinned: "13.6.3"
+    latest_known: "13.7.0"
+    reason: >-
+      data_transfer_flutter 0.2.5 (through sync_settings_ui) pins file_picker
+      13.6.3 exactly; pub get with 13.7.0 does not resolve.
+    blocked_by: transitive:data_transfer_flutter@0.2.5
+  - ecosystem: pub
+    package: file_picker_platform_interface
+    pinned: "4.5.0"
+    latest_known: "4.6.1"
+    reason: >-
+      file_picker 13.6.3, held by data_transfer_flutter 0.2.5, needs 4.5.
+    blocked_by: transitive:data_transfer_flutter@0.2.5
