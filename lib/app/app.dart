@@ -131,7 +131,9 @@ class _KartkaAppState extends State<KartkaApp> {
         onPointerDown: _touched,
         child: ReportingScaffoldMessenger(
           reporter: ErrorReporter.of(_log),
-          child: widget.platform.browser.host(child ?? const SizedBox.shrink()),
+          child: widget.platform.browser.host(
+            ClearFocus(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
     ),
